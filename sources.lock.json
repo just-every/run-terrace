@@ -5505,7 +5505,7 @@
       "executable": false
     },
     "tests/agent-door/phase-fixtures.mjs": {
-      "sha256": "f311ea1e1723f92b4f696df8da55811331c0bfdccc92406c770fadac5ba48d44",
+      "sha256": "27a16c9d24a9f2c70808a86c21e9ea751c0e5c2e858f306988db6e1659e5d664",
       "executable": false
     },
     "tests/agent-door/screens.mjs": {
@@ -5534,6 +5534,10 @@
     },
     "tests/api/harness.mjs": {
       "sha256": "83a5827b3ce002e95179525028e01b54388bb4499091bac3eee198b3de10c2bd",
+      "executable": false
+    },
+    "tests/api/office-date.mjs": {
+      "sha256": "cb8543193e5652f969fe7a50f2f62f93dbe92ed0afe8d9cfa89ea6d12fe454ec",
       "executable": false
     },
     "tests/api/worker.ts": {
@@ -6021,7 +6025,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "f6aa03acdf634f18fb4f8da80efd9e18dce8d2d878dd4f3e31cc396987695f45",
+      "sha256": "8a9e7058975965c42c352703c37aeeef8e4081e6c00fba2fe8aefa1e6cd24e3b",
       "executable": false
     },
     "tests/trust-browser.mjs": {

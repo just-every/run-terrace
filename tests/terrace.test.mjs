@@ -44,6 +44,7 @@ import {journey as siblingJourney} from './siblings.mjs'
 import {journey as credentialJourney} from './credentials.mjs'
 import {journey as customReportJourney} from './custom-reports.mjs'
 import {journey as workflowJourney,scheduledJourney} from './workflows.mjs'
+import {officeDate} from './api/office-date.mjs'
 import {installation,tenancyInput} from './api/harness.mjs'
 import {journey as migrationJourney} from './migration.mjs'
 import {journey as appfolioImportJourney} from './appfolio-import.mjs'
@@ -681,28 +682,29 @@ test('PORT-001: a US company in USD, two property time zones across daylight sav
  assert.match(await(await h.request(`/app?tab=ledger&tenancy=${old.id}`)).text(),/<th>AUD<\/th>[\s\S]*A\$1,850\.00/)
  assert.match(await(await h.request(`/app?tab=tenancy&tenancy=${old.id}`)).text(),/A\$1,850\.00 monthly<small>AUD · recorded before USD; never converted<\/small>/)
  // This month's totals are kept per currency: USD and AUD are never added together.
- const first=new Date().toISOString().slice(0,8)+'01'
+ const first=officeDate(setup.company.time_zone).slice(0,8)+'01'
  await h.command('rent.charge',{tenancyId:old.id,dueDate:first,amount:'1850.00',description:'Rent',reference:'HIST-NOW'})
  await h.command('rent.charge',{tenancyId:east.id,dueDate:first,amount:'2400.00',description:'Rent',reference:'5A-NOW'})
  const home=await(await h.request('/app')).text()
  assert.match(home,/<strong>A\$0\.00<\/strong> recorded of A\$1,850\.00 due/);assert.match(home,/<strong>\$[\d,.]+<\/strong> recorded of \$[\d,.]+ due/)
  // Legacy currency: a tenancy recorded before PORT-001, while money showed as A$ and then $, is "currency unconfirmed":
  // shown with that label and totalled apart from USD until the owner confirms AUD or USD once (audited, no conversion).
+ const legacyFirst=officeDate().slice(0,8)+'01'
  const legacy=await installation({legacy:db=>db.batch([
   db.prepare("INSERT INTO tt_tenancies(id,address,owner_name,owner_email,tenant_name,tenant_email,start_date,end_date,rent_cents,cadence,created_at) VALUES('legacy-1','Unit 2, 40 Pine Street, Oakland, CA 94610','Rowan Ellis','rowan@example.test','Sam Lee','sam@example.test','2025-01-01','2027-12-31',150000,'monthly','2025-01-01T00:00:00.000Z')"),
-  db.prepare("INSERT INTO tt_charges(id,tenancy_id,due_date,amount_cents,description,reference,created_at) VALUES('legacy-c1','legacy-1',?,150000,'Rent','L-NOW','2025-01-01T00:00:00.000Z')").bind(first),
-  db.prepare("INSERT INTO tt_receipts(id,charge_id,amount_cents,received_date,reference,created_at) VALUES('legacy-r1','legacy-c1',50000,?,'L-ACH-1','2025-01-01T00:00:00.000Z')").bind(first)])})
+  db.prepare("INSERT INTO tt_charges(id,tenancy_id,due_date,amount_cents,description,reference,created_at) VALUES('legacy-c1','legacy-1',?,150000,'Rent','L-NOW','2025-01-01T00:00:00.000Z')").bind(legacyFirst),
+  db.prepare("INSERT INTO tt_receipts(id,charge_id,amount_cents,received_date,reference,created_at) VALUES('legacy-r1','legacy-c1',50000,?,'L-ACH-1','2025-01-01T00:00:00.000Z')").bind(legacyFirst)])})
  try {
   const legacyAdmin=await legacy.invite('admin','legacy-admin@example.test')
   const usd=await legacy.command('tenancy.create',{...tenancyInput,tenantEmail:'usd@example.test',timeZone:'America/Los_Angeles'})
-  await legacy.command('rent.charge',{tenancyId:usd.id,dueDate:first,amount:'620.00',description:'Rent',reference:'USD-NOW'})
+  await legacy.command('rent.charge',{tenancyId:usd.id,dueDate:legacyFirst,amount:'620.00',description:'Rent',reference:'USD-NOW'})
   const before=await legacy.state('legacy-1')
   assert.deepEqual([before.tenancies.find(x=>x.id==='legacy-1').currency_confirmed,before.ledger.currency,before.legacyCurrency.unconfirmed],[0,'unconfirmed',1])
   const legacyPage=await(await legacy.request('/app?tab=tenancy&tenancy=legacy-1')).text()
   assert.match(legacyPage,/1,500\.00 \(currency unconfirmed\) monthly<small>currency unconfirmed/);assert.doesNotMatch(legacyPage,/A?\$1,500\.00/)
   const legacyHome=await(await legacy.request('/app')).text()
   assert.match(legacyHome,/<strong>\$0\.00<\/strong> recorded of \$620\.00 due/);assert.match(legacyHome,/<strong>500\.00 \(currency unconfirmed\)<\/strong> recorded of 1,500\.00 \(currency unconfirmed\) due/)
-  const month=first.slice(0,7),split=(await(await legacy.request('/api/collections?month='+month)).json()).totals
+  const month=legacyFirst.slice(0,7),split=(await(await legacy.request('/api/collections?month='+month)).json()).totals
   assert.deepEqual(split.map(x=>[x.currency,x.billedCents,x.collectedCents]).sort(),[['USD',62000,0],['unconfirmed',150000,50000]])
   assert.match(await(await legacy.request('/app?tab=settings')).text(),/1 tenancy was recorded before Terrace stored a currency[\s\S]*name="command" value="currency\.confirm"/)
   await legacy.command('currency.confirm',{currency:'USD'},{as:legacyAdmin,status:403})

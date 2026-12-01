@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { officeDate } from '../api/office-date.mjs';
 import { nativeHttp, stepUp } from './native-http.mjs';
 
 const specialist = 'Residential portfolio steward';
@@ -7,7 +8,7 @@ export const currentFixture = () => current;
 const day = value => value.toISOString().slice(0, 10);
 
 export default async function prepare(context) {
- const { phase } = context, { command, send } = nativeHttp(context);
+ const { phase } = context, { command, send, get } = nativeHttp(context);
  if (!context.cookie) throw new Error('Native phase preparation requires the signed-in owner');
  if (phase === 'initial') {
   const setup = await send('/setup', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ confirm: 'yes' }).toString() });
@@ -22,7 +23,9 @@ export default async function prepare(context) {
  const local = { token: credential.token, clientId: credential.id, agent: { id: credential.id, name: label, specialist } };
  if (!local.token || !local.clientId) throw new Error('Native credential lifecycle omitted its identity');
 
- const today = new Date(), startDate = `${today.getUTCFullYear() - 1}-01-01`, endDate = `${today.getUTCFullYear() + 1}-12-31`;
+ const { company } = await get('/api/state');
+ const officeDay = officeDate(company?.time_zone);
+ const today = new Date(officeDay + 'T00:00:00Z'), startDate = `${today.getUTCFullYear() - 1}-01-01`, endDate = `${today.getUTCFullYear() + 1}-12-31`;
  const dueOn = day(new Date(today.getTime() + 7 * 86_400_000));
  const previousMonth = day(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 15)));
  const home = async (portfolioId, identifier) => {
@@ -48,7 +51,7 @@ export default async function prepare(context) {
   arrears: { tenancyId: tenancy.id, message: 'Prepare a discussion of the recorded rent balance.', followUpDate: dueOn },
   correction: { tenancyId: tenancy.id, kind: 'charge', dueDate: previousMonth, amount: '27.50', description: 'Documented missed parking charge', reference: `synthetic-correction-${randomUUID()}`, reason: 'Synthetic prior-period invoice identified in close review' },
   quote: { jobId: job.id, vendorName: 'Alder Plumbing', vendorEmail: 'alder-plumbing@example.test', scope: 'Inspect and repair the kitchen tap', availableDate: dueOn, amount: '160.00', tax: '0.00' },
-  month: day(today).slice(0, 7), dueOn,
+  month: officeDay.slice(0, 7), dueOn,
  };
  current = { values, local };
  return { values, clients: { local } };
