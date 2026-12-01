@@ -130,7 +130,8 @@ export async function buildiumOverlaps(c: Context, plan: ImportPlan) {
     if (!claim) continue
     const same = claim.mappingVersion === plan.mappingVersion && claim.sourceHash === entry.source.payloadHash
       && claim.effectsHash === sha256(canonicalJson(entry.effects))
-    const reusable = same && claim.unchanged
+    const reusable = same && claim.target && claim.target.revision === claim.appliedRevision
+      && sha256(canonicalJson(claim.target.value)) === claim.valueHash
     const message = !same ? 'This lease differs from its earlier import.' : 'The tenancy has changed or acquired later work since its import.'
     diagnostics.set(entry.identity, {
       severity: reusable ? 'warning' : 'error', code: reusable ? 'BUILDIUM_ALREADY_IMPORTED' : 'BUILDIUM_IMPORT_CONFLICT',
