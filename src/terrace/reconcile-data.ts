@@ -39,11 +39,11 @@ export async function requireBankSignoffs(c:Context,month:string){
 }
 
 /** Only a scoped primary rent-trust account can fund a distribution review. */
-export async function distributionBankCash(c:Context,propertyId:string,day:string){
+export async function distributionBankCash(c:Context,propertyId:string,day:string,visibleBanks:Row[]){
  const mapping=await one(c,`SELECT m.bank_id FROM tt_trust_mappings m
   JOIN tt_operating_accounts a ON a.id=m.bank_id
   WHERE m.property_id=? AND m.fund='operating' AND m.is_primary=1 AND a.purpose='rent_trust'`,propertyId)
- const account=mapping?(await banks(c)).find(b=>b.id===mapping.bank_id):undefined
+ const account=visibleBanks.find(b=>b.id===mapping?.bank_id)
  if(!account)return{account:null,signoff:null,movements:[]}
  const s=await one(c,'SELECT * FROM tt_reconcile_statements WHERE bank_id=? AND to_day<=? ORDER BY to_day DESC LIMIT 1',account.id,day)
  const review=s?await reconciliation(c,s):null

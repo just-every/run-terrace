@@ -17,7 +17,8 @@ source=source.split('\n').map(line=>{
  if(!/^\| \d+ \|/.test(line)||!ids.some(id=>line.includes('`'+id+'`')))return line
  const cells=line.split('|'),claimIds=[...cells[3].matchAll(/`([^`]+)`/g)].map(m=>m[1]),values=claimIds.map(id=>states.get(id))
  if(values.some(v=>!v))throw Error('Claim maps an unknown clause')
- cells[4]=' '+(values.every(v=>v==='done')?'done':values.every(v=>v==='missing')?'missing':'partial')+' '
+ const achExecutionMissing=cells[1].trim()==='42'&&states.get('ACCT-018')==='missing'
+ cells[4]=' '+(values.every(v=>v==='done')?'done':achExecutionMissing||values.every(v=>v==='missing')?'missing':'partial')+' '
  return cells.join('|')
 }).join('\n')
 const claimRows=source.split('\n').filter(l=>/^\| (?:[1-9]|[1-4][0-9]|50) \|/.test(l))

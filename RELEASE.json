@@ -8,6 +8,6 @@
   "agentUpdateInstructions": "Back up first. Install the frozen dependencies with RER CLI 0.2.153 and run the normal deployment update; apply migration 0119_distribution_review.sql. Mail settings (mail.sender's answer or your own provider) go in an owned mode-0600 --env-file passed to rer deploy, never in deploy.json; if an earlier agent wrote MAIL_PROVIDER or MAIL_RELAY_URL into deploy.json, remove them and give them in the env file. A Worker that already holds mail keeps it; change it with rer deploy --env-file FILE --set-secret and the names that change.",
   "previousVersion": "0.1.6",
   "guaranteeChanges": {
-    "ACCT-010": "Partial: native scoped review, itemized obligations and holds, and exact independent approval with changed balance refusal. Verified by the joint-owner journey in tests/distributions.mjs."
+    "ACCT-010": "Partial: scoped review of dated shares, bills, reserves and holds with exact independent approval. Shared-bank scope applies to saved batches, and approvals keep amounts reserved after a later reconciliation. Verified by the joint-owner and migration journeys."
   }
 }

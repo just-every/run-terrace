@@ -9,12 +9,14 @@ const path=(propertyId:string,batchId?:string)=>'/app?tab=distributions&property
 
 function amounts(review:Review){
  const owners=review.owners.map(o=>`<article class="card"><h3>${e(o.name)}</h3><dl>
+ ${o.shareBasisPoints!=null?`<dt>Current ownership share</dt><dd>${o.shareBasisPoints/100}%</dd>`:''}
  <dt>Cleared cash</dt><dd>${usd(o.clearedCents)}</dd>
  <dt>Uncleared cash debits</dt><dd>${usd(o.unclearedDebitsCents)}</dd>
  <dt>Management agreement reserve</dt><dd>${usd(o.reserveCents)}</dd>
  <dt>Unpaid bills, fees and other liabilities</dt><dd>${usd(o.obligationsCents)}</dd>
  <dt>Reserved by prior approvals</dt><dd>${usd(o.reservedCents)}</dd>
  <dt>Distribution amount</dt><dd><strong>${usd(o.amountCents)}</strong></dd></dl>
+ ${o.unclearedDebits?.length?`<h4>Uncleared debits</h4><ul>${o.unclearedDebits.map(l=>`<li>${e(l.day)} · Source ${e(l.sourceId)} · ${usd(-l.amountCents)}</li>`).join('')}</ul>`:''}
  ${o.obligations.length?`<h4>Unpaid obligations</h4><ul>${o.obligations.map(l=>`<li>${e(l.day)} · ${e(l.label)} · ${l.billId?'Bill '+e(l.billId):'Source '+e(l.sourceId)} · ${usd(l.amountCents)}</li>`).join('')}</ul>`:''}
  ${o.heldReceipts.length?`<h4>Uncleared receipts held</h4><ul>${o.heldReceipts.map(l=>`<li>${e(l.day)} · Source ${e(l.sourceId)} · ${usd(l.amountCents)}</li>`).join('')}</ul>`:''}
  </article>`).join('')
@@ -22,6 +24,7 @@ function amounts(review:Review){
  const unassigned=review.unassignedCash.map(l=>`<li>${e(l.day)} · Source ${e(l.sourceId)} · ${usd(l.amountCents)}</li>`).join('')
  return `<p>${e(review.property.name)} · ${e(review.day)}${review.bank?' · '+e(review.bank.name):''}</p>
  ${review.signoff?`<p><a href="/app?tab=reconcile&amp;statementId=${e(review.signoff.statementId)}">Signed bank reconciliation through ${e(review.signoff.through)}</a></p>`:''}
+ ${review.ownershipEffectiveFrom?`<p>Ownership shares effective ${e(review.ownershipEffectiveFrom)}</p>`:''}
  ${review.agreement?`<p>Management agreement ${e(review.agreement.reference)}</p>`:''}
  ${review.blockers.length?`<ul>${review.blockers.map(b=>`<li>${e(b)}</li>`).join('')}</ul>`:''}
  <p>Total for review <strong>${usd(review.totalCents)}</strong></p><div class="grid">${owners}</div>

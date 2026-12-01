@@ -45,7 +45,7 @@ Generated from CONTRACT.md. Edit its claim mapping and Status rows, then run `no
 | 39 | Duplicate receipt traced through resident, property and owner ledgers to its reversal | `ACCT-001`, `SAFE-002`, `AGENT-003` | partial |
 | 40 | "Security deposits · separate account ···5530 · $312,450.00 held" | `ACCT-002`, `ACCT-003` | partial |
 | 41 | "Statements go out with receipts attached" | `ACCT-012` | partial |
-| 42 | "money goes out by ACH" (ACH to 14 owners) | `ACCT-010`, `ACCT-018` | partial |
+| 42 | "money goes out by ACH" (ACH to 14 owners) | `ACCT-010`, `ACCT-018` | missing |
 | 43 | "the 1099 data is ready in January" | `ACCT-014` | missing |
 | 44 | Owner statement lines: management fee, repair, expenses, reserve, net to owner | `ACCT-009`, `ACCT-012` | partial |
 | 45 | "Import properties, leases, deposits and opening balances from AppFolio or Buildium." | `MOVE-001`, `MOVE-002`, `MOVE-003`, `TER-009` | partial |

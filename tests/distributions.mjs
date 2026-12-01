@@ -3,7 +3,7 @@ import {installation,tenancyInput} from './api/harness.mjs'
 import {syntheticPack} from './rule-packs.mjs'
 
 export async function journey(){
- const h=await installation({now:'2026-10-26T12:00:00.000Z'})
+ const h=await installation({now:'2026-10-26T12:00:00.000Z',bufferedTransport:true})
  try{
   const f=await h.command('portfolio.add',{name:'Distribution portfolio'})
   const p=await h.command('property.add',{portfolioId:f.id,name:'Joint Owner House',address:'1 Alder Lane',kind:'duplex',timeZone:'America/Los_Angeles'})
@@ -70,6 +70,8 @@ export async function journey(){
   assert.deepEqual(preview.blockers,[])
   assert.equal(preview.bank.id,trust.id)
   assert.equal(preview.owners.length,2,'only the selected property’s beneficiaries appear')
+  assert.equal(preview.ownershipEffectiveFrom,'2025-01-01')
+  assert.deepEqual(Object.fromEntries(preview.owners.map(o=>[o.ownerId,o.shareBasisPoints])),{[alice.id]:6000,[bob.id]:4000})
   assert.deepEqual(preview.pending,[{paymentId:pending.id,day:'2026-10-22',method:'ach',currency:'USD',amountCents:30000}])
   const breakdown=o=>[o.clearedCents,o.reserveCents,o.obligations.find(l=>l.billId===bill.id)?.amountCents,
    o.obligations.filter(l=>l.account==='fee_payable').reduce((sum,l)=>sum+l.amountCents,0),o.heldReceipts[0].amountCents,o.amountCents]
@@ -79,15 +81,20 @@ export async function journey(){
   assert.equal(preview.totalCents,75101)
   const page=await h.request(view)
   assert.equal(page.status,200)
-  assert.match(await page.text(),/Pending rent excluded from this batch[\s\S]*Prepare distribution batch/)
+  const reviewHtml=await page.text()
+  assert.match(reviewHtml,/Pending rent excluded from this batch[\s\S]*Prepare distribution batch/)
+  assert.match(reviewHtml,/Current ownership share<\/dt><dd>60%/)
   assert.match(await(await h.request('/app?tab=properties')).text(),/tab=distributions/)
 
   const form=(command,p,as=h.cookie)=>h.request('/app/command',{method:'POST',as,form:new URLSearchParams({command,tab:'distributions',...p})})
-  const prepared=await form('distribution.prepare',{propertyId:p.id,fingerprint:preview.fingerprint})
+  const preparation={propertyId:p.id,fingerprint:preview.fingerprint}
+  const [prepared,replay]=await Promise.all([form('distribution.prepare',preparation),h.command('distribution.prepare',preparation)])
   assert.equal(prepared.status,303,await prepared.text())
   const location=prepared.headers.get('location')
   const oldId=new URL(location,h.origin).searchParams.get('batchId')
   assert.ok(oldId)
+  assert.equal(replay.batchId,oldId)
+  assert.equal((await read()).batches.length,1,'simultaneous preparations save one batch')
   assert.equal((await h.command('distribution.prepare',{propertyId:p.id,fingerprint:preview.fingerprint})).batchId,oldId)
   const oldApproval={batchId:oldId,fingerprint:preview.fingerprint}
   assert.equal((await h.command('distribution.approve',oldApproval,{status:403})).error,'preparer_cannot_approve')
@@ -117,7 +124,7 @@ export async function journey(){
   await h.command('distribution.prepare',{propertyId:p.id,fingerprint:preview.fingerprint},{as:leasing,status:403})
   await h.command('distribution.approve',oldApproval,{as:books,status:403})
 
-  await h.command('journal.post',{propertyId:p.id,ownerId:alice.id,day:'2026-10-23',reference:'Recorded post-statement cash debit',
+  const debit=await h.command('journal.post',{propertyId:p.id,ownerId:alice.id,day:'2026-10-23',reference:'Recorded post-statement cash debit',
    lines:[{account:'cash',debit:0,credit:1525},{account:'expense',debit:1525,credit:0}]})
   assert.equal((await h.command('distribution.approve',oldApproval,{as:manager,status:409})).error,'distribution_changed')
   const changed=await read(oldId,books)
@@ -144,16 +151,41 @@ export async function journey(){
   assert.match(approvedPage,/Funds remain in the bank/)
   assert.match(approvedPage,/\$435\.35/)
   assert.match(approvedPage,/\$300\.41/)
+
+  const next=await h.formCommand('reconcile.import',{bankId:trust.id,from:'2026-10-21',to:'2026-10-24',opening:'1000.03',closing:'984.78',format:'csv',reviewed:'on',reference:'Later signed statement',
+   file:new File(['id,date,amount,description\ndebit,2026-10-23,-15.25,Cleared October debit\n'],'bank.csv')})
+  await h.command('reconcile.match',{statementId:next.statementId,bankKey:'debit',sources:['journal:'+debit.id],reference:'Cleared debit'})
+  for(const sourceKey of sources('Deposit in transit'))await h.command('reconcile.outstanding',{statementId:next.statementId,sourceKey,kind:'deposit',reference:'Still awaiting clearing'})
+  await h.command('reconcile.signoff',{statementId:next.statementId})
+  const rollover=(await read(batchId)).preview
+  assert.equal(rollover.signoff.statementId,next.statementId)
+  assert.equal(rollover.owners.find(o=>o.ownerId===alice.id).clearedCents,58477,'carry forward earlier cleared cash and subtract the now-cleared debit once')
+  assert.equal(rollover.totalCents,0,'another bank sign-off does not release amounts already approved')
+
+  const outsideProperty=await h.command('property.add',{portfolioId:other.id,name:'Outside property',address:'3 Alder Lane',kind:'duplex',timeZone:'America/Los_Angeles'})
+  await h.stepUp()
+  await h.command('trust.map',{propertyId:outsideProperty.id,bankId:trust.id,fund:'operating',primary:true,reference:'Shared rent-trust bank'})
+  const scoped=(await read(undefined,books))
+  assert.equal(scoped.preview.bank,null)
+  assert.deepEqual(scoped.batches,[])
+  assert.equal((await h.request(endpoint+'&batchId='+batchId,{as:books})).status,404)
+  assert.equal((await h.request(approved.headers.get('location'),{as:manager})).status,404)
+  await h.command('distribution.approve',approval,{as:manager,status:404})
   await h.restart()
   assert.deepEqual((await read(batchId)).selected,result.selected)
+  const zip=Buffer.from(await(await h.request('/api/readable-export')).arrayBuffer())
+  assert.ok(zip.includes(Buffer.from('tables/tt_distribution_batches.csv')))
+  assert.ok(zip.includes(Buffer.from('tables/tt_distribution_approvals.csv')))
   const backup=await(await h.request('/api/backup')).text()
-  const restored=await installation({now:'2026-10-26T12:00:00.000Z'})
+  const restored=await installation({now:'2026-10-26T12:00:00.000Z',bufferedTransport:true})
   try{
+   assert.equal((await restored.request('/api/distributions?batchId='+batchId)).status,404)
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([backup],'distribution.rer')})
    const r=await restored.request(endpoint+'&batchId='+batchId)
    assert.equal(r.status,200,await r.clone().text())
    const restoredReview=await r.json()
    assert.deepEqual(restoredReview.selected,result.selected)
+   assert.deepEqual(restoredReview.batches,(await read(batchId)).batches)
    assert.equal(restoredReview.preview.totalCents,0)
   }finally{await restored.close()}
  }finally{await h.close()}

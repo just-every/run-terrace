@@ -8199,11 +8199,11 @@ Acceptance source SHA-256: `748efa9dd8a54f4858db904ab1e892289015d75ff4f4a3ed4665
 
 **Disburse owner funds by ACH or check — partial.**
 
-**Evidence:** `tests/distributions.mjs` via `tests/terrace.test.mjs`: joint owners, exact approved cents, reserves, unpaid repair and fees, held and pending receipts, separate deposit cash, role and scope refusal, independent stepped-up approval, stale batch refusal and preserved review on restart and restore.
+**Evidence:** `tests/distributions.mjs` via `tests/terrace.test.mjs`: joint owners, exact approved cents, reserves, unpaid repair and fees, held and pending receipts, separate deposit cash, role and scope refusal, independent stepped-up approval, stale batch refusal, re-reconciliation, shared-bank scope, concurrent preparation and full review custody on restart and restore.
 
 **Remaining clause gap:** Payment destination review, ACH and check execution, remittance, returns and replacements remain outstanding. REPORT-007 sources executed distributions and returns when those records ship.
 
-Acceptance source SHA-256: `a1d903deb591683861662a5c6b4240446f86b7b99ba10345920ec2f150b87fb7`.
+Acceptance source SHA-256: `f14649f0b226459143fdcc354c716134dac8979062c42c09fc099bff268b4634`.
 
 ### Clause ACCT-011
 

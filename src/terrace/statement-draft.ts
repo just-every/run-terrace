@@ -29,7 +29,11 @@ export function statementCashTable(d:Awaited<ReturnType<typeof statementCash>>):
 
 /** Itemize open obligations and unassigned cash from the same property journal as the owner cash draft. */
 export async function distributionBook(c:Context,propertyId:string,to:string){
- const ledger=await journalData(c,{propertyId,to,fund:'operating'})
+ const [ledger,bills]=await Promise.all([
+  journalData(c,{propertyId,to,fund:'operating'}),
+  all(c,'SELECT id,bill_id FROM tt_bill_expenses WHERE property_id=?',propertyId)
+ ])
+ const billIds=new Map(bills.map(b=>[b.id,b.bill_id]))
  const liabilities=new Map(ledger.accounts.filter(a=>a.kind==='liability').map(a=>[a.code,a.name]))
  const cashAccounts=new Set(ledger.accounts.filter(a=>a.cash).map(a=>a.code))
  const reversed=new Set(ledger.entries.map(j=>j.reversal_of).filter(Boolean))
@@ -39,10 +43,12 @@ export async function distributionBook(c:Context,propertyId:string,to:string){
   for(const l of j.lines as Row[]){
    const label=liabilities.get(l.account)
    if(!label)continue
-   const key=JSON.stringify([j.owner_key,l.account,j.vendor_id,j.tenancy_id])
+   // Imported liability openings carry a beneficiary and account, but no vendor.
+   const vendor=j.source_kind==='migration_bill_clearance'?null:j.vendor_id
+   const key=JSON.stringify([j.owner_key,l.account,vendor,j.tenancy_id])
    const group=groups.get(key)??{credits:0,items:[]}
    group.credits+=l.debit
-   if(l.credit)group.items.push({entryId:j.id,sourceId:j.source_id,billId:j.source_kind==='bill'?j.reference:null,ownerId:j.owner_key,day:j.day,account:l.account,label,amountCents:l.credit})
+   if(l.credit)group.items.push({entryId:j.id,sourceId:j.source_id,billId:j.source_kind==='bill'?billIds.get(j.source_id)??null:null,ownerId:j.owner_key,day:j.day,account:l.account,label,amountCents:l.credit})
    groups.set(key,group)
   }
  }

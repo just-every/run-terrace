@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "9cea55ab4f35fc0238d8be5bc159e5fdf65e1ea2a2a8dd0c06655d6590e6484b",
+      "sha256": "84d4331228b70da0ea70bbea8c140df9d283cdc613554a70adf55084a2174bc5",
       "executable": false
     },
     "agent-surface.json": {
@@ -113,7 +113,7 @@
       "executable": false
     },
     "API.md": {
-      "sha256": "f1d25ae477ddd314277d3604abfb23939551e75239fd695f90c975c7ef5ccf8e",
+      "sha256": "20e822b2b71461bcae3c3b22af59fbf243a1136f8d13c74aac9e7b972b447586",
       "executable": false
     },
     "base-copies.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "28955d2f2c80637461a4f00439602837eb1ad84b2f2ac1886c70ede759643c7c",
+      "sha256": "408648a4818332fad0c66b37c5c9e86d41f034f54b8955de64556a3be3a8ab8d",
       "executable": false
     },
     "DEMO.md": {
@@ -173,7 +173,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "8034af72f6548632dad95413a77c1e576cb073601f46272b34be9f7da9cd5443",
+      "sha256": "06c6609dfba7274725165b84e5a6ce569caa6da8c75bd600f6d15daeae94a345",
       "executable": false
     },
     "docs/communications.md": {
@@ -465,7 +465,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "6a8c20eed1e42cf8e1a3b115c340f4a5c46c14353889dc9335d4568b9c28d1c9",
+      "sha256": "3ee93bc108312ba115d651c01c8cb9b9a274d7d27b28f56cdaa22c41451d3c56",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -1293,7 +1293,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "590f920269e587bccdfcd79e54d662cf5771616f5b3e7aeadcbf31074aca9b17",
+      "sha256": "5881dc255f0f52d37a94650fc9a9f96a24b52025c7d1efd79b5a01c000b33178",
       "executable": false
     },
     "rer-project.json": {
@@ -1317,7 +1317,7 @@
       "executable": false
     },
     "scripts/contract-docs.mjs": {
-      "sha256": "f77c373d553db844707e48d84edf13ec93e72535b531d533a76abd28e08ad841",
+      "sha256": "516d82e8d41a8fab47bbfb08a4c55b9e046cc05ae9e366a90bcb9a1511b7ce81",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
@@ -4401,11 +4401,11 @@
       "executable": false
     },
     "src/terrace/distribution-view.ts": {
-      "sha256": "ad3a04020d41307ad257d520b0cc486bd73c51f59ffc7d1e2a2cc5a354fdb75b",
+      "sha256": "1be2f8b2e5c83dd36129017a5719e06ab6e2ec15c0db8cfb1e33170b8987a964",
       "executable": false
     },
     "src/terrace/distributions.ts": {
-      "sha256": "8c9d8c0f837b8987deeceb7f989d7e77418ec0291b1a4496ef2407e8e3ea77b3",
+      "sha256": "0a4a4dbfd99916eb1f4c8b1a4f65a4ff156a81872787e5df383e34d2ae617b73",
       "executable": false
     },
     "src/terrace/document-authorization.ts": {
@@ -4877,7 +4877,7 @@
       "executable": false
     },
     "src/terrace/reconcile-data.ts": {
-      "sha256": "b796c85821eca4c9c9154f7bb7f3bdb278703e6b1444713ac09d783057b1f3cb",
+      "sha256": "f9ee79a52ea5e7369ed3d72f1a6196f3643ab310250bca5c3b320047ab99dbee",
       "executable": false
     },
     "src/terrace/reconcile-import.ts": {
@@ -5081,7 +5081,7 @@
       "executable": false
     },
     "src/terrace/statement-draft.ts": {
-      "sha256": "df7c5eded4a2da285b9d0a2a71961d054d6bc11b37b1cb44563d5b0bb76c5941",
+      "sha256": "b6497bef26d86c6a41fc9dda27261a451ba6868b2c8d3ad2dc57c409f27a166b",
       "executable": false
     },
     "src/terrace/stripe-provider.ts": {
@@ -5369,7 +5369,7 @@
       "executable": false
     },
     "tests/distributions.mjs": {
-      "sha256": "8fb1aedbf52b23201951ec8d36179efe14514a406edbc633906e7c20423e22dd",
+      "sha256": "c469a9cf1511676654db68d0f8502689ad5e6113de2705cce54c6f858bf7c9fb",
       "executable": false
     },
     "tests/document-security-browser.mjs": {
@@ -5513,7 +5513,7 @@
       "executable": false
     },
     "tests/migration.mjs": {
-      "sha256": "a9ede674d12231c1c992f9d4dfa722f3cdfd87401de11ce747ffc7e7097a50af",
+      "sha256": "f8e4623f4e36accd2ffb5632b51b78a239e571797d57ca9c6a3461c0c2c4bef6",
       "executable": false
     },
     "tests/mobile-inspections-browser.mjs": {
