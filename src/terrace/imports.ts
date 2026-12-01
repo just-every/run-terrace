@@ -2,12 +2,12 @@ import { applyD1ImportBatches, createD1ImportJob, planD1Import, readD1ErasureJou
 import { toD1Sql } from '../modules/erasure/index.mjs'
 import { Context, Fault, Row, all, insist, one, allow, text } from './core'
 import { IMPORT_DESTINATION, IMPORT_KIT, TENANCY_KIND, importNamespace, tenancyMapping, tenancySource } from './imports-source'
-import { tenancyImportContext } from './imports-target'
+import { tenancyImportApproval, tenancyImportContext } from './imports-target'
 import { importReversal } from './imports-compensation'
 import { labelOutcome, unavailable } from './imports-review'
 import { officeZone } from './company'
 import { migrationCommand, migrationData } from './migration'
-import { BUILDIUM_BYTE_LIMIT, BUILDIUM_KIT, BUILDIUM_VERSION, buildiumMapping, buildiumOwner, buildiumSource } from './imports-buildium'
+import { BUILDIUM_BYTE_LIMIT, BUILDIUM_KIT, BUILDIUM_VERSION, buildiumMapping, buildiumOverlaps, buildiumOwner, buildiumSource } from './imports-buildium'
 export { importView } from './imports-view'
 export { IMPORT_KIT, CSV_HEADERS, LEASE_TYPE_HEADER, OPTIONAL_HEADERS, RESIDENTIAL_ONLY, tenancySource, tenancyMapping, tenancyImportId } from './imports-source'
 
@@ -66,16 +66,29 @@ export async function importCommand(c: Context, command: string, p: Row): Promis
       const source = owner ? buildiumSource(csv, namespace) : tenancySource(csv, namespace)
       const mapping = owner ? buildiumMapping(zone, owner) : tenancyMapping(zone)
       const plan = await planD1Import(source, mapping, { ...context, mappingVersion })
-      const rows = plan.entries.map(entry => ({ ref: entry.source.sourceId, sourceRow: entry.source.location.row, targetId: entry.effects[0]?.targetId, value: entry.effects[0]?.value, rejection: entry.rejection ?? null }))
       if (command === 'import.preview') {
+        const overlaps = owner ? await buildiumOverlaps(c, plan) : undefined
+        const existing = overlaps ? [...overlaps.values()] : []
+        const counts = { ...plan.counts, effects: plan.counts.effects - existing.length,
+          duplicates: plan.counts.duplicates + existing.filter(d => d.severity === 'warning').length,
+          rejected: plan.counts.rejected + existing.filter(d => d.severity === 'error').length }
+        const rows = plan.entries.map(entry => {
+          const overlap = overlaps?.get(entry.identity)
+          return { ref: entry.source.sourceId, sourceRow: entry.source.location.row, targetId: entry.effects[0]?.targetId, value: entry.effects[0]?.value,
+            rejection: entry.rejection ?? (overlap?.severity === 'error' ? overlap.message : null), review: overlap?.message }
+        })
         const original = plan.source.artifacts[0].original
         const intake = owner ? { format: mappingVersion, ownerName: owner.name, ownerEmail: owner.email, residential: 'yes' } : { csv }
-        return { kit: kitName(mappingVersion), namespace, ...intake, csvBase64: original?.status === 'available' ? original.base64 : '', fingerprint: plan.fingerprint, counts: plan.counts, diagnostics: plan.diagnostics, rows, approvalRequired: true }
+        return { kit: kitName(mappingVersion), namespace, ...intake, csvBase64: original?.status === 'available' ? original.base64 : '', fingerprint: plan.fingerprint, counts, diagnostics: [...plan.diagnostics, ...existing], rows, approvalRequired: true }
       }
       const fingerprint = text(p.fingerprint, 'Reviewed fingerprint', 64)
       insist(/^[a-f0-9]{64}$/.test(fingerprint) && fingerprint === plan.fingerprint, 'review_changed', 'The import details changed. Preview it and approve the new fingerprint.', 409)
       insist(plan.counts.rejected === 0 && !plan.diagnostics.some(d => d.severity === 'error'), 'invalid_import', 'Resolve every rejected record before approving this import.')
       const reviewed = { ...context, mappingVersion, reviewedFingerprint: fingerprint, operationKey: `terrace-csv:${fingerprint}`, reversalPolicy: 'preserve-conflicts' as const }
+      if (owner && !await tenancyImportApproval(c, context, reviewed.operationKey)) {
+        const overlaps = await buildiumOverlaps(c, plan)
+        insist(![...overlaps.values()].some(d => d.severity === 'error'), 'import_conflict', 'A Buildium lease conflicts with its earlier import. Preview the batch again to see which records need review.', 409)
+      }
       const created = await createD1ImportJob(plan, reviewed)
       const job = ['undone','undoing','rolled_back','rolling_back'].includes(created.state) ? created : await applyD1ImportBatches(created.id, reviewed)
       return { kit: kitName(mappingVersion), job, replayed:['completed','undone','undoing','rolled_back','rolling_back'].includes(created.state) }

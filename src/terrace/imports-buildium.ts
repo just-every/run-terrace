@@ -1,7 +1,8 @@
 import { canonicalJson, sha256 } from '../modules/import-kit/src/d1/index.ts'
-import type { ImportMapping, SourceBundle, SourceRecord } from '../modules/import-kit/src/d1/index.ts'
-import { email, Fault, insist, text, type Row } from './core'
+import type { Diagnostic, ImportMapping, ImportPlan, SourceBundle, SourceRecord } from '../modules/import-kit/src/d1/index.ts'
+import { email, Fault, insist, text, type Context, type Row } from './core'
 import { parseCsv, tenancyMapping, TENANCY_KIND } from './imports-source'
+import { tenancyImportClaims } from './imports-target'
 
 export const BUILDIUM_KIT = 'Buildium Tenants CSV'
 export const BUILDIUM_VERSION = 'buildium-tenants-csv-v1'
@@ -117,4 +118,25 @@ export function buildiumMapping(zone: string, owner: ReturnType<typeof buildiumO
       }
     },
   }
+}
+
+/** Existing claims are review information. The import kit still fences every write. */
+export async function buildiumOverlaps(c: Context, plan: ImportPlan) {
+  const mapped = plan.entries.filter(entry => entry.effects.length)
+  const claims = await tenancyImportClaims(c, mapped.map(entry => entry.identity))
+  const diagnostics = new Map<string, Diagnostic>()
+  for (const entry of mapped) {
+    const claim = claims.get(entry.identity)
+    if (!claim) continue
+    const same = claim.mappingVersion === plan.mappingVersion && claim.sourceHash === entry.source.payloadHash
+      && claim.effectsHash === sha256(canonicalJson(entry.effects))
+    const reusable = same && claim.unchanged
+    const message = !same ? 'This lease differs from its earlier import.' : 'The tenancy has changed or acquired later work since its import.'
+    diagnostics.set(entry.identity, {
+      severity: reusable ? 'warning' : 'error', code: reusable ? 'BUILDIUM_ALREADY_IMPORTED' : 'BUILDIUM_IMPORT_CONFLICT',
+      message: reusable ? 'This lease was already imported.' : `${message} Review the existing tenancy and remove this row from the new batch.`,
+      location: entry.source.location,
+    })
+  }
+  return diagnostics
 }

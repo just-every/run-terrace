@@ -1,10 +1,16 @@
-import { sha256 } from '../modules/import-kit/src/d1/index.ts'
+import { canonicalJson, sha256 } from '../modules/import-kit/src/d1/index.ts'
 import type { D1Database as KitDatabase, D1ImportContext, D1Sql, D1TargetAdapter, TargetRow } from '../modules/import-kit/src/d1/index.ts'
-import { Context } from './core'
+import { all, one, Context } from './core'
 import { relatedTenancy } from './imports-dependencies'
 import { IMPORT_DESTINATION, IMPORT_VERSION, TENANCY_KIND } from './imports-source'
 
 export const kitSql = (sql: string, ...params: unknown[]): D1Sql => ({ sql, params })
+
+export function tenancyImportApproval(c: Context, context: D1ImportContext, operationKey: string) {
+  return one(c, 'SELECT 1 FROM ik_jobs WHERE destination=? AND principal_id=? AND operation_key=?',
+    context.destination, context.authorization.principalId, operationKey)
+}
+
 const fields = ['address','owner_name','owner_email','tenant_name','tenant_email','start_date','end_date','rent_cents','cadence','created_at','version','currency','time_zone'] as const
 const related = relatedTenancy
 const relatedMarker = '|related-work'
@@ -15,6 +21,22 @@ const toTarget = (r: Record<string,any>): TargetRow => ({
   revision: (r.import_revision ?? '') + (r.related_work ? relatedMarker : '') + (['unit_id','ended_on','end_reason','transferred_from','erased_at'].some(k=>r[k]!=null)||r.currency_confirmed===0?nativeMarker:''),
   value: Object.fromEntries(fields.map(field => [field,r[field]])),
 })
+
+export async function tenancyImportClaims(c: Context, identities: string[]) {
+  const rows = await all(c, `SELECT s.identity,s.source_hash,s.effects_hash,s.mapping_version,t.*,
+    (${related('t.id')}) AS related_work,
+    json_extract(p.record_json,'$.appliedRevision') AS applied_revision,
+    json_extract(p.record_json,'$.valueHash') AS value_hash
+    FROM ik_sources s
+    LEFT JOIN ik_provenance p ON p.source_identity=s.identity AND p.reversed=0 AND p.target_kind=?
+    LEFT JOIN tt_tenancies t ON t.id=p.target_id AND t.custody_retired_at IS NULL
+    WHERE s.identity IN (SELECT value FROM json_each(?))`, TENANCY_KIND, JSON.stringify(identities))
+  return new Map(rows.map(row => {
+    const target = row.id ? toTarget(row) : undefined
+    return [row.identity, { sourceHash: row.source_hash, effectsHash: row.effects_hash, mappingVersion: row.mapping_version,
+      unchanged: !!target && target.revision === row.applied_revision && sha256(canonicalJson(target.value)) === row.value_hash }]
+  }))
+}
 
 /** A tenancy is a complete native row. Import does not write rent ledger,
  * inspection or maintenance rows. Their later presence blocks reversal, as does

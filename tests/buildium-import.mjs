@@ -109,7 +109,30 @@ export async function journey() {
       await other.close()
     }
 
+    const newRow = lines[2].replace('11 Harbor Lane', '12 Harbor Lane')
+    const changed = lines[1].replace('1,650.25', '1,700.25')
+    const changedBatch = [lines[0], newRow, changed].join('\n')
+    const changedReview = await company.command('import.preview', { ...settings, csv: changedBatch })
+    assert.equal(changedReview.counts.effects, 1)
+    assert.equal(changedReview.counts.rejected, 1)
+    assert.match(changedReview.rows[1].rejection, /differs from its earlier import/)
+    await company.command('import.apply', { ...settings, csv: changedBatch, fingerprint: changedReview.fingerprint }, { status: 409 })
+    assert.deepEqual((await company.state()).tenancies, tenancies)
+
+    const overlappingBatch = [lines[0], lines[1], newRow].join('\n')
+    const overlappingReview = await company.command('import.preview', { ...settings, csv: overlappingBatch })
+    assert.equal(overlappingReview.counts.effects, 1)
+    assert.equal(overlappingReview.counts.duplicates, 1)
+    assert.match(overlappingReview.rows[0].review, /already imported/)
+    const overlappingJob = await company.command('import.apply', { ...settings, csv: overlappingBatch, fingerprint: overlappingReview.fingerprint })
+    assert.equal(overlappingJob.job.state, 'completed')
+    assert.equal((await company.state()).tenancies.length, tenancies.length + 1)
+    assert.equal((await company.command('import.undo', { jobId: overlappingJob.job.id })).job.state, 'undone')
+
     await company.command('rent.charge', { tenancyId: first.id, dueDate: '2026-07-01', amount: '1650.25', description: 'July rent', reference: 'buildium-later-work' })
+    const editedReview = await company.command('import.preview', { ...settings, csv: [lines[0], lines[1]].join('\n') })
+    assert.match(editedReview.rows[0].rejection, /changed or acquired later work/)
+    assert.equal((await company.command('import.apply', { ...settings, csvBase64, fingerprint })).replayed, true)
     await company.command('import.undo', { jobId }, { status: 409 })
     assert.deepEqual((await company.state()).tenancies, tenancies)
   } finally {

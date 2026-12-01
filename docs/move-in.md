@@ -303,10 +303,13 @@ rentals. If a supplied lease, property or rental type is outside the supported
 residential scope, the row is held for review.
 
 A file can contain up to 100 tenant rows and 256,000 UTF-8 bytes. Identical rows
-collapse. If several different rows name the same unit and lease start, verify
-the primary resident and keep only that row in the import file. Add other
-residents through Terrace's household screen after import. Handle leases without
-a fixed end date, ledger balances, deposits, documents and work separately.
+collapse. A later batch in the same namespace reports already imported rows. If
+a lease differs from its earlier import, review the native tenancy and remove
+that row from the new batch. If several different rows in a file name the same
+unit and lease start, verify the primary resident and keep only that row in the
+import file. Add other residents through Terrace's household screen after
+import. Handle leases without a fixed end date, ledger balances, deposits,
+documents and work separately.
 
 [Buildium export walkthrough](https://help.getrentcheck.com/en/articles/5379970-downloading-units-and-residents-from-buildium) ·
 [Published example with export columns](https://help.getrentcheck.com/en/articles/10168467-uploading-residents-from-a-buildium-template) ·
