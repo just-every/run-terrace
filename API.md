@@ -411,6 +411,8 @@ the result in Inspections & maintenance and at
 using `repair-notice.followup` with `noticeId` and `reference`. Backup and restore
 preserve the delivery evidence. Archived notices stay inert in the destination.
 
+ACCT-012 monthly publication. The signed-in installation owner reviews `GET /api/owner-statement?ownerId=ID&month=YYYY-MM` for the itemized statement, bank sign-offs, holds, current version and fingerprint. `owner-statement.publish` takes `ownerId`, `month`, `fingerprint` and `priorVersion` (0 for the first publication). A correction requires a `reason` and creates the next version. `GET /portal/owner-statement?month=YYYY-MM&version=N&format=html|json|csv` reads a publication for the live owner grant. Omitting `version` reads the latest publication. The accounting snapshot is immutable, and every invoice download reevaluates live approval and dated ownership. See [Publish a monthly owner statement](docs/rent-and-statements.md#publish-a-monthly-owner-statement).
+
 ## Shared conversations and service evidence
 
 `GET /api/threads` accepts `tenancyId`, `id` and `q`; `GET /api/thread-file?id=ENTRY` downloads an original with private, no-store headers. These native staff doors require the installation owner or a scoped portfolio manager; staff outside a portfolio receive 404 and prohibited roles receive 403. Search filters before exposing results.

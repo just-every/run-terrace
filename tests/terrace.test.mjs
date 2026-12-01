@@ -8,6 +8,7 @@ import {journey as leaseDraftJourney} from './lease-drafts.mjs'
 import {journey as messageJourney} from './messages.mjs'
 import {journey as cardJourney} from './card-payments.mjs'
 import {journey as actionRequestJourney} from './action-requests.mjs'
+import {journey as ownerRepairJourney} from './owner-repairs.mjs'
 import {journey as statementJourney} from './statements.mjs'
 import {journey as reconcileJourney,exceptionJourney as reconcileExceptionJourney} from './reconcile.mjs'
 import {journey as agentWorkloadJourney} from './agent-workloads.mjs'
@@ -950,7 +951,8 @@ test('ACCT-006: reviewed bank imports, exact matching, outstanding items and gua
 test('AGENT-003: trace duplicate receipts and owner charge exceptions to proposed corrections',reconcileExceptionJourney)
 
 test('ACCT-010: joint-owner distributions hold pending rent, require independent approval and reject changed balances',distributionJourney)
-test('ACCT-012 / PORTAL-010: owner statements and confirmed repair updates respect ownership periods',statementJourney)
+test('ACCT-012 / PORTAL-010: owner statements and confirmed repair updates respect ownership periods',ownerRepairJourney)
+test('ACCT-012: publish reconciled monthly owner statements with dated invoice access and immutable corrections',statementJourney)
 test('AGENT-008: scoped workloads ignore document instructions, retain human approval, stop revoked queued bookings and cancel follow-ups',agentWorkloadJourney)
 test('ACCT-013: cash and accrual statements reconcile unpaid rent and bills, settlement timing and immutable scoped source drills',financialReportJourney)
 

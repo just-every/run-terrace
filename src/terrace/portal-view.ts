@@ -6,6 +6,7 @@ import {COMPLETION_PHOTO_DECLARATION} from './portal-vendor-completion'
 import { fontHead } from '../base/font-head'
 import { escape as e, money, type Row } from './core'
 import { usDate } from './format'
+import {monthlyStatementDetails,publicationVersions} from './owner-publication-view'
 import type { ownerRepairUpdates } from './portal-data'
 
 type RepairUpdate = Awaited<ReturnType<typeof ownerRepairUpdates>>[number]
@@ -48,10 +49,20 @@ export function depositReceiptPage(person:Row,receipt:Row) {
   <dt>Amount received</dt><dd>${money(receipt.amountCents,'USD')}</dd>
  </dl><p>This acknowledges the security deposit installment recorded by management as received outside Terrace.</p></section>`,person)
 }
-export function ownerPage(person: Row, d: Row, from: string, to: string) {
+export function ownerPage(person: Row, d: Row, from: string, to: string, publications:Row[]) {
  const props = d.properties.map((p: Row) => `<article><h3>${e(p.name)}</h3><p>${e(p.address)}</p><ul>${p.periods.map((x: Row) => `<li>${usDate(x.from)} to ${x.to ? usDate(x.to) : 'now'} · ${(x.shareBp / 100).toFixed(2)}% share</li>`).join('')}</ul>${p.payerBalances?`<h4>Separate payer balances</h4><p>Your resident receivable: ${money(p.payerBalances.residentCents,'USD')}; your PHA receivable: ${money(p.payerBalances.phaCents,'USD')}; combined: ${money(p.payerBalances.totalCents,'USD')}.</p><p>${e(p.payerBalances.boundary)}</p>`:''}</article>`).join('')
  const repairs = d.repairUpdates.map((r: RepairUpdate) => `<li><a href="${e(r.url)}">${e(r.property)} · Unit ${e(r.unit)} · ${e(r.title)}</a> · ${money(r.approvedCostCents,'USD')}</li>`).join('')
- return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section><section><h2>Repair updates</h2>${repairs ? `<ul>${repairs}</ul>` : '<p>No completed repairs with approved invoices.</p>'}</section><section><h2>Statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)
+ return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section>
+ <section><h2>Repair updates</h2>${repairs ? `<ul>${repairs}</ul>` : '<p>No completed repairs with approved invoices.</p>'}</section>
+ <section><h2>Published monthly statements</h2>${publications.length?publicationVersions(publications):'<p>No monthly statements have been published for you.</p>'}</section>
+ <section><h2>Allocation statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)
+}
+export function monthlyOwnerStatementPage(person:Row,s:Row){
+ const state=s.version===s.latestVersion?'Current version':`Superseded by version ${s.latestVersion}`
+ const name=`Version ${s.version} · ${state} · Published ${usDate(s.publishedAt)}`
+ return shell('Monthly owner statement',`<section><p><a href="/portal/owner">Back to your properties</a></p>
+ <p>${e(name)}</p><p><a href="/portal/owner-statement?month=${e(s.month)}&amp;version=${s.version}&amp;format=csv">Download statement CSV</a></p>
+ ${s.history.length>1?publicationVersions(s.history,s.version):''}</section>${monthlyStatementDetails(s,s.invoices,true)}`,person)
 }
 export function ownerRepairPage(person: Row, repair: RepairUpdate) {
  const periods = repair.statements.map(s => `<li><a href="${e(s.url)}">${usDate(s.from)} to ${usDate(s.to)} statement</a> · your expense ${money(s.ownerCostCents,'USD')}</li>`).join('')

@@ -148,7 +148,8 @@
         "node tests/journal-browser.mjs",
         "node tests/trust-browser.mjs",
         "node tests/reconcile-browser.mjs",
-        "node tests/statements-browser.mjs"
+        "node tests/statements-browser.mjs",
+        "node tests/owner-repairs-browser.mjs"
       ]
     },
     {
