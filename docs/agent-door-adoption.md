@@ -5,7 +5,7 @@ Terrace serves one shared agent door at `/mcp`, its canonical metadata at
 `/agents`. MCP supports 2026-07-28 and 2025-11-25. The runtime is copied from
 Base, with the authenticated MCP and Business relay wiring adopted from
 [the Mallet integration](https://github.com/just-every/run-mallet/commit/a2551562).
-The pinned CLI is rer 0.2.144.
+The pinned CLI is rer 0.2.153.
 `agent-surface.json` records the exact declared registry and disposable journey.
 
 The declared capabilities are tools, policy, pause, audit and idempotency.
