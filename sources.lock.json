@@ -5701,7 +5701,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "5ddf92f5b0292942178676060355afb5973e4150ed4afe8298789038a4c40860",
+      "sha256": "987d5791d153e17b981ec324f106d132a68dd924a0cae6c1d2f7cf187bf899ce",
       "executable": false
     },
     "tests/trust-browser.mjs": {
