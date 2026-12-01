@@ -18,6 +18,7 @@ export const GATES: Record<string, [string, string]> = {
 export const CHANNELS = ['email', 'phone', 'text', 'letter', 'in_person']
 export const OUTCOMES: [string, string][] = [['reached', 'reached: accepted by the provider or spoke to someone'], ['no_answer', 'no answer'], ['refused', 'refused or bounced'], ['uncertain', 'uncertain: the outcome is not known']]
 export const REPLIES: [string, string][] = [['agreed', 'agreed'], ['declined', 'declined'], ['unclear', 'unclear']]
+export const SWEEP_CONFIGURER = "o.status='active' AND (o.role='owner' OR EXISTS(SELECT 1 FROM tt_staff_roles r WHERE r.operator_id=o.id AND r.role='portfolio_manager' AND r.all_portfolios=1))"
 type Step = { key: string; kind: 'task' | 'contact' | 'gate'; title: string; dueDays: number; assignee: string | null; gate: string | null }
 export type Template = { kind: string; name: string; trigger: Row; conditions: Row; steps: Step[]; contactLimit: number; escalateTo: string }
 
@@ -64,6 +65,6 @@ export async function parseTemplate(c: Context, p: Row): Promise<Template> {
 }
 /** One template per key: its latest version, with whether it is retired. */
 export async function latestTemplates(c: Context): Promise<Row[]> {
- return (await all(c, 'SELECT t.* FROM tt_workflow_templates t WHERE t.version=(SELECT MAX(version) FROM tt_workflow_templates x WHERE x.template_key=t.template_key) ORDER BY t.name,t.template_key'))
-  .map(t => ({ ...t, trigger: JSON.parse(t.trigger), conditions: JSON.parse(t.conditions), steps: JSON.parse(t.steps) }))
+ return (await all(c, `SELECT t.*,EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=t.created_by AND ${SWEEP_CONFIGURER}) AS sweep_configurer_eligible FROM tt_workflow_templates t WHERE t.version=(SELECT MAX(version) FROM tt_workflow_templates x WHERE x.template_key=t.template_key) ORDER BY t.name,t.template_key`))
+  .map(t => ({ ...t, trigger: JSON.parse(t.trigger), conditions: JSON.parse(t.conditions), steps: JSON.parse(t.steps), sweep_configurer_eligible: !!t.sweep_configurer_eligible }))
 }

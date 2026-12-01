@@ -4,13 +4,13 @@ import {reportScheduleTick} from './report-schedules'
 import { all, audit, authority, guard, insist, one, sql, type Context, type Row } from './core'
 import { loadStaff } from './roles'
 import { officeZone } from './company'
-import { latestTemplates } from './workflow-spec'
+import { latestTemplates, SWEEP_CONFIGURER } from './workflow-spec'
 import { escalation, parsed, workflowFence, workflowSweepPlan } from './workflows'
 import { schedulePlan } from './schedules'
 import type { Bindings } from '../auth.server'
 
 async function configurer(db: D1Database, now: string, person: string): Promise<Context | null> {
- const actor = await db.prepare("SELECT id,role,version,display_name AS displayName FROM oa_operators o WHERE id=? AND status='active' AND (role='owner' OR EXISTS(SELECT 1 FROM tt_staff_roles r WHERE r.operator_id=o.id AND r.role='portfolio_manager' AND r.all_portfolios=1))").bind(person).first<Context['actor']>()
+ const actor = await db.prepare(`SELECT id,role,version,display_name AS displayName FROM oa_operators o WHERE o.id=? AND ${SWEEP_CONFIGURER}`).bind(person).first<Context['actor']>()
  if (!actor) return null
  const c: Context = { db, actor, now, scheduler: true }
  await loadStaff(c); c.zone = await officeZone(c)
@@ -28,14 +28,14 @@ export async function workflowTick(db: D1Database, now: string, tickId: string, 
   const templates = await latestTemplates(base), running = await all(base, "SELECT r.*,t.created_by AS configurer FROM tt_workflow_runs r JOIN tt_workflow_templates t ON t.id=r.template_id WHERE r.state IN ('running','paused') ORDER BY r.id")
   const owner = await one(base, "SELECT id FROM oa_operators WHERE role='owner' AND status='active' ORDER BY id LIMIT 1")
   const ownerContext = owner && await configurer(db, now, owner.id)
-  const writes: D1PreparedStatement[] = requester ? [authority(requester, 'workflow.sweep'), guard(requester, "EXISTS(SELECT 1 FROM oa_operators o WHERE id=? AND status='active' AND (role='owner' OR EXISTS(SELECT 1 FROM tt_staff_roles r WHERE r.operator_id=o.id AND r.role='portfolio_manager' AND r.all_portfolios=1)))", requester.actor.id)] : [], detail: Row = { started: [], escalated: [], paused: [], skipped: [], ordersCreated: 0 }
+  const writes: D1PreparedStatement[] = requester ? [authority(requester, 'workflow.sweep'), guard(requester, `EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=? AND ${SWEEP_CONFIGURER})`, requester.actor.id)] : [], detail: Row = { started: [], escalated: [], paused: [], skipped: [], ordersCreated: 0 }
   for (const person of new Set([...templates.filter(t => !t.retired_at).map(t => t.created_by), ...running.map(r => r.configurer)])) {
    const mine = templates.filter(t => !t.retired_at && t.created_by === person), runs = running.filter(r => r.configurer === person), c = await configurer(db, now, person)
    if (!c) {
     for (const t of mine) detail.skipped.push({ templateId: t.id, name: t.name, reason: 'needs a configurer: the configuring person is no longer the owner or an every-portfolio manager' })
     if (runs.length) {
      insist(ownerContext, 'no_escalation', 'No active owner can take the live workflow escalation.', 409)
-     writes.push(authority(ownerContext, 'workflow.sweep'), guard(base, "NOT EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=? AND o.status='active' AND (o.role='owner' OR EXISTS(SELECT 1 FROM tt_staff_roles r WHERE r.operator_id=o.id AND r.role='portfolio_manager' AND r.all_portfolios=1)))", person))
+     writes.push(authority(ownerContext, 'workflow.sweep'), guard(base, `NOT EXISTS(SELECT 1 FROM oa_operators o WHERE o.id=? AND ${SWEEP_CONFIGURER})`, person))
      for (const run of runs) {
       const tpl = parsed((await one(base, 'SELECT * FROM tt_workflow_templates WHERE id=?', run.template_id))!)
       writes.push(workflowFence(base, run), ...await escalation(ownerContext, run, tpl, 'configurer_unavailable'))

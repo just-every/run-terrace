@@ -10,6 +10,7 @@ dist/
 *.tsbuildinfo
 
 .rer/
+/exports/
 .claude/settings.local.json
 REVIEW.md
 

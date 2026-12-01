@@ -13,6 +13,15 @@ the exact pnpm version declared in `package.json` when it is missing, using
 `$HOME/.rer/pnpm`; no global pnpm installation or sudo is needed.
 Package-mode seeds pin an exact `@runeditrun/rer` devDependency. The checkout's `OPERATIONS.json` argv and `package.json` aliases select the version that `rer VERB` runs.
 
+If the runner's Node or pnpm download fails but npm's registry is reachable,
+use the exact versions from the checkout for this launch. With npm and `rer` on
+your PATH, run from the checkout root:
+
+```sh
+npm exec --yes --package="node@$(node -p 'require("./package.json").engines.node')" \
+  --package="$(node -p 'require("./package.json").packageManager')" -- rer dev
+```
+
 ## Launch with one command
 
 From a runnable edition's root, `rer dev` is the whole launch. It installs
@@ -36,6 +45,11 @@ with exit 3 and a message naming the field.
   If the calling command is killed the launch carries on; run `rer dev` again to
   reattach or to finish an install or setup that stopped. A second `rer dev`
   reprints the ready lines.
+- **Minimal Linux containers.** If the launch claims the owner and then
+  fails while cleaning up its temporary Worker, check whether the container
+  init reaps exited children. With Tini installed, run
+  `tini -s -- rer dev --foreground` and stop it with Ctrl-C. The supervisor
+  stays alive to reap the processes from this launch.
 - **Server limit.** Up to 10 dev or preview servers run on one computer. Set
   `RER_SERVER_LIMIT=N` to change it.
 - **Idle timeout.** A server stops after 12 hours (43200 seconds) without

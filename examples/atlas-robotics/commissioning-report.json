@@ -1,0 +1,16 @@
+{
+  "columns": [
+    {
+      "key": "allocation",
+      "label": "Housing allocation",
+      "field": "housing_allocation"
+    }
+  ],
+  "filters": [
+    {
+      "field": "housing_allocation",
+      "op": "eq",
+      "value": "Commissioning"
+    }
+  ]
+}

@@ -6,9 +6,22 @@ Residential property management for an independent manager or landlord. Keep ten
 
 Terrace records charges and money received elsewhere. It does not yet collect rent, hold or move funds, reconcile a trust account, hold security deposits, screen applicants or syndicate listings to marketplaces. See [ACCEPTANCE.md](ACCEPTANCE.md) for the first release.
 
+## Run an existing checkout
+
+From the checkout root, run:
+
+```sh
+rer dev
+```
+
+If `rer` is missing, install the launcher with
+`curl -fsSL https://runeditrun.com/install.sh | sh` and use
+`"$HOME/.local/bin/rer" dev` from the same directory. This opens the branch
+you already checked out.
+
 ## Clone and run
 
-Install Git, then run this line to install rer, clone Terrace and start it. You do not need Node or pnpm installed:
+For a new checkout, install Git, then run this line to install rer, clone Terrace and start it. You do not need Node or pnpm installed:
 
 ```sh
 curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-terrace
@@ -48,7 +61,7 @@ rer demo
    For security deposit installments already received outside Terrace, approve the signed lease version and designate the property’s primary deposit account in **Trust accounts**. Record each installment on the tenancy’s **Security deposit** section. The tenancy shows the remaining signed amount and recorded liability. The resident can open their receipts in the portal.
 3. **Inspections & maintenance → New inspection.** Save a date and notes, upload a JPEG/PNG up to 1.5 MB, then complete the inspection. At least one photo and notes are required. Prepare maintenance with its vendor, due date and estimate. Approve the exact work and checklist, then choose **Dispatch approved work by email** to send through your installation mail provider. Record sourced technician replies and human escalation for missed commitments. Local dev and demo suppress mail: dispatch cannot reach provider acceptance, so technician replies and escalation cannot be tried there. To try those controls, use a deployed installation with a verified sender and mail API key as described below, dispatch approved work, then record the externally received reply. Provider acceptance does not confirm delivery or resolution. You can also download the `.eml` packet, send it in your email client and record that external handoff. The approval snapshot and photo fingerprint are retained.
 4. **Move in.** Upload an [AppFolio Tenant Directory export](docs/move-in.md#appfolio-tenant-directory-csv) or paste a [Terrace tenancy CSV](docs/move-in.md#source-shape). Use a stable namespace, preview the rows and approve their displayed fingerprint. Inspect the journal and original, or undo the import. Undo stops if a tenancy acquired rent, inspections, maintenance or later edits.
-5. **Data & access.** Download a backup. To restore locally, stop dev and run `rer dev just-every/run-terrace --dir ../run-terrace-restore` from this checkout, using a new empty directory. Finish owner setup there, then upload the `.rer` file in **Data & access**. See [backup and restore](docs/backup-and-restore.md) for local and Cloudflare destinations. The owner records and reviews resident access/erasure requests and legal holds. Eligible lease evidence is deleted; accounting identity stays through its retention or hold, and financial evidence is then retained under an opaque alias. Download a new backup after erasure and restore that newer backup. Supplying it as a later journal blocks an older archive that contains erased records; it does not filter those records out and restore the rest.
+5. **Data & access.** Download an installation backup and record the running source commit. Restore into a separate empty checkout of that commit by following [backup and restore](docs/backup-and-restore.md). The owner records and reviews resident access/erasure requests and legal holds. Eligible lease evidence is deleted; accounting identity stays through its retention or hold, and financial evidence is then retained under an opaque alias. Download a new backup after erasure and restore that newer backup. Supplying it as a later journal blocks an older archive that contains erased records; it does not filter those records out and restore the rest.
 6. **Properties → Owners.** Review a completed month after signing off on its bank reconciliation. Publish the monthly statement to the owner portal with fees, repairs, reserves and authorized invoice originals. Corrections create a new version alongside the original. [Monthly owner statements](docs/rent-and-statements.md#publish-a-monthly-owner-statement)
 
 6. **Publish a vacancy.** In **Properties**, open **Manage vacancy** for a unit. Enter the approved rent, fees and availability, add photos with descriptions, and save a private preview. Publish to your installation’s `/vacancies` board and share the unit link. Enquiries appear in **Prospects**. Recording a current or scheduled lease withdraws that unit from the board.
@@ -77,13 +90,22 @@ unknown. SAFE-009 target bounds are shown separately from unavailable hosted
 reference measurements; local readiness runs establish no qualified capacity.
 The authenticated owner-only read endpoint is documented in [API.md](API.md).
 
+## Adapt your checkout
+
+[Adapt Terrace](docs/adapting-terrace.md) walks through an installation brand,
+a custom field and filtered CSV, and a property-scoped workflow. The
+[Atlas Robotics example](examples/atlas-robotics/README.md) provides a concrete recipe.
+[Handover](HANDOVER.md) points to local checks and the recovery procedure.
+
 ## Backup, restore and checks
 
-The browser supports archives up to 20 MB. The CLI supports larger archives:
+The browser accepts restore uploads up to 20 MB. The CLI supports larger
+archives from a local installation. Stop local dev before CLI data transfer.
+For a hosted installation, download its backup from **Data & access**.
 
 ```sh
 rer export --output exports/terrace.rer
-# In an empty destination with the same schema:
+# In a separate empty destination at the backed-up source revision:
 rer import --input /absolute/path/terrace.rer --yes
 # When the source has since erased data:
 rer import --input /absolute/path/old.rer --journal /absolute/path/later.rer --yes

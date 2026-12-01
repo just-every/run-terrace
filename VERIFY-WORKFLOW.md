@@ -27,6 +27,9 @@ Chromium cache. They install frozen dependencies and run the seed's `deps`
 script to prepare its declared RER tools. Browser shards install Chromium and
 its system dependencies; other shards do not need a browser installation.
 Caches reduce setup time without replacing the frozen install or verification.
+Keep the direct `playwright-core` pin aligned with `@playwright/test`. The
+RER browser check resolves the checkout's core package before falling back
+to the host, so it downloads the revision this suite uses.
 These package scripts work with both contained and packaged RER.
 
 The template's application Node version remains 22.20.0 and pnpm remains

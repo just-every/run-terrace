@@ -27,6 +27,7 @@ export const RECONNECT = [
  'Resident document delivery: frozen documents and delivery evidence are retained, but restored deliveries never authorize a send or a recipient. Invite the resident again and prepare a new reviewed document.',
  'Mail delivery: set MAIL_PROVIDER, MAIL_FROM and the provider key on the new installation; invitations and sign-in links use it.',
  'People: operator accounts and sessions are not in the archive. The new owner signs in, invites each person again and sets their role and portfolios (ROLE-001).',
+ 'Workflows: templates and run evidence retain the original operator IDs. Review old runs and save new template versions with current escalation contacts and assignees before resuming routine sweeps.',
  'Portal people: residents, owners and vendors with portal access are not in the archive. Invite each person again from Data & access (ROLE-002).',
  'Two-step sign-in: authenticators and recovery codes never leave an installation (SAFE-001). Each person sets up a new authenticator; re-enable the requirement if you used it.',
  'Identity provider: link your organisation’s OIDC provider again under Data & access if you used one.',

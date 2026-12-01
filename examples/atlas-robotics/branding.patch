@@ -1,0 +1,55 @@
+--- a/src/branding.json
++++ b/src/branding.json
+@@ -1,4 +1,4 @@
+ {
+-  "name": "Terrace",
+-  "primaryColor": "#12163A"
++  "name": "Atlas Robotics Housing",
++  "primaryColor": "#005C55"
+ }
+--- a/public/rer-theme.css
++++ b/public/rer-theme.css
+@@ -8,8 +8,8 @@
+   --rer-font-body:Figtree,Arial,sans-serif; --rer-font-heading:Geist,Arial,sans-serif;
+   --rer-page:#F6F5FD; --rer-surface:#FFFFFF; --rer-text:#12163A;
+   /* A control edge needs 3:1 on white: --field #BCB8D6 is 1.92:1. */
+-  --rer-muted:#45496A; --rer-border:#9492B0; --rer-focus:#6C4CFF;
+-  --rer-accent:#12163A; --rer-accent-text:#FFFFFF; --rer-link:#4A2FD6;
++  --rer-muted:#45496A; --rer-border:#9492B0; --rer-focus:#005C55;
++  --rer-accent:#005C55; --rer-accent-text:#FFFFFF; --rer-link:#005C55;
+   --rer-radius:16px; --rer-logo:url('/brand/mark.svg');
+ }
+ /* Self-hosted Geist (headings), Figtree (body) and JetBrains Mono (code), SIL Open Font License 1.1. */
+--- a/public/fonts/fonts.css
++++ b/public/fonts/fonts.css
+@@ -11,8 +11,8 @@
+ :root {
+   --page:#F6F5FD; --card:#FFFFFF; --card-inset:#F3F1FB;
+   --ink:#12163A; --body:#45496A; --muted:#6B6F8E; --rule:#E7E5F3; --field:#BCB8D6;
+-  --violet-deep:#4530C8; --accent:#6C4CFF; --violet-pale:#9F87FD;
+-  --accent-tint:#EFEBFF; --accent-ink:#4A2FD6;
++  --violet-deep:#4530C8; --accent:#005C55; --violet-pale:#9F87FD;
++  --accent-tint:#EFEBFF; --accent-ink:#005C55;
+   --green:#1E9A69; --green-tint:#DFF5EA; --green-ink:#0E7A4F;
+   --orange:#F47B2A; --orange-tint:#FEEEE2;
+   --red:#DE3B3F; --red-tint:#FDECEC; --red-ink:#C2262C;
+@@ -44,7 +44,7 @@
+ .rer-themed.rer-themed a:not(.action){color:var(--accent-ink);text-underline-offset:4px}
+ .rer-themed.rer-themed :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+ /* Fields: a thin violet border and a soft ring, never a heavy outline. */
+-.rer-themed.rer-themed input:not([type=checkbox]):not([type=hidden]):focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #6C4CFF2E}
++.rer-themed.rer-themed input:not([type=checkbox]):not([type=hidden]):focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #005C552E}
+ .rer-themed.rer-themed input[type=checkbox]{accent-color:var(--accent)}
+ @media(max-width:480px){
+  .rer-themed.rer-themed body{padding:72px 16px 40px}
+--- a/src/terrace/view.ts
++++ b/src/terrace/view.ts
+@@ -11,7 +11,7 @@
+ export const avatar=(name:string)=>`<span class="avatar t${tint(name)}" aria-hidden="true">${e(initials(name))}</span>`
+ export const pill=(label:string,tone='')=>`<span class="pill${tone?' '+tone:''}">${e(label)}</span>`
+ const styles=['shell','controls','content','home','pages','scenarios','integrations'].map(n=>`<link rel="stylesheet" href="/app/${n}.css">`).join('')
+-const boundary = 'Recorded rent and property operations. Trust accounting, collection and money movement stay in your existing systems.'
++const boundary = 'Staff housing leases, inspections and repairs for Atlas field teams. Record rent paid through Finance.'
+ type Head={eyebrow?:string,actions?:string,back?:string}
+ export async function page(c:Context,title:string,body:string,notice='',status=200,current='tenancy',head:Head={}) {
+  const links=[['tenancy','Tenancies'],['properties','Properties'],['ledger','Rent & arrears'],['work','Inspections & maintenance'],['import','Move in'],...(readsDocuments(c)?[['documents','Documents']]:[]),['settings','Data & access']]
