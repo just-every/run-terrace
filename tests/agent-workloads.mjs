@@ -1,8 +1,8 @@
-// AGENT-008: public commands over real D1, with explicit owner configuration and no provider calls.
+// AGENT-001/008: public commands over real D1, with explicit owner configuration and no provider calls.
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
 export async function journey({assets=false,inspect}={}){
- const h=await installation({assets})
+ const h=await installation({assets,now:'2026-12-01T18:00:00.000Z'})
  try {
   const f=await h.command('portfolio.add',{name:'synthetic-terrace-35'}),outside=await h.command('portfolio.add',{name:'synthetic-terrace-36'})
   const p=await h.command('property.add',{portfolioId:f.id,name:'Synthetic Court',address:'35 Synthetic Court, Oakland, CA',kind:'multifamily',timeZone:'America/Los_Angeles'})
@@ -94,6 +94,67 @@ export async function journey({assets=false,inspect}={}){
   assert.equal((await workload(permitted.id)).state,'recorded')
   assert.equal(h.messages.length,sentBefore,'recording never contacts the resident or vendor')
 
+  // A staff-recorded vendor no-show creates one source-linked task with a qualified option for human review.
+  const replacementDetails={name:'Qualified recovery plumber',email:'recovery-plumber@example.test',phone:'510-555-0136',specialties:'plumbing',serviceAreas:'Oakland',w9:'received',insuranceExpires:'2035-01-01',standing:'approved'}
+  const recoveryVendor=await h.command('vendor.add',replacementDetails)
+  await h.command('vendor.add',{...replacementDetails,name:'Preferred out-of-area vendor',email:'other-area@example.test',serviceAreas:'Berkeley',standing:'preferred'})
+  const otherManagerEmail='other-booking-reviewer@example.test'
+  await h.command('operator.invite',{displayName:'Other portfolio manager',email:otherManagerEmail,role:'portfolio_manager',['portfolio:'+outside.id]:'1'})
+  const outsideManager=await h.accept(otherManagerEmail),messagesBeforeRecovery=h.messages.length
+  await h.setTime('2027-01-15T18:00:00.000Z')
+  const miss={appointmentId:appointment.id,version:appointment.version,party:'vendor',reference:'Resident call log: plumber missed the arrival window'}
+  await h.command('appointment.no-show',miss,{as:outsideManager,status:404})
+  const recordMiss=()=>h.command('appointment.no-show',miss,{as:manager})
+  const [missed,concurrent]=await Promise.all([recordMiss(),recordMiss()])
+  assert.equal(concurrent.recoveryId,missed.recoveryId,'concurrent retries return the same durable task')
+  await h.restart()
+  assert.equal((await recordMiss()).recoveryId,missed.recoveryId)
+  await h.command('appointment.no-show',{...miss,reference:'A different report'},{as:manager,status:409})
+  const work=(await h.state(t.id)).work
+  const [recovery]=work.repairRecoveries
+  assert.equal(work.repairRecoveries.length,1)
+  assert.equal(recovery.id,missed.recoveryId)
+  assert.equal(recovery.appointmentId,appointment.id)
+  assert.equal(recovery.candidate.id,recoveryVendor.id,'the missed vendor and out-of-area preferred vendor are excluded')
+  const source=work.appointmentEvents.find(e=>e.id===recovery.sourceEventId)
+  assert.deepEqual([source.appointment_id,source.kind,source.party,source.reference],[appointment.id,'no_show','vendor',miss.reference])
+  assert.equal(work.jobs.find(j=>j.id===bookingJob.id).vendor_id,vendor.id,'preparing recovery never reassigns the work')
+
+  const workPath='/app?tab=work&tenancy='+t.id
+  const workPage=async()=>{const response=await h.request(workPath,{as:manager});assert.equal(response.status,200);return response.text()}
+  const page=await workPage()
+  assert.match(page,/Repair recovery/)
+  assert.match(page,/Suggested replacement: Qualified recovery plumber/)
+  assert.ok(page.includes(miss.reference)&&page.includes(`href="#appointment-${appointment.id}"`))
+  const form=page.match(/<form\b[^>]*>(?:(?!<\/form>)[\s\S])*Use suggested vendor and reopen approval<\/button><\/form>/)?.[0]
+  assert.ok(form,'the recovery task offers the existing reassignment command in the work page')
+  const fields=Object.fromEntries([...form.matchAll(/type="hidden" name="([^"]+)" value="([^"]+)"/g)].map(([,key,value])=>[key,value]))
+  assert.deepEqual(fields,{ command:'appointment.reassign',tenancyId:t.id,tab:'work',appointmentId:appointment.id,version:String(missed.version),recoveryId:recovery.id,vendorId:recoveryVendor.id })
+  const recoveryReview={...fields,reference:'Staff reviewed the suggested plumber for this repair'}
+  await h.command('appointment.reassign',recoveryReview,{as:outsideManager,status:404})
+  const accepted=await h.request('/app/command',{method:'POST',as:manager,form:new URLSearchParams(recoveryReview)})
+  assert.equal(accepted.status,303,await accepted.text())
+  assert.match(await workPage(),/Replacement assigned.*Approve the current work terms/)
+  const pending=(await h.state(t.id)).work.jobs.find(j=>j.id===bookingJob.id)
+  assert.equal(pending.vendor_id,recoveryVendor.id)
+  assert.equal(pending.state,'pending')
+  assert.equal(pending.approval_id,null)
+  assert.equal((await h.command('appointment.reassign',recoveryReview,{as:manager,status:409})).error,'conflict')
+
+  const nextWindow={...bookingArgs,previousId:appointment.id,reason:'Recovery visit after vendor no-show',startsAt:'2027-01-19T09:00-08:00',endsAt:'2027-01-19T10:00-08:00',accessStartsAt:'2027-01-19T08:00-08:00',accessEndsAt:'2027-01-19T11:00-08:00'}
+  assert.equal((await h.command('appointment.book',nextWindow,{status:409})).error,'not_approved')
+  const revised=await h.command('maintenance.revise',{jobId:bookingJob.id,version:pending.version,scope:'Replace the leaking valve and check the supply hose',estimate:'210.00'})
+  assert.equal((await h.command('maintenance.approve',{jobId:bookingJob.id,version:pending.version},{as:manager,status:409})).error,'conflict')
+  await h.command('maintenance.approve',{jobId:bookingJob.id,version:revised.version},{as:manager})
+  assert.match(await workPage(),/Replacement work approved.*Record the next arrival window with fresh resident permission/)
+  assert.equal((await h.command('appointment.book',nextWindow,{status:409})).error,'access_permission','permission for the missed visit cannot authorize the replacement')
+  const nextVisit=await h.command('appointment.book',{...nextWindow,permissionReference:'Resident call: access granted for January 19 only',noticeReference:'January 19 entry notice log',noticeAt:'2027-01-15T09:00-08:00',availabilityReference:'Replacement plumber confirmed January 19 by email'})
+  const recovered=(await h.state(t.id)).work.appointments.find(a=>a.id===nextVisit.id)
+  assert.deepEqual([recovered.previous_id,recovered.vendor_id,recovered.state,recovered.confirmed_at],[appointment.id,recoveryVendor.id,'proposed',null])
+  assert.notEqual(recovered.approval_id,appointment.approval_id)
+  assert.match(await workPage(),/View the next recorded visit/)
+  assert.equal(h.messages.length,messagesBeforeRecovery,'recovery, approval and booking send no messages')
+
   // Interrupt after claiming the attempt but before the domain commit; cancellation fences later execution.
   const interrupted=await h.command('agent.enqueue',{...spec,credentialId:replacement.id,arguments:{...args,title:'synthetic-terrace-35 interrupted workload'}})
   const db=h.db
@@ -115,6 +176,9 @@ export async function journey({assets=false,inspect}={}){
    const rows=(await(await fresh.request('/api/agent-workloads')).json()).workloads
    assert.equal(rows.find(w=>w.id===queued.id).executionAvailable,false)
    assert.deepEqual(rows.find(w=>w.id===follow.id).events.map(e=>[e.kind,e.detail]),(await workload(follow.id)).events.map(e=>[e.kind,e.detail]))
+   const restoredWork=(await fresh.state(t.id)).work
+   assert.deepEqual(restoredWork.repairRecoveries,[recovery])
+   assert.equal(restoredWork.appointmentEvents.find(e=>e.id===recovery.sourceEventId).reference,miss.reference)
   } finally {await fresh.close()}
   const old=await h.command('tenancy.create',{...tenancyInput,unitId:u.id,tenantName:'synthetic-terrace-35 private name',tenantEmail:'old-agent@example.test',startDate:'2000-01-01',endDate:'2001-01-01'})
   await h.command('agent.enqueue',{...spec,credentialId:replacement.id,arguments:{...args,tenancyId:old.id},purpose:'synthetic-terrace-35 private purpose'})

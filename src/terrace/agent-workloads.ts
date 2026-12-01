@@ -5,6 +5,42 @@ import {tenancyCommand} from './tenancies'
 import {appointmentCommand} from './appointments'
 import {renewalItem,renewalRoster} from './renewals'
 import {renewalStewardship} from './renewal-stewardship'
+import {issues, vendorGuard} from './vendors'
+import {localDate} from './zones'
+
+// AGENT-001: one recovery task per missed appointment, retained with its source in the appointment journal.
+export const repairRecoveryKind = 'recovery_prepared'
+const repairRecoveryId = (appointmentId: string) => `repair-recovery:${appointmentId}`
+
+export async function prepareRepairRecovery(c: Context, t: Row, job: Row, appointment: Row, sourceEventId: string) {
+ const candidates = await all(c, `SELECT * FROM tt_vendors WHERE id IS NOT ? AND email<>? AND standing<>'blocked'
+  ORDER BY CASE standing WHEN 'preferred' THEN 0 ELSE 1 END,name COLLATE NOCASE,id`, appointment.vendor_id, appointment.vendor_email)
+ const v = candidates.find(v => repairRecoveryIssues(c, t, job, v).length === 0)
+ const candidate = v ? { id: v.id, name: v.name, version: v.version } : null
+ const key = repairRecoveryId(appointment.id)
+ return { id: key, statements: [
+  ...(v ? [vendorGuard(c, {vendor_id: v.id}, v.version)] : []),
+  sql(c, 'INSERT INTO tt_appointment_events(id,appointment_id,kind,outcome,reference,label,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?,?)',
+   key, appointment.id, repairRecoveryKind, JSON.stringify({ jobVersion: job.version, tenancyVersion: t.version, candidate }), sourceEventId,
+   'Replacement review prepared from recorded vendor no-show', c.actor.id, c.now),
+ ] }
+}
+
+export function repairRecoveryIssues(c: Context, t: Row, job: Row, v: Row) {
+ const today = localDate(c.now, t.time_zone)
+ return issues(v, { ...job, due_date: job.due_date < today ? today : job.due_date }, t)
+}
+
+export function repairRecoveryTask(entry: Row) {
+ const proposal = JSON.parse(entry.outcome) as { jobVersion: number, tenancyVersion: number, candidate: { id: string, name: string, version: number } | null }
+ return { id: entry.id as string, appointmentId: entry.appointment_id as string, sourceEventId: entry.reference as string, preparedAt: entry.recorded_at as string, ...proposal }
+}
+
+export async function getRepairRecovery(c: Context, appointmentId: string) {
+ const entry = await one(c, 'SELECT * FROM tt_appointment_events WHERE id=? AND appointment_id=? AND kind=?', repairRecoveryId(appointmentId), appointmentId, repairRecoveryKind)
+ return entry && repairRecoveryTask(entry)
+}
+
 export const AGENT_COMMANDS=['agent.enqueue','agent.pause','agent.cancel','agent.resume','agent.reassign','agent.reply','agent.execute']
 const fields:Record<string,string[]>={
  'maintenance.prepare':['tenancyId','title','vendorId','trade','tradeName','tradeEmail','dueDate','estimate','checklist','scope','assetId'],

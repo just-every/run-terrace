@@ -15,7 +15,7 @@ import { appointmentSection, appointmentCalendarSection } from './appointments-v
 type Who = (id: string) => string
 const hidden = (name: string, value: unknown) => `<input type="hidden" name="${e(name)}" value="${e(value)}">`
 function form(command: string, tenancyId: string, contents: string, fields: Row = {}, upload = false) {
-  return `<form${command==='maintenance.prepare'?' data-accessible-form aria-label="Prepare maintenance"':command==='maintenance.approve'?` aria-labelledby="work-heading-${e(fields.jobId)}"`: ''} method="post" action="/app/command"${upload ? ' enctype="multipart/form-data"' : ''}>${hidden('command', command)}${hidden('tenancyId', tenancyId)}${hidden('tab', 'work')}${Object.entries(fields).map(([key,value]) => hidden(key,value)).join('')}${contents}</form>`
+  return `<form${command==='maintenance.prepare'?' data-accessible-form aria-label="Prepare maintenance"':command==='maintenance.approve'?` id="work-approval-${e(fields.jobId)}" aria-labelledby="work-heading-${e(fields.jobId)}"`: ''} method="post" action="/app/command"${upload ? ' enctype="multipart/form-data"' : ''}>${hidden('command', command)}${hidden('tenancyId', tenancyId)}${hidden('tab', 'work')}${Object.entries(fields).map(([key,value]) => hidden(key,value)).join('')}${contents}</form>`
 }
 const input = (label: string, name: string, type = 'text', extra = '') => `<label>${e(label)}<input name="${e(name)}" type="${e(type)}" ${extra} required></label>`
 
@@ -32,6 +32,30 @@ function inspectionCard(t: Row, row: Row, photos: Row[], canManage: boolean, who
   return `<article class="card"><h3>${usDate(row.inspection_date)} <span class="pill ${row.state === 'draft' ? 'pending' : ''}">${row.state === 'completed' ? 'Completed' : 'Draft'}</span></h3>${notes}${row.completed_at ? `<p>Completed ${usDate(row.completed_at)} by ${e(who(row.completed_by))}</p>` : ''}${photoList}${media.length?`<ul>${media.map(m=>`<li><a href="/api/record-media/file?id=${e(m.id)}">${e(m.name)}</a> · version ${m.version}<details><summary>Original provenance</summary><p>Captured ${e(m.captured_at)} · ${e(m.source)}</p><p>SHA-256 <code>${e(m.sha256)}</code></p></details></li>`).join('')}</ul>`:''}${actions}</article>`
 }
 
+function repairRecovery(t: Row, job: Row, data: Row, canManage: boolean) {
+  const appointments = (data.appointments as Row[]).filter(a => a.job_id === job.id)
+  return (data.repairRecoveries as Row[]).flatMap(task => {
+    const missed = appointments.find(a => a.id === task.appointmentId)
+    if (!missed) return []
+    const source = (data.appointmentEvents as Row[]).find(event => event.id === task.sourceEventId)
+    const next = appointments.find(a => a.previous_id === missed.id)
+    const currentVendor = (data.vendors as Row[]).find(v => v.id === task.candidate?.id)
+    let action = '<p>Review the vendor directory and use the reassignment controls below to choose a replacement.</p>'
+    if (next) action = `<p><a href="#appointment-${e(next.id)}">View the next recorded visit</a>.</p>`
+    else if (job.resolution || appointments.at(-1)?.id !== missed.id) action = '<p>This task is retained in the repair history.</p>'
+    else if (job.vendor_id !== missed.vendor_id) action = job.state === 'pending'
+      ? `<p>Replacement assigned. ${canManage ? `<a href="#work-approval-${e(job.id)}">Approve the current work terms</a>.` : 'An approver reviews the current work terms.'}</p>`
+      : `<p>Replacement work approved. <a href="#appointments-${e(job.id)}">Record the next arrival window with fresh resident permission</a>.</p>`
+    else if (task.candidate && task.jobVersion === job.version && task.tenancyVersion === t.version && task.candidate.version === currentVendor?.version) {
+      action = data.may?.['appointment.reassign'] ? form('appointment.reassign', t.id,
+        `${input('Replacement review reference', 'reference', 'text', 'maxlength="1000"')}<p>Reassignment reopens work approval. After approval, record a new visit with fresh resident permission.</p><button type="submit">Use suggested vendor and reopen approval</button>`,
+        { appointmentId: missed.id, version: missed.version, recoveryId: task.id, vendorId: task.candidate.id })
+        : '<p>A manager or coordinator can review the suggested replacement.</p>'
+    }
+    return `<section aria-labelledby="repair-recovery-${e(missed.id)}"><h4 id="repair-recovery-${e(missed.id)}">Repair recovery</h4><p><a href="#appointment-${e(missed.id)}">Recorded vendor no-show</a> · ${e(missed.vendor_name)}${source ? ` · ${e(source.reference)}` : ''}</p><p>${task.candidate ? `Suggested replacement: ${e(task.candidate.name)}` : 'No qualified replacement found in the vendor directory.'}</p>${action}</section>`
+  }).join('')
+}
+
 function maintenanceCard(t: Row, row: Row, canManage: boolean, who: Who, data: Row) {
   const state = row.state === 'pending' ? 'Prepared · awaiting approval' : row.state === 'approved' ? 'Approved · awaiting dispatch' : 'Handed off · see dispatch or external reference'
   const evidence = row.approved_at ? `<details><summary>Approval evidence</summary><dl><dt>Approved by</dt><dd>${e(who(row.approved_by))} (${e(row.approved_role)})</dd><dt>Approved at</dt><dd>${usDate(row.approved_at)}</dd><dt>Approved version</dt><dd>${e(row.approved_version)}</dd><dt>Snapshot SHA-256</dt><dd><code>${e(row.approval_sha256)}</code></dd></dl><pre>${e(row.approval_snapshot)}</pre></details>` : ''
@@ -43,7 +67,7 @@ function maintenanceCard(t: Row, row: Row, canManage: boolean, who: Who, data: R
     actions = `<p><a href="/api/maintenance/${encodeURIComponent(row.id)}/packet" download>Download approved email packet (.eml)</a></p>`
     if (row.state === 'approved' && canManage) actions += form('maintenance.sent', t.id, `<p>Open the packet in your email client and send it to the vendor. Record the handoff after you send it.</p>${input('Email or external handoff reference', 'reference', 'text', 'maxlength="500"')}<button type="submit">Record external handoff</button>`, { jobId: row.id, version: row.version })
   }
-  return `<article class="card" aria-labelledby="work-heading-${e(row.id)}"><h3 id="work-heading-${e(row.id)}">${e(row.title)}</h3><p><span class="pill ${row.state === 'pending' ? 'pending' : ''}">${state}</span></p><dl><dt>Vendor</dt><dd>${e(row.trade_name)} · ${e(row.trade_email)} · ${e(row.cost_class)}</dd><dt>Due</dt><dd>${usDate(row.due_date)}</dd><dt>Estimate</dt><dd>${e(money(row.estimate_cents, shown(t) === 'unconfirmed' ? shown(t) : row.currency))}</dd><dt>Prepared</dt><dd>${usDate(row.prepared_at)} by ${e(row.prepared_label ?? who(row.prepared_by))}</dd></dl>${jobQualification(t, row, data, canManage, who)}${quoteSection(t, row, data, canManage)}${completionSection(t, row, data, canManage, who)}${fieldScopeForm(t,row,canManage)}${appointmentSection(t, row, data, action => !!data.may?.[action], who)}${dispatchSection(t, row, data, who)}${evidence}${row.sent_at ? `<p>Handoff recorded ${usDate(row.sent_at)} by ${e(who(row.sent_by))}.</p><p>Reference: ${e(row.sent_reference)}</p>` : ''}${actions}</article>`
+  return `<article class="card" aria-labelledby="work-heading-${e(row.id)}"><h3 id="work-heading-${e(row.id)}">${e(row.title)}</h3><p><span class="pill ${row.state === 'pending' ? 'pending' : ''}">${state}</span></p><dl><dt>Vendor</dt><dd>${e(row.trade_name)} · ${e(row.trade_email)} · ${e(row.cost_class)}</dd><dt>Due</dt><dd>${usDate(row.due_date)}</dd><dt>Estimate</dt><dd>${e(money(row.estimate_cents, shown(t) === 'unconfirmed' ? shown(t) : row.currency))}</dd><dt>Prepared</dt><dd>${usDate(row.prepared_at)} by ${e(row.prepared_label ?? who(row.prepared_by))}</dd></dl>${repairRecovery(t, row, data, canManage)}${jobQualification(t, row, data, canManage, who)}${quoteSection(t, row, data, canManage)}${completionSection(t, row, data, canManage, who)}${fieldScopeForm(t,row,canManage)}${appointmentSection(t, row, data, action => !!data.may?.[action], who)}${dispatchSection(t, row, data, who)}${evidence}${row.sent_at ? `<p>Handoff recorded ${usDate(row.sent_at)} by ${e(who(row.sent_by))}.</p><p>Reference: ${e(row.sent_reference)}</p>` : ''}${actions}</article>`
 }
 
 /** HTML fragment inside the app's Base theme frame; every action preserves the selected tenancy and tab. data is workData plus names. */

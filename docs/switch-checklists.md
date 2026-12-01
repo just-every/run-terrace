@@ -8269,11 +8269,11 @@ Acceptance source SHA-256: `e22f87910354e76bf63399b7d7a0fa1fb6ba8444dec6f388ed6f
 
 **Run repair intake through owner-statement resolution — partial.**
 
-**Evidence:** `src/terrace/work.ts`; `tests/terrace.test.mjs`
+**Evidence:** `src/terrace/work.ts`; `tests/terrace.test.mjs`; `tests/agent-workloads.mjs` — scoped vendor no-show, one durable task on replay, qualified replacement review, exact reapproval and fresh resident access
 
-**Remaining clause gap:** Trade estimate, exact approval and external handoff exist; agent booking, resident checks, bill matching and ledger closure are absent.
+**Remaining clause gap:** Trade estimate, exact approval, external handoff and staff-reviewed recovery are implemented. The end-to-end agent journey through resident repair confirmation, bill matching and owner ledger reconciliation remains open.
 
-Acceptance source SHA-256: `b37fbc5b2a5e28fabfc028175081c40a252e46c757871cec8c0f63a8ce658d10`.
+Acceptance source SHA-256: `de1a46677775112015f48e227e051daf8db3c7f919302d089d28b2dcd3021cef`.
 
 ### Clause AGENT-002
 
