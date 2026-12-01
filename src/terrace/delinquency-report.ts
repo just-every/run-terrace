@@ -122,7 +122,7 @@ export async function delinquencyReport(c: Context, q: Row) {
  if (!selectedProperties.length && !selected.length) insist(asOf <= localDate(c.now, c.zone ?? 'America/New_York'), 'invalid_as_of', 'As of cannot be after today.')
  const gaps: Row[] = [
   { code: 'pending_payments_not_recorded', message: 'Processor pending payments are not recorded (PAY-008). PAY-005 external pending records are shown separately and never prove settlement.' },
-  { code: 'returned_ach_not_recorded', message: 'Returned ACH and attempted collection outcomes are not recorded (PAY-008).' },
+  { code: 'returned_ach_not_recorded', message: 'Processor returns are outside the report (PAY-008). A failed manually recorded debit produces no receipt.' },
   { code: 'payment_plans_not_recorded', message: 'Formal payment plans are outside this follow-up queue (PAY-011).' },
   { code: 'subsidy_history_partial', message: 'Separate HAP postings are shown where recorded. Historical shared charges have no inferred split; dated remittances, approved PHA corrections and inspection abatements remain separately sourced. Historical shared charges have no reconstructed payer split.' },
   { code: 'delivery_not_recorded', message: 'Approved arrears proposals are unsent drafts. Contact attempts are staff evidence; formal notice delivery is outside the queue.' },

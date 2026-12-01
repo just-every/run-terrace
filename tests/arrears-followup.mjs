@@ -110,12 +110,17 @@ export async function journey() {
   assert.equal((await read('2026-10-30')).followup.state,'missed')
   await h.command('payment.record',{...payment,amount:'40',receivedDate:'2026-10-30',reference:'Partial replacement receipt',state:'settled'})
   assert.equal((await read('2026-10-30')).balanceCents,6000)
+  await record('promise',6,'New promise after the reversal',{promisedOn:'2026-11-02'})
+  row = await read('2026-10-30')
+  assert.equal(row.followup.state,'waiting')
+  assert.deepEqual(row.followup.events.filter(event=>event.kind==='promise').map(event=>event.missed),[true,false])
+  assert.match(await (await page('2026-10-30')).text(),/Missed payment promise/)
   await h.setTime('2026-10-31T12:00:00.000Z')
   await h.command('rent.adjust',{chargeId:rent.id,amount:'60',reason:'Reviewed write-down of remaining rent'})
   row = await read('2026-10-31')
   assert.deepEqual([row.balanceCents,row.followup.state,row.followup.settled],[0,'balance_review',null],'A later reduction cannot turn a partial receipt into settlement')
   const access = await (await h.request('/api/resident-access?tenancyId='+tenancyId)).json()
-  assert.equal(access.arrearsFollowup.length,6)
+  assert.equal(access.arrearsFollowup.length,7)
   assert.ok(access.arrearsFollowup.every(event=>!Object.hasOwn(event,'recorded_by')))
  } finally { await h.close() }
 }

@@ -53,15 +53,23 @@ function settlement(t: Row, aging: Aging, openedAt: string, charges: Row[], rece
 }
 
 export function arrearsCase(t: Row, aging: Aging, events: ArrearsEvent[], charges: Row[], receipts: Row[], adjustments: Row[], effects: Row[], canRecord: boolean, asOfToday: boolean) {
- const history = events.filter(event => localDate(event.recorded_at,aging.timeZone) <= aging.asOf)
+ const chargesOnPromise = (event: ArrearsEvent) => {
+  const recordedDay = localDate(event.recorded_at,aging.timeZone)
+  return charges.filter(charge => charge.due_date <= recordedDay && charge.created_at <= event.recorded_at)
+ }
+ const history = events.filter(event => localDate(event.recorded_at,aging.timeZone) <= aging.asOf).map(event => {
+  if (!event.promised_on || event.promised_on >= aging.asOf) return {...event,missed:false}
+  const promisedCharges = chargesOnPromise(event)
+  const atDeadline = ageReceivables(t,effectiveCharges(promisedCharges,effects,event.promised_on,'resident'),receipts,adjustments,event.promised_on)
+  const met = settlement(t,atDeadline,event.recorded_at,promisedCharges,receipts,adjustments,effects)
+  return {...event,missed:!met}
+ })
  if (!history.length && !aging.overdueCents) return null
  const dispute = history.findLast(event => event.kind === 'dispute' || event.kind === 'dispute_resolved')
  const promise = history.findLast(event => event.kind === 'promise')
  const settled = history.length ? settlement(t,aging,history[0].recorded_at,charges,receipts,adjustments,effects) : null
- const missed = promise?.promised_on && promise.promised_on < (settled ? localDate(settled.recordedAt,aging.timeZone) : aging.asOf)
- const promiseDay = promise && localDate(promise.recorded_at,aging.timeZone)
- const promiseOutstanding = promise && promiseDay && aging.charges.some(line => line.outstandingCents > 0 && line.dueDate <= promiseDay &&
-  charges.some(charge => charge.id === line.chargeId && charge.created_at <= promise.recorded_at))
+ const promisedChargeIds = new Set(promise ? chargesOnPromise(promise).map(q => q.id) : [])
+ const promiseOutstanding = aging.charges.some(line => line.outstandingCents > 0 && promisedChargeIds.has(line.chargeId))
  let state = 'review', nextAction = 'Review the balance and contact history. Choose the permitted next step.'
  if (settled) {
   state = 'settled'; nextAction = 'Closed by recorded settled receipts.'
@@ -69,11 +77,11 @@ export function arrearsCase(t: Row, aging: Aging, events: ArrearsEvent[], charge
   state = 'disputed'; nextAction = 'Pause follow-up. Review the disputed charge and record the decision.'
  } else if (!aging.balanceCents) {
   state = 'balance_review'; nextAction = 'Review the zero balance. No clearing receipt is recorded for this case.'
- } else if (promiseOutstanding && missed) {
+ } else if (promiseOutstanding && promise?.missed) {
   state = 'missed'; nextAction = 'Review the missed promise and decide whether to follow up.'
  } else if (promiseOutstanding) {
   state = 'waiting'; nextAction = 'Wait through the promised date and check for a settled receipt.'
  }
  return {state,nextAction,version:history.at(-1)?.version ?? 0,events:history,settled,disputeOpen:dispute?.kind === 'dispute',
-  promisedOn:promise?.promised_on ?? null,promiseMissed:!!missed,canRecord:canRecord && asOfToday}
+  promisedOn:promise?.promised_on ?? null,promiseMissed:promise?.missed ?? false,canRecord:canRecord && asOfToday}
 }

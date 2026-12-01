@@ -4237,7 +4237,7 @@
       "executable": false
     },
     "src/terrace/arrears-followup.ts": {
-      "sha256": "04ce30c37428f5c2f600f0eddb5ea16ba56af019cc16bb5a159ec5decc22d071",
+      "sha256": "9077c3d186102bb70dbd3dc9f32dde4f1293ac1d77ad2da3a83d66ea32b7dc3c",
       "executable": false
     },
     "src/terrace/asset-view.ts": {
@@ -4377,11 +4377,11 @@
       "executable": false
     },
     "src/terrace/delinquency-report.ts": {
-      "sha256": "e14e69d4b14f975a6c19c131e8fa5ddb06c6117fae6c32a612a0530dddec1f64",
+      "sha256": "445918134131aa3ac6d455d0bbac7a320fe9845c10815d9df2b3fc2a91cbeb59",
       "executable": false
     },
     "src/terrace/delinquency-view.ts": {
-      "sha256": "901e7e4e34207505b2a1256aba724d07ed1d7d3df404412acd1826f08d7b3c7e",
+      "sha256": "cfdd30728b46f290ecaa7e8cfa6dc64876dbe8a577972daefa382097f54af3ea",
       "executable": false
     },
     "src/terrace/demo/portfolio.ts": {
@@ -5301,7 +5301,7 @@
       "executable": false
     },
     "tests/arrears-followup.mjs": {
-      "sha256": "821c928a56311d9cea72e74ad7442031e652868e7ef02364cbdd3c1c781e1573",
+      "sha256": "d69d0e3b4d5406efd474d0ec43e8cbd8ad6f3d6400396b7b282de7a6456361c9",
       "executable": false
     },
     "tests/bills.mjs": {
