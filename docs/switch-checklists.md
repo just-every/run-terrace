@@ -8179,7 +8179,7 @@ Acceptance source SHA-256: `b058dadfc87d9ab9826f152a117ce9c78e016c999bd7fd017df7
 
 **Pay vendors and reconcile payment outcomes — partial.**
 
-**Evidence:** `tests/bill-payments.mjs` via the ACCT-008 registration in `tests/terrace.test.mjs` exercises staff recording external settlements and full returns on the exact approved bill revision through Vendor bills and the command API. It checks roles and portfolio scope, stale revisions, unique bank references, concurrent replay, atomic owner postings, exact payable aging, restart and backup restore.
+**Evidence:** `tests/bill-payments.mjs` via the ACCT-008 registration in `tests/terrace.test.mjs` exercises staff recording external settlements and full returns on the exact approved bill revision through Vendor bills and the command API. It checks roles and portfolio scope, stale revisions, unique bank references, concurrent replay, atomic owner postings, dated payable aging across revisions, restart, USD readable export and full evidence and journal restore.
 
 **Remaining clause gap:** Verified payment destinations and human-approved ACH and check execution, automated bank return imports, sent/failed/void outcomes, vendor remittance and check registers remain open.
 

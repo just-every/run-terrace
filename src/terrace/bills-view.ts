@@ -21,7 +21,7 @@ function paymentEvidence(b:Row,may:(action:string)=>boolean) {
   +field('Bank posting date','day','','date')+field('Bank transaction reference','bankReference')
   +field('Bank amount (USD)','amount','','number')
   +'<p>Use the bank’s transaction reference and the full approved amount.</p>'+button(label))}</details>`:''
- const history=b.paymentEvents.length?`<details><summary>Bank evidence</summary><ul>${b.paymentEvents.map((x:Row)=>`<li>${x.settlement_id?'Return':'Settlement'} · revision ${x.version} · ${e(x.day)} · ${money(x.amount_cents,'USD')} · ${e(x.bank_reference)}</li>`).join('')}</ul></details>`:''
+ const history=b.paymentEvents.length?`<details><summary>Bank evidence</summary><ul>${b.paymentEvents.map((x:Row)=>`<li>${x.settlement_id?'Return':'Settlement'} · revision ${x.version} · ${e(x.day)} · ${money(x.amount_cents,x.currency)} · ${e(x.bank_reference)}</li>`).join('')}</ul></details>`:''
  return status+actions+history
 }
 export function billSection(d:Row,may:(action:string)=>boolean) {

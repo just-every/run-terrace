@@ -690,6 +690,12 @@
       "name": "0119_bill_payment_events.sql",
       "sha256": "eac9221595ac8fe3656b0504f5fa5b5150416374d9a931aa21d626bd1525891c",
       "sql": "-- ACCT-008: append-only evidence of full external vendor payments and returns.\nCREATE TABLE tt_bill_payment_events (\n id TEXT PRIMARY KEY,\n bill_id TEXT NOT NULL,\n version INTEGER NOT NULL,\n settlement_id TEXT UNIQUE REFERENCES tt_bill_payment_events(id),\n day TEXT NOT NULL,\n bank_reference TEXT NOT NULL COLLATE NOCASE UNIQUE,\n amount_cents INTEGER NOT NULL CHECK(amount_cents > 0),\n recorded_by TEXT NOT NULL,\n recorded_at TEXT NOT NULL,\n FOREIGN KEY (bill_id,version) REFERENCES tt_bill_approvals(bill_id,version)\n);\nCREATE INDEX tt_bill_payment_revision ON tt_bill_payment_events(bill_id,version,day);\nCREATE TRIGGER tt_bill_payment_event_immutable BEFORE UPDATE ON tt_bill_payment_events\n BEGIN SELECT RAISE(ABORT,'Bill payment evidence is never edited'); END;\nCREATE TRIGGER tt_bill_payment_event_kept BEFORE DELETE ON tt_bill_payment_events\n BEGIN SELECT RAISE(ABORT,'Bill payment evidence is never deleted'); END;\n\nINSERT INTO tt_role_actions(role,action) VALUES\n ('portfolio_manager','bill.settle'),('portfolio_manager','bill.return'),\n ('bookkeeper','bill.settle'),('bookkeeper','bill.return');\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0120_bill_payment_currency.sql",
+      "sha256": "dbafc0cd052c2d8ad68210b1203697b5b946e5de641b48af0425f2e64c69f308",
+      "sql": "-- PORT-001 and SAFE-005: retain the currency beside the amount in archives and exports.\nALTER TABLE tt_bill_payment_events ADD COLUMN currency TEXT NOT NULL DEFAULT 'USD' CHECK(currency='USD');\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

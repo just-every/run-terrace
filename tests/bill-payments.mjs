@@ -23,9 +23,9 @@ export async function journey(){
   const first=await h.command('bill.create',{...invoice('Vendor invoice A'),date:'2024-05-01'})
   const second=await h.command('bill.create',invoice('Vendor invoice B'))
   const read=async (as=h.cookie)=>(await (await h.request('/api/bills',{as})).json()).bills
-  const postings=async kind=>(await (await h.request('/api/journal')).json()).entries.filter(j=>j.source_kind===kind)
-  const aging=async to=>{
-   const report=await h.request('/api/financial-reports?from=2024-05-01&to='+to)
+  const postings=async (kind,installation=h)=>(await (await installation.request('/api/journal')).json()).entries.filter(j=>j.source_kind===kind)
+  const aging=async (to,installation=h)=>{
+   const report=await installation.request('/api/financial-reports?from=2024-05-01&to='+to)
    assert.equal(report.status,200)
    return (await report.json()).payables.filter(row=>row.account==='payable')
   }
@@ -112,17 +112,47 @@ export async function journey(){
   const expected=(await read()).find(b=>b.id===second.id)
   assert.deepEqual(expected.payable,{state:'settled',settlementId:one.id})
   assert.equal(expected.paymentEvents.length,3)
+  assert.ok(expected.paymentEvents.every(event=>event.currency==='USD'))
+
+  const readable=await h.request('/api/readable-export')
+  assert.equal(readable.status,200)
+  const zip=Buffer.from(await readable.arrayBuffer()),files=new Map()
+  for(let i=0;zip.readUInt32LE(i)===0x04034b50;){
+   const length=zip.readUInt32LE(i+18),nameLength=zip.readUInt16LE(i+26),start=i+30+nameLength+zip.readUInt16LE(i+28)
+   files.set(zip.toString('utf8',i+30,i+30+nameLength),zip.toString('utf8',start,start+length))
+   i=start+length
+  }
+  const eventCsv=files.get('tables/tt_bill_payment_events.csv')
+  assert.ok(eventCsv)
+  assert.match(eventCsv,/"bank_reference","amount_cents","recorded_by","recorded_at","currency"/)
+  for(const event of expected.paymentEvents){
+   const values=[event.id,event.bill_id,event.version,event.settlement_id??'',event.day,event.bank_reference,event.amount_cents,event.recorded_by,event.recorded_at,event.currency]
+   assert.ok(eventCsv.split(/\r?\n/).includes(values.map(value=>`"${value}"`).join(',')),'every payment event field is in the readable export')
+  }
 
   const archive=await (await h.request('/api/backup')).text(),fresh=await installation()
   try{
+   await fresh.command('bill.settle',replacement,{status:404})
    await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'bill-payments.rer')})
    const restored=(await (await fresh.request('/api/bills')).json()).bills.find(b=>b.id===second.id)
    assert.deepEqual(restored.paymentEvents,expected.paymentEvents)
    assert.deepEqual(restored.payable,expected.payable)
+   for(const kind of ['bill','bill_settlement','bill_return']){
+    const entries=await postings(kind)
+    assert.deepEqual(await postings(kind,fresh),entries)
+   }
    assert.equal((await fresh.command('bill.settle',replacement)).replayed,true)
    await fresh.command('bill.return',{...returned,settlementId:one.id,day:'2024-05-14',bankReference:'IN-2632'})
    const reopened=(await (await fresh.request('/api/bills')).json()).bills.find(b=>b.id===second.id)
    assert.equal(reopened.payable.state,'returned')
+   await fresh.command('bill.revise',{...invoice('Vendor invoice B'),...approved})
+   const history=await aging('2024-05-13',fresh)
+   assert.equal(history.filter(row=>row.reference===first.id).reduce((sum,row)=>sum+row.amountCents,0),10000)
+   assert.equal(history.filter(row=>row.reference===second.id&&row.bucket==='credit').reduce((sum,row)=>sum+row.amountCents,0),-10000)
+   await fresh.command('bill.approve',{...approved,version:3})
+   const revised={...replacement,version:3,bankReference:'OUT-1044'}
+   assert.equal((await fresh.command('bill.settle',revised,{status:400})).error,'invalid_date')
+   await fresh.command('bill.settle',{...revised,day:'2024-05-14'})
   }finally{await fresh.close()}
  }finally{await h.close()}
 }

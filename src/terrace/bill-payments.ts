@@ -6,6 +6,7 @@ export const ACTIVE_BILL_SETTLEMENT = `SELECT 1 FROM tt_bill_payment_events s
  WHERE s.bill_id=b.id AND s.version=b.version AND s.settlement_id IS NULL
  AND NOT EXISTS(SELECT 1 FROM tt_bill_payment_events r WHERE r.settlement_id=s.id)`
 const active = `SELECT 1 FROM tt_bills b WHERE b.id=? AND b.version=? AND EXISTS(${ACTIVE_BILL_SETTLEMENT})`
+const latestBankDay = 'SELECT MAX(day) AS day FROM tt_bill_payment_events WHERE bill_id=?'
 
 export async function requireOpenPayable(c: Context,b: Row) {
  insist(!await one(c,active,b.id,b.version),'bill_settled','Record a return before revising a settled bill.',409)
@@ -73,9 +74,9 @@ export async function recordBillPayment(c: Context,command: string,b: Row,p: Row
    if(recorded)return recorded
    insist(false,'bill_settled','This bill already has an outstanding settlement.',409)
   }
-  const latest=await one(c,'SELECT MAX(day) AS day FROM tt_bill_payment_events WHERE bill_id=? AND version=?',b.id,b.version)
+  const latest=await one(c,latestBankDay,b.id)
   insist(!latest?.day||day>=latest.day,'invalid_date','Use a settlement date on or after the last return.')
-  writes.unshift(guard(c,`NOT EXISTS(${active}) AND NOT EXISTS(SELECT 1 FROM tt_bill_payment_events WHERE bill_id=? AND version=? AND day>?)`,b.id,b.version,b.id,b.version,day))
+  writes.unshift(guard(c,`NOT EXISTS(${active}) AND COALESCE((${latestBankDay}),'')<=?`,b.id,b.version,b.id,day))
   writes.push(sql(c,`INSERT INTO tt_journal(${journalColumns},recorded_by,recorded_at)
    SELECT ?||':'||x.id,?,j.property_id,j.owner_key,j.vendor_id,j.fund,'bill_settlement',?||':'||x.id,?,
     json_array(json_object('account','payable','debit',x.amount_cents,'credit',0),json_object('account','cash','debit',0,'credit',x.amount_cents)),?,?

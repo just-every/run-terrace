@@ -56,6 +56,9 @@ export async function financialReport(c:Context,q:Row){
    let credits=-unlinked.filter(l=>value(l)<0).reduce((n,l)=>n+value(l),0)
    const items=unlinked.filter(l=>value(l)>0).map(l=>{
     const remaining=value(l)+(l.sourceKind==='bill'?effects.get(l.sourceId)??0:0)
+    // A backdated bill revision can leave a historical credit until the bank return posts.
+    // Keep that credit with its bill so it cannot pay a different invoice.
+    if(remaining<0)return{...l,amountCents:remaining,days:0,bucket:'credit',sources}
     const paid=Math.min(credits,remaining);credits-=paid
     const amountCents=remaining-paid,days=Math.floor((Date.parse(to)-Date.parse(l.day))/86400000)
     return{...l,amountCents,days,bucket:days<=30?'0–30':days<=60?'31–60':days<=90?'61–90':'91+',sources}
