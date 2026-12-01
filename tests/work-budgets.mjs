@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
+export async function selectRepairQuote(h,work,{vendorId,scope,day,amount,tax='0'}) {
+ const quote=await h.command('quote.add',{jobId:work.id,vendorId,scope,availableDate:day,amount,tax})
+ return h.command('quote.select',{jobId:work.id,version:work.version,quoteId:quote.id})
+}
+
+export async function completeRepair(h,work,day,extra={}) {
+ const sent=await h.command('maintenance.sent',{jobId:work.id,version:work.version,reference:'External handoff receipt'})
+ const report=await h.command('completion.record',{jobId:work.id,completedDate:day,summary:'Repair completed',reference:'Vendor completion report',...extra})
+ await h.command('completion.check',{jobId:work.id,outcome:'confirmed'})
+ return {...report,version:sent.version}
+}
 /** WORK-014 category budgets through authenticated command, state and payable doors. Shares the bills registration. */
 export async function journey({assets=false,inspect}={}) {
  const h=await installation({assets,now:'2026-10-25T12:00:00Z',asyncDatabase:true})
@@ -22,13 +33,14 @@ export async function journey({assets=false,inspect}={}) {
   const privateProperty=await h.command('property.add',{portfolioId:outside.id,name:'Private',address:'2 Private Street',kind:'single_family',timeZone:'America/Los_Angeles'}),privateUnit=await h.command('unit.add',{propertyId:privateProperty.id,identifier:'B',bedrooms:1,bathrooms:1}),privateT=await h.command('tenancy.create',{...tenancyInput,unitId:privateUnit.id})
   await h.command('work.budget',{tenancyId:privateT.id,year:'2026',kind:'operating',amount:'1',reference:'Outside'},{as:manager,status:404})
   const prepare=(title,estimate,extra={})=>h.command('maintenance.prepare',{tenancyId:t.id,title,vendorId:vendor.id,trade:'plumbing',dueDate:'2026-06-01',estimate,...extra})
-  const work=await prepare('Furnace repair','50',{assetId:asset.id})
-  await h.command('maintenance.approve',{jobId:work.id,version:1},{as:manager,status:409})
+  const work=await selectRepairQuote(h,await prepare('Furnace repair','50',{assetId:asset.id}),{vendorId:vendor.id,scope:'Repair part and tax',day:'2026-06-01',amount:'45',tax:'5'})
+  await h.command('maintenance.approve',{jobId:work.id,version:work.version},{as:manager,status:409})
   let state=await h.state(t.id),authority=state.work.authorities[work.id]
   assert.match(authority.reasons.join(' '),/operating asset Furnace/)
-  await h.command('maintenance.owner',{jobId:work.id,version:1,decision:'approved',source:'email',reference:'synthetic-terrace-5 exact furnace approval'})
-  await h.command('maintenance.approve',{jobId:work.id,version:1},{as:manager})
-  const capture=async(n,amount,jobId=work.id,extra={})=>h.command('bill.create',{vendorId:vendor.id,invoiceNumber:'synthetic-terrace-'+n,date:'2026-06-02',lines:[{description:'Repair part and tax',code:'repairs',amount:String(Number(amount)-5),tax:'5'}],allocations:[{propertyId:property.id,amount,jobId,...extra}],original:{name:'invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nsynthetic-terrace-'+n+'\n%%EOF').toString('base64')}})
+  await h.command('maintenance.owner',{jobId:work.id,version:work.version,decision:'approved',source:'email',reference:'synthetic-terrace-5 exact furnace approval'})
+  const approvedWork=await h.command('maintenance.approve',{jobId:work.id,version:work.version},{as:manager})
+  await completeRepair(h,approvedWork,'2026-06-01')
+  const capture=async(n,amount,jobId=work.id,extra={})=>h.command('bill.create',{vendorId:vendor.id,invoiceNumber:'synthetic-terrace-'+n,date:'2026-06-02',lines:[{description:'Repair part and tax',code:'repairs',amount:String(Number(amount)-5),tax:'5',invoiceLocation:'Page 1, row 1',workSource:'quote'}],allocations:[{propertyId:property.id,amount,jobId,...extra}],original:{name:'invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nsynthetic-terrace-'+n+'\n%%EOF').toString('base64')}})
   const approveBill=async b=>{const rows=await(await h.request('/api/bills')).json(),row=rows.bills.find(x=>x.id===b.id);if(row.authority.needsOwner)await h.command('bill.owner',{billId:b.id,version:1,decision:'approved',source:'document',reference:'synthetic-terrace-6 exact bill approval'});await h.command('bill.approve',{billId:b.id,version:1},{as:manager})}
   const first=await capture(7,'30');await approveBill(first)
   let budgets=(await h.state(t.id)).work.categoryBudgets
@@ -177,9 +189,10 @@ export async function authorityBoundaries(){
    const t=await h.command('tenancy.create',{...tenancyInput,unitId:unit.id})
    await h.command('ownership.set',{propertyId:property.id,effectiveFrom:'2025-01-01',reason:'synthetic-terrace-70 original ownership',shares:[{ownerId:owner.id,percent:'100'}]})
    await h.command('agreement.set',{propertyId:property.id,starts:'2025-01-01',feePercent:'0',reserve:'0',reference:'synthetic-terrace-73 agreement'})
-   const work=await h.command('maintenance.prepare',{tenancyId:t.id,title:'Boundary repair',vendorId:vendor.id,trade:'plumbing',dueDate:'2026-06-04',estimate:'100'})
-   await h.command('maintenance.approve',{jobId:work.id,version:1},{as:manager})
-   const b=await h.command('bill.create',{vendorId:vendor.id,invoiceNumber:'synthetic-terrace-boundary-'+n,date:'2026-06-04',lines:[{description:'Repair and tax',code:'repairs',amount:'95',tax:'5'}],allocations:[{propertyId:property.id,amount:'100',jobId:work.id}],original:{name:'invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nsynthetic-terrace-boundary-'+n+'\n%%EOF').toString('base64')}})
+   const work=await selectRepairQuote(h,await h.command('maintenance.prepare',{tenancyId:t.id,title:'Boundary repair',vendorId:vendor.id,trade:'plumbing',dueDate:'2026-06-04',estimate:'100'}),{vendorId:vendor.id,scope:'Repair and tax',day:'2026-06-04',amount:'95',tax:'5'})
+   const approved=await h.command('maintenance.approve',{jobId:work.id,version:work.version},{as:manager})
+   await completeRepair(h,approved,'2026-06-04')
+   const b=await h.command('bill.create',{vendorId:vendor.id,invoiceNumber:'synthetic-terrace-boundary-'+n,date:'2026-06-04',lines:[{description:'Repair and tax',code:'repairs',amount:'95',tax:'5',invoiceLocation:'Page 1, row 1',workSource:'quote'}],allocations:[{propertyId:property.id,amount:'100',jobId:work.id}],original:{name:'invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nsynthetic-terrace-boundary-'+n+'\n%%EOF').toString('base64')}})
    await h.command('bill.approve',{billId:b.id,version:1},{as:manager})
    const source=(await h.state(t.id)).work.chargebacks.costs[0]
    const proposed={tenancyId:t.id,sourceId:source.id,ownerId:owner.id,kind:'resident',recipientId:'resident:'+t.id,amount:'0.01',day:'2026-06-04',authority:'synthetic-terrace-71 exact authorization',consent:'yes'}

@@ -8919,9 +8919,9 @@ Acceptance source SHA-256: `ef3b6e006fd460efa9671c45e3eaafdc89ce53c20361aa5acf47
 
 **Match invoice work and owner charge — missing.**
 
-**Evidence:** `src/terrace/bills.ts`; `src/terrace/bills-input.ts`; `src/terrace/bills-authority.ts`; `src/terrace/owners.ts`; `tests/bills.mjs`; `tests/terrace.test.mjs`
+**Evidence:** `tests/bills.mjs`, through the ACCT-007 journey in `tests/terrace.test.mjs`: staff cite locations in the retained invoice and match repair lines to the approved quote or recorded labor and materials on completed work. An unsupported charge below the spending limit holds approval; the corrected revision posts one owner expense. `src/terrace/bills-input.ts`; `src/terrace/bills-authority.ts`; `src/terrace/bills-view.ts`
 
-**Remaining clause gap:** Staff-entered bills match supplier, approved work and cumulative estimate, hold excess spend, and post approved owner allocations. Invoice extraction and source locations, labor and material and completion matching, settlement linkage and invoiced maintenance-report costs are absent. WORK-009 remains missing until ACCT-008 and ACCT-012 ship.
+**Remaining clause gap:** Automatic invoice extraction, settlement linkage and invoiced maintenance-report costs remain outstanding. WORK-009 remains missing until ACCT-008 and ACCT-012 ship.
 
 Acceptance source SHA-256: `26457229854e73255cf6a28dc52e5e82b75ba481c8832aaca0d0278533936a54`.
 

@@ -19,7 +19,7 @@ export async function billSharedHolds(c:Context,tenancyId:string) {
  const rows=await all(c,`SELECT DISTINCT h.class FROM tt_bill_subjects own JOIN tt_bill_subjects other ON other.kind=own.kind AND other.entity_id=own.entity_id JOIN tt_legal_holds h ON h.tenancy_id=other.tenancy_id WHERE own.tenancy_id=? AND other.tenancy_id<>? AND h.released_at IS NULL AND h.class IN ('all','accounting')`,tenancyId,tenancyId)
  return rows.map(r=>({class:r.class,reason:'Shared vendor accounting evidence is under another subject’s legal hold'}))
 }
-const retained=(t:Row,key:string)=>({...t,invoiceNumber:key,...('purpose'in t?{purpose:'Retained accounting record'}:{}),lines:t.lines.map((l:Row)=>({...l,description:'Retained accounting record',code:'retained-expense'}))})
+const retained=(t:Row,key:string)=>({...t,invoiceNumber:key,...('purpose'in t?{purpose:'Retained accounting record'}:{}),lines:t.lines.map((l:Row)=>({...l,description:'Retained accounting record',code:'retained-expense',...(l.match?{match:{...l.match,invoiceLocation:null}}:{})}))})
 /** Call only after accounting retention/holds permit and while tt_erasure_work contains this subject.
  * Numeric/date/payee/share evidence and original fingerprints remain. Invoice bytes and personal free text go.
  */
@@ -35,6 +35,7 @@ export async function billErasureStatements(c:Context,tenancyId:string) {
    for(const r of await all(c,'SELECT * FROM tt_bill_revisions WHERE bill_id=?',key))writes.push(sql(c,'UPDATE tt_bill_revisions SET terms=? WHERE bill_id=? AND version=?',JSON.stringify(retained(JSON.parse(r.terms),key)),key,r.version))
    for(const a of await all(c,'SELECT * FROM tt_bill_approvals WHERE bill_id=?',key)) {
     const snapshot=JSON.parse(a.snapshot);snapshot.terms=retained(snapshot.terms,key);if(snapshot.decision)snapshot.decision.reference='Retained accounting record'
+    if(snapshot.workMatches)for(const m of snapshot.workMatches)m.invoiceLocation=null
     writes.push(sql(c,'UPDATE tt_bill_approvals SET snapshot=? WHERE id=?',JSON.stringify(snapshot),a.id))
    }
    writes.push(sql(c,"UPDATE tt_fees SET source_label='Retained accounting record',override_reason=NULL WHERE kind='markup' AND source LIKE ?",'bill:'+key+':v%'),sql(c,'INSERT INTO tt_erased_bill_files(sha256) SELECT sha256 FROM tt_bill_attachments WHERE bill_id=? ON CONFLICT DO NOTHING',key),sql(c,'DELETE FROM tt_bill_attachments WHERE bill_id=?',key),sql(c,"UPDATE tt_bill_decisions SET reference='Retained accounting record' WHERE bill_id=?",key),sql(c,'UPDATE tt_bills SET invoice_number=?,invoice_key=? WHERE id=?',key,key,key))

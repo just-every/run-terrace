@@ -1,4 +1,4 @@
-import {journey as budgetJourney,authorityBoundaries} from './work-budgets.mjs'
+import {journey as budgetJourney,authorityBoundaries,selectRepairQuote,completeRepair} from './work-budgets.mjs'
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
 const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+n+'\n%%EOF').toString('base64')})
@@ -85,13 +85,50 @@ export async function journey() {
   await h.command('operator.role',{operatorId:memberId,role:'bookkeeper',['portfolio:'+portfolio.id]:'1',['portfolio:'+sharedPortfolio.id]:'1'})
   await h.command('bill.create',{...base,invoiceNumber:'BOOKKEEPER',allocations:[{propertyId:a.id,amount:'100'}],original:pdf('bookkeeper')},{as:member})
   await h.command('bill.approve',{billId:forbidden.id,version:1},{as:member,status:403})
-  // Work-linked invoices require approved work and the same supplier, with cumulative billed spend checked.
-  const work=await h.command('maintenance.prepare',{tenancyId:tenancy.id,title:'Garden work',vendorId:vendor.id,trade:'landscaping',dueDate:'2024-09-01',estimate:'40'})
-  const workBill=await h.command('bill.create',{...base,invoiceNumber:'WORK-LINK',lines:[{description:'Garden work',code:'landscaping',amount:'25',tax:'0'}],allocations:[{propertyId:a.id,amount:'25',jobId:work.id}],original:pdf('work-link')})
+  // WORK-009: even a bill below the owner limit and quote total needs evidence for every repair line.
+  await h.command('work.limits',{tenancyId:tenancy.id,limit:'1000'})
+  const workDate='2024-06-20'
+  const work=await selectRepairQuote(h,await h.command('maintenance.prepare',{tenancyId:tenancy.id,title:'Garden work',vendorId:vendor.id,trade:'landscaping',dueDate:'2024-09-01',estimate:'40'}),{vendorId:vendor.id,scope:'Garden work; Return visit',day:'2024-06-09',amount:'40'})
+  const repairLine={description:'Garden work',code:'landscaping',amount:'25',tax:'0',invoiceLocation:'Page 1, row 1',workSource:'quote'}
+  const workBill=await h.command('bill.create',{...base,date:workDate,invoiceNumber:'WORK-LINK',lines:[repairLine,{...repairLine,description:'Disposal surcharge',amount:'5',invoiceLocation:'Page 1, row 2'}],allocations:[{propertyId:a.id,amount:'30',jobId:work.id}],original:pdf('work-link')})
   assert.equal((await h.command('bill.approve',{billId:workBill.id,version:1},{as:manager,status:409})).error,'bill_held')
-  await h.command('maintenance.approve',{jobId:work.id,version:1},{as:manager})
-  await h.command('bill.approve',{billId:workBill.id,version:1},{as:manager})
-  const excess=await h.command('bill.create',{...base,invoiceNumber:'WORK-EXCESS',lines:[{description:'Extra garden work',code:'landscaping',amount:'20',tax:'0'}],allocations:[{propertyId:a.id,amount:'20',jobId:work.id}],original:pdf('work-excess')})
+  const approvedWork=await h.command('maintenance.approve',{jobId:work.id,version:work.version},{as:manager})
+  assert.equal((await h.command('bill.approve',{billId:workBill.id,version:1},{as:manager,status:409})).error,'bill_held')
+  const inspection=await h.command('inspection.create',{tenancyId:tenancy.id,date:'2024-06-19',notes:'Garden work'})
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
+  const upload=name=>h.formCommand('inspection.photo',{inspectionId:inspection.id,file:new File([png],name,{type:'image/png'})})
+  const before=await upload('garden-before.png'),afterPhoto=await upload('garden-after.png')
+  const approvedJob=(await h.state(tenancy.id)).work.jobs.find(j=>j.id===work.id)
+  const completion=await completeRepair(h,approvedWork,workDate,{fieldEvidence:'yes',jobVersion:approvedWork.version+1,approvalId:approvedJob.approval_id,laborMinutes:'60',materials:'1 mulch bag',accessOutcome:'granted',completedTasks:'Garden work',beforePhotoId:before.photoId,afterPhotoId:afterPhoto.photoId})
+  const unmatched=(await read(manager)).bills.find(x=>x.id===workBill.id)
+  assert.deepEqual(unmatched.authority.reasons,[])
+  assert.deepEqual(unmatched.authority.blockers,['Line 2: charge is unsupported by the selected work source'])
+  assert.deepEqual(unmatched.authority.workReview.matches.map(m=>[m.line,m.completionId,m.source]),[[1,completion.id,'quote']])
+  assert.equal((await h.command('bill.approve',{billId:workBill.id,version:1},{as:manager,status:409})).error,'bill_held')
+  assert.equal(unmatched.expenses.length,0)
+  const heldPage=await(await h.request('/app?tab=bills',{as:manager})).text()
+  assert.match(heldPage,/Repair invoice review/)
+  assert.match(heldPage,/Line 2: charge is unsupported/)
+  assert.ok(heldPage.includes('/api/bill-attachment?id='+unmatched.attachments[0].id))
+  const beforeCorrection=(await statement(buyer.id)).cash.expensesCents
+  const form=new FormData()
+  const lineItems='Garden labor | landscaping | 20.00 | 0.00 | Page 2, row 4 | labor | 60\nMulch bag | landscaping | 5.00 | 0.00 | Page 2, row 5 | materials'
+  for(const [key,value] of Object.entries({command:'bill.revise',tab:'bills',billId:workBill.id,version:'1',vendorId:vendor.id,invoiceNumber:'WORK-LINK',date:workDate,lineItems,['allocation:'+a.id]:'25',['job:'+a.id]:work.id}))form.set(key,value)
+  form.set('correctedInvoice',new File([Buffer.from(pdf('corrected-work').base64,'base64')],'corrected-work.pdf',{type:'application/pdf'}))
+  const revised=await h.request('/app/command',{method:'POST',form})
+  assert.equal(revised.status,303,await revised.clone().text())
+  await h.command('bill.approve',{billId:workBill.id,version:1},{as:manager,status:409})
+  await h.command('bill.approve',{billId:workBill.id,version:2},{as:manager})
+  await h.command('bill.approve',{billId:workBill.id,version:2},{as:manager,status:409})
+  const corrected=(await read()).bills.find(x=>x.id===workBill.id)
+  const correctedOriginal=corrected.attachments.find(x=>x.name==='corrected-work.pdf')
+  assert.equal(corrected.approvals.length,1)
+  assert.deepEqual(corrected.expenses.map(x=>[x.version,x.amount_cents]),[[2,2500]])
+  assert.deepEqual(JSON.parse(corrected.approvals[0].snapshot).workMatches.map(m=>[m.attachmentId,m.invoiceLocation,m.source]),[[correctedOriginal.id,'Page 2, row 4','labor'],[correctedOriginal.id,'Page 2, row 5','materials']])
+  assert.equal((await statement(buyer.id)).cash.expensesCents,beforeCorrection+2500,'only the corrected revision changes the buyer’s cash obligations')
+  const repeatedLabor=await h.command('bill.create',{...base,date:workDate,invoiceNumber:'DUPLICATE-LABOR',lines:[{...repairLine,description:'Garden labor',amount:'5',workSource:'labor',laborMinutes:1}],allocations:[{propertyId:a.id,amount:'5',jobId:work.id}],original:pdf('duplicate-labor')})
+  assert.equal((await h.command('bill.approve',{billId:repeatedLabor.id,version:1},{as:manager,status:409})).error,'bill_held')
+  const excess=await h.command('bill.create',{...base,invoiceNumber:'WORK-EXCESS',lines:[{...repairLine,description:'Return visit',amount:'20'}],allocations:[{propertyId:a.id,amount:'20',jobId:work.id}],original:pdf('work-excess')})
   assert.equal((await h.command('bill.approve',{billId:excess.id,version:1},{as:manager,status:409})).error,'owner_approval_required')
   await h.command('bill.owner',{billId:excess.id,version:1,decision:'approved',source:'document',reference:'Owner approves cumulative work invoices totaling $45'})
   await h.command('bill.approve',{billId:excess.id,version:1},{as:manager})
@@ -159,11 +196,12 @@ async function retention(h,{portfolioId,ownerId,vendorId,manager}) {
   const unit=await h.command('unit.add',{propertyId:property.id,identifier:'Old',bedrooms:1,bathrooms:1})
   const email='historic-'+suffix+'@example.test',tenantName='Historic Resident '+suffix
   const tenancy=await h.command('tenancy.create',{...tenancyInput,unitId:unit.id,startDate:'2010-01-01',endDate:'2011-12-31',tenantName,tenantEmail:email})
-  const work=await h.command('maintenance.prepare',{tenancyId:tenancy.id,title:'Historic garden repair',vendorId,trade:'landscaping',dueDate:'2011-06-01',estimate:'50'})
-  await h.command('maintenance.approve',{jobId:work.id,version:1},{as:manager})
+  const work=await selectRepairQuote(h,await h.command('maintenance.prepare',{tenancyId:tenancy.id,title:'Historic garden repair',vendorId,trade:'landscaping',dueDate:'2011-06-01',estimate:'50'}),{vendorId,scope:tenantName+' garden repair',day:'2011-06-01',amount:'50'})
+  const approved=await h.command('maintenance.approve',{jobId:work.id,version:work.version},{as:manager})
+  await completeRepair(h,approved,'2011-06-01')
   subjects.push({property,tenancy,work,email,tenantName})
  }
- const terms={vendorId,invoiceNumber:'HISTORIC-RESIDENT-INVOICE',date:'2011-06-01',reference:'Historic Resident one private invoice evidence',lines:[{description:'Historic Resident one garden repair',code:'landscaping',amount:'100',tax:'0'}],allocations:subjects.map(s=>({propertyId:s.property.id,amount:'50',jobId:s.work.id})),original:pdf('Historic Resident one private invoice bytes')}
+ const terms={vendorId,invoiceNumber:'HISTORIC-RESIDENT-INVOICE',date:'2011-06-01',reference:'Historic Resident one private invoice evidence',lines:subjects.map(s=>({description:s.tenantName+' garden repair',code:'landscaping',amount:'50',tax:'0',propertyId:s.property.id,invoiceLocation:s.tenantName+', page 1',workSource:'quote'})),allocations:subjects.map(s=>({propertyId:s.property.id,amount:'50',jobId:s.work.id})),original:pdf('Historic Resident one private invoice bytes')}
  const bill=await h.command('bill.create',terms);await h.command('bill.approve',{billId:bill.id,version:1},{as:manager})
  const read=async()=>await(await h.request('/api/bills')).json(),before=(await read()).bills.find(x=>x.id===bill.id),attachmentId=before.attachments[0].id
  const access=await(await h.request('/api/resident-access?tenancyId='+subjects[0].tenancy.id)).json();assert.ok(access.billSources.some(x=>x.id===bill.id));assert.ok(!JSON.stringify(access.billSources).includes(subjects[1].tenantName),'SAFE-004: source projection omits other residents')
@@ -199,7 +237,7 @@ async function retention(h,{portfolioId,ownerId,vendorId,manager}) {
  assert.match(stockArchive,/Retained stock/)
  const fresh=await installation({asyncDatabase:true});try{await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([beforeErasure],'before.rer'),journal:new File([stockArchive],'after.rer')},{status:409});assert.equal((await fresh.state()).tenancies.length,0,'later erasure journal refuses old private chargeback authorization atomically')}finally{await fresh.close()}
  assert.equal((await h.request('/api/bill-attachment?id='+attachmentId)).status,404,'eligible original invoice bytes are removed')
- await h.command('bill.create',{...terms,invoiceNumber:'ATTEMPTED-RESURRECTION'},{status:409})
+ await h.command('bill.create',{...terms,invoiceNumber:'ATTEMPTED-RESURRECTION',allocations:terms.allocations.map(({jobId,...a})=>a)},{status:409})
  const after=(await read()).bills.find(x=>x.id===bill.id)
  assert.equal(after.parsed.totalCents,10000);assert.equal(after.expenses.reduce((n,x)=>n+x.amount_cents,0),10000)
  assert.equal(after.approvals[0].sha256,before.approvals[0].sha256,'original approval fingerprint remains')
