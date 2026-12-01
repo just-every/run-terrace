@@ -47,18 +47,18 @@ const accentStyle = (identity: EditionIdentity) => identity.accentColor ? `:root
  */
 export function lobbyHtml(identity: EditionIdentity, state: SetupState, loginHint?: string, local = false, signedIn = false): string {
   checkIdentity(identity)
-  const claimed = state === 'claimed', product = escape(identity.product)
-  const line = claimed ? escape(deploymentLine(identity)) : `This ${product} is waiting for its owner.`
+  const claimed = state === 'claimed', product = escape(identity.product), deployment = escape(identity.deployment)
+  const line = claimed ? escape(deploymentLine(identity)) : `This ${deployment} is waiting for its owner.`
   const action = claimed ? signedIn ? `<a class="btn" href="/app">Open app${ARROW}</a>` : `<a class="btn" href="${escape(identity.signInPath)}${loginHint ? `?login_hint=${encodeURIComponent(loginHint)}` : ''}">Sign in${ARROW}</a>` : `<a class="btn" href="/setup">Finish setup${ARROW}</a>`
   const ownerHelp = claimed && local && !signedIn ? '<p class="credit">Choose a local persona on the sign-in page, or run <code>rer dev --as owner</code> from the project folder.</p>' : ''
   const credit = claimed
     ? `<p class="credit">Powered by <a href="${escape(identity.runSite)}">${product}</a>, free and open source</p>`
     : identity.manualSetupTokenClaim ? '<p class="credit">You’ll need the setup token from your install.</p>' : ''
-  const title = claimed ? `${escape(identity.deployment)} · ${product}` : `Finish setup · ${product}`
+  const title = claimed ? `${deployment} · ${product}` : `Finish setup · ${deployment}`
   const art = identity.band ? `<div class="door-art" aria-hidden="true"><img src="${escape(identity.band)}" alt=""></div>` : ''
   return `<!doctype html><html lang="en" data-state="${state}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>`
     + `${iconHead}${identity.fonts ? `<link rel="stylesheet" href="${escape(identity.fonts)}">` : ''}<link rel="stylesheet" href="${escape(identity.theme)}"><style>${accentStyle(identity)}${STYLE}</style></head>`
-    + `<body><main class="door">${art}<section class="door-card"><h1><a class="lockup" href="/"><img class="mark" src="${escape(identity.mark)}" alt=""><span class="word" data-rer-name>${product}</span></a></h1>`
+    + `<body><main class="door">${art}<section class="door-card"><h1><a class="lockup" href="/"><img class="mark" src="${escape(identity.mark)}" alt=""><span class="word" data-rer-name>${deployment}</span></a></h1>`
     + `<p class="line">${line}</p>${action}${ownerHelp}${credit}</section></main></body></html>`
 }
 

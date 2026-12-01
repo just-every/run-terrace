@@ -12,7 +12,7 @@ import { staticAssetResponse } from './base/static-assets'
 import { deploymentHealth } from './base/deployment-health'
 import { lobbyResponse } from './base/lobby'
 import { setupStateResponse } from './base/setup-state'
-import { authResponse, runtimeBindings, type Bindings } from './auth.server'
+import { authResponse, nativeOperatorAuth, runtimeBindings, type Bindings } from './auth.server'
 import { identity } from './identity'
 import { terraceResponse } from './terrace/api'
 
@@ -50,9 +50,10 @@ const worker = {
     if (terrace) return terrace
     // The installed variant: the Lobby at / and the public claim state it reads.
     // Local dev serves the saved origin's data at its own port (RER_DEV_ORIGIN).
-    const state = await setupStateResponse(request, runtimeBindings(env))
+    const localBindings = runtimeBindings(env)
+    const state = await setupStateResponse(request, localBindings)
     if (state) return state
-    const lobby = await lobbyResponse(request, runtimeBindings(env), identity)
+    const lobby = await lobbyResponse(request, localBindings, identity, req => nativeOperatorAuth(localBindings).getSession(req))
     if (lobby) return lobby
     return rejectedResponse(request, await dispatch(request, () => api.fetch(request, env, execution), async () => noTransform(await start.fetch(request))))
   },

@@ -7,7 +7,7 @@ import copy from './installation-copy.json'
 export const portalSignInLine = copy.portalSignInLine
 
 export const identity: EditionIdentity = {
-  product: branding.name,
+  product: 'Terrace',
   deployment: branding.name,
   purpose: copy.lobbyPurpose,
   tagline: 'Rent in. Repairs done. Owners informed.',
