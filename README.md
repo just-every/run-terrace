@@ -47,7 +47,7 @@ rer demo
 2. **Rent & arrears.** Select the tenancy. Add a charge with a unique reference. Record an amount already received in your external system, with its date and unique bank/receipt reference. A receipt cannot exceed a charge's remaining balance. Use **Reduce an incorrect charge** for an explained correction. Prepare an arrears follow-up and approve it on **Tenancies**. No follow-up email is sent automatically. Download a period **Owner statement** CSV; its opening and closing amounts are rent receivables, not owner disbursements.
 3. **Inspections & maintenance → New inspection.** Save a date and notes, upload a JPEG/PNG up to 1.5 MB, then complete the inspection. At least one photo and notes are required. Prepare maintenance with its vendor, due date and estimate. Approve the exact work and checklist, then choose **Dispatch approved work by email** to send through your installation mail provider. Record sourced technician replies and human escalation for missed commitments. Local dev and demo suppress mail: dispatch cannot reach provider acceptance, so technician replies and escalation cannot be tried there. To try those controls, use a deployed installation with a verified sender and mail API key as described below, dispatch approved work, then record the externally received reply. Provider acceptance does not confirm delivery or resolution. You can also download the `.eml` packet, send it in your email client and record that external handoff. The approval snapshot and photo fingerprint are retained.
 4. **Move in.** Paste [fixtures/terrace-tenancies.csv](fixtures/terrace-tenancies.csv), use a stable namespace, preview the rows and approve their displayed fingerprint. Inspect the journal and original, or undo the import. Undo stops if a tenancy acquired rent, inspections, maintenance or later edits. See the exact [CSV contract](docs/move-in.md). The fixture is a documented-shape example, not a verified vendor export.
-5. **Data & access.** Download a backup. To restore locally, stop dev and run `rer dev just-every/run-terrace --dir ../run-terrace-restore` from this checkout, using a new empty directory. Finish owner setup there, then upload the `.rer` file in **Data & access**. See [backup and restore](docs/backup-and-restore.md) for local and Cloudflare destinations. The owner records and reviews resident access/erasure requests and legal holds. Eligible lease evidence is deleted; accounting identity stays through its retention or hold, and financial evidence is then retained under an opaque alias. Download a new backup after erasure and restore that newer backup. Supplying it as a later journal blocks an older archive that contains erased records; it does not filter those records out and restore the rest.
+5. **Data & access.** Download an installation backup and record the running source commit. Restore into a separate empty checkout of that commit by following [backup and restore](docs/backup-and-restore.md). The owner records and reviews resident access/erasure requests and legal holds. Eligible lease evidence is deleted; accounting identity stays through its retention or hold, and financial evidence is then retained under an opaque alias. Download a new backup after erasure and restore that newer backup. Supplying it as a later journal blocks an older archive that contains erased records; it does not filter those records out and restore the rest.
 
 Owners control imports, backup, restore, erasure and operators. Admins are property managers: they record rent and inspections and approve proposals. Members can read the portfolio and prepare proposals only. Invite people in **Data & access**. Company agents use the [shared door](docs/agent-door-adoption.md) under signed policy; native command credentials retain their read/prepare limits. A person's owner/admin account performs native approval.
 
@@ -70,11 +70,13 @@ The authenticated owner-only read endpoint is documented in [API.md](API.md).
 
 ## Backup, restore and checks
 
-The browser supports archives up to 20 MB. The CLI supports larger archives:
+The browser accepts restore uploads up to 20 MB. The CLI supports larger
+archives from a local installation. Stop local dev before CLI data transfer.
+For a hosted installation, download its backup from **Data & access**.
 
 ```sh
 rer export --output exports/terrace.rer
-# In an empty destination with the same schema:
+# In a separate empty destination at the backed-up source revision:
 rer import --input /absolute/path/terrace.rer --yes
 # When the source has since erased data:
 rer import --input /absolute/path/old.rer --journal /absolute/path/later.rer --yes

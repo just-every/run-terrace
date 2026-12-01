@@ -4,18 +4,19 @@ Your checkout, source edits and Cloudflare resources belong to you. An upgrade
 is a reviewed Git merge into that checkout, never a replacement clone over the
 live installation. Keep the Worker, D1 and project identifiers unchanged.
 
-1. Download **Data & access → Download installation backup (.rer)** and keep
-   that private archive outside the checkout. Also run
-   `rer export --output /absolute/private/path/before-upgrade.rer` for an
-   offline copy. Keep private setup, deployment configuration and credentials
-   separately; archives deliberately exclude them.
-2. Commit your intentional source changes, including custom modules and theme
-   edits. Leave local settings and credentials ignored. Record the installed
-   commit with `git rev-parse HEAD`.
-3. Create a separate review checkout of your fork. Install it with `rer dev`,
-   finish setup and restore the backup there using **Data & access**. This
-   review installation has its own owner and sessions; a backup cannot sign
-   someone in. Stop the foreground command with Ctrl-C before merging.
+1. Record the exact running source commit with `git rev-parse HEAD` in the
+   installation checkout. Keep it available in your fork, with the applied
+   migrations, theme edits, custom modules and any tracked settings recipes.
+2. Download **Data & access → Download installation backup (.rer)** and keep
+   it with the recorded SHA. For local data you can also stop dev and use
+   `rer export --output /absolute/private/path/before-upgrade.rer`. Keep
+   private setup, deployment configuration and credentials separately.
+3. Follow [backup and restore](backup-and-restore.md#restore-in-the-browser) to
+   create a separate review checkout from the recorded SHA and restore into it
+   before merging. Capture a baseline there: one known custom value and its
+   saved report CSV, one expected workflow template and any open run, and the
+   installed branding. Stop the review checkout's dev process with
+   `rer dev --stop` before merging.
 4. Add the upstream repository if needed:
    `git remote add upstream https://github.com/just-every/run-terrace.git`.
    Run `git fetch upstream`, choose the exact commit to review, and read
@@ -24,10 +25,12 @@ live installation. Keep the Worker, D1 and project identifiers unchanged.
    dependency/provider changes. Merge that chosen commit with
    `git merge --no-edit COMMIT`. Resolve conflicts individually; do not discard
    your installed edits or overwrite private configuration.
-5. Run `rer dev` in the review checkout. It installs the declared lockfile and
-   applies forward migrations without resetting data. Sign in with that
-   installation's private `RER_OPEN` link, check the restored tenancy, ledger,
-   original files and customisations, and export a new backup. Run
+5. Run `rer dev` in the same review checkout. It installs the declared lockfile
+   and applies forward migrations to the restored data. Sign in with that
+   installation's private `RER_OPEN` link and compare the tenancy, ledger,
+   original files and adaptation baseline. Rebind workflow contacts and review
+   the first sweep as described in [resume an adapted installation](backup-and-restore.md#resume-an-adapted-installation).
+   Export a new backup and record the reviewed merge SHA. Run
    `rer doctor --json` for local-input diagnostics and
    `rer check --profile first-party` for the declared command contract.
 6. After the review succeeds, stop the live foreground app with Ctrl-C, take

@@ -161,7 +161,7 @@
       "executable": false
     },
     "docs/backup-and-restore.md": {
-      "sha256": "e642417c3135c6d220dd9fd8c36f48730e13006e46aed03aff067deb06aad2a6",
+      "sha256": "f03d35eeedb37d2153fb595c8c634dddd7ac3913d8e91134ed6effb662fb3d25",
       "executable": false
     },
     "docs/bank-reconciliation.md": {
@@ -477,7 +477,7 @@
       "executable": false
     },
     "docs/upgrades.md": {
-      "sha256": "659321d76c6809f3f2fa6de75420aec704fa312db115c97cd5e4769ca28d20aa",
+      "sha256": "9a189ff30ec5fdb150d8c8deae37f6374e59f253dbd6fe503d8e126b5794fdce",
       "executable": false
     },
     "edition.json": {
@@ -1253,7 +1253,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "abd4f0994c4411478629d3df0626111008a781725716b6bd01bd4b5c6c844582",
+      "sha256": "28cd40c460195422f0401ae1bb93d8f9a3a80f4e17fb8f748cad8b254a67ed7a",
       "executable": false
     },
     "release-history/0.1.0.json": {
