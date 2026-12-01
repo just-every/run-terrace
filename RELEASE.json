@@ -1,6 +1,6 @@
 {
   "version": "0.1.8",
-  "publicReleaseNotes": "The signed-in header, resident and applicant portals, browser titles and the installation's email subjects use the installation name from src/branding.json, not Terrace. Long names wrap. Pins @runeditrun/rer 0.2.159. WORK-015 adds itemized resident portal chargebacks, a dispute hold and recorded manager decisions. The public-door journey checks recipient isolation, decision authority and an unchanged property ledger.",
+  "publicReleaseNotes": "The signed-in header, resident and applicant portals, browser titles and the installation's email subjects use the installation name from src/branding.json, not Terrace. Long names wrap. Pins @runeditrun/rer 0.2.159. WORK-015 adds itemized resident portal chargebacks, a dispute hold and recorded manager decisions. The public-door journey checks recipient isolation, decision authority, archive and retention behavior, and an unchanged property ledger during the workflow.",
   "migrations": ["0119_repair_chargeback_notices.sql"],
   "breaking": false,
   "agentUpdateInstructions": "Back up the installation and preserve src/branding.json when updating to the tagged source. Rebuild with the pinned RER toolchain. Apply migration 0119 through the normal upgrade path. Existing chargebacks become eligible for publication after allocation approval and named-resident access checks.",

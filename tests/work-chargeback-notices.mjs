@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
+import {editArchive} from './archive-edit.mjs'
+
+const noticeRows=archive=>archive.trim().split('\n').map(line=>JSON.parse(line))
+ .flatMap(record=>record.items??[]).filter(item=>item.kind==='row'&&
+  ['tt_chargeback_notices','tt_chargeback_notice_events'].includes(item.table))
 
 export async function journey(){
  const h=await installation({now:'2026-10-25T12:00:00Z',asyncDatabase:true})
@@ -75,6 +80,7 @@ export async function journey(){
   assert.equal(shared.amountCents,2500)
   assert.deepEqual(shared.items,[{description:'Repair labor',amountCents:2000},{description:'Replacement washer',amountCents:500}])
   assert.equal(shared.status,'published')
+  assert.equal((await h.request(api+'?id=',{as:resident.as})).status,404)
   const page=await (await h.request(portal+detail,{as:resident.as})).text()
   assert.match(page,/Repair labor.*\$20\.00.*Replacement washer.*\$5\.00/s)
   assert.match(page,/Submit dispute/)
@@ -86,6 +92,21 @@ export async function journey(){
   assert.equal((await post(api,stranger.as,primary.id,'Other household')).status,404)
   assert.equal((await post(api,delegate.as,primary.id,'Delegated account')).status,404)
   assert.equal((await post(api,resident.as,primary.id,'Foreign origin','https://example.test')).status,403)
+
+  await h.stepUp()
+  const sharedGrant=await invite(other.id,tenancyInput.tenantEmail,'delegate')
+  assert.equal(sharedGrant.grant.identityId,resident.grant.identityId,'shared mailbox resolves to one portal identity')
+  assert.deepEqual(await notice(sharedGrant.as,''),[])
+  assert.equal((await h.request(api+detail,{as:resident.as})).status,404)
+  assert.equal((await post(api,sharedGrant.as,primary.id,'Another household sharing the mailbox')).status,404)
+  const blocked=await h.command('chargeback.publish',publish,{status:409})
+  assert.equal(blocked.error,'recipient_unavailable')
+  await h.command('portal.revoke',{grantId:sharedGrant.grant.grantId,reason:'Keep the mailbox restricted to the named household'})
+  assert.equal((await h.request(api+detail,{as:sharedGrant.as})).status,401)
+  assert.equal((await h.request('/portal/signin',{as:'',method:'POST',form:new URLSearchParams({email:tenancyInput.tenantEmail})})).status,202)
+  resident.as=await h.portalSignIn(tenancyInput.tenantEmail)
+  assert.equal((await notice(resident.as))[0].status,'published')
+  const workflowMailCount=h.messages.length
 
   const decision={chargebackId:primary.id,outcome:'upheld',reason:'We verified the repair labor and washer.'}
   const followup={chargebackId:primary.id,note:'Internal repair follow-up'}
@@ -116,7 +137,7 @@ export async function journey(){
   await h.command('chargeback.followup',followup,{as:bookkeeper})
   assert.equal((await h.state(t.id)).work.chargebacks.notices[primary.id].followups.length,2)
   assert.deepEqual((await journal()).entries,originalJournal,'publication, dispute and decision leave the entire property journal unchanged')
-  assert.equal(h.messages.length,mailCount)
+  assert.equal(h.messages.length,workflowMailCount)
 
   const memberNotice=await prepare(co.id,'5')
   const memberApproval={chargebackId:memberNotice.id,sha256:memberNotice.sha256}
@@ -145,10 +166,22 @@ export async function journey(){
   const archive=await (await h.request('/api/backup')).text()
   const restored=await installation({now:'2026-10-25T12:00:00Z',asyncDatabase:true})
   try {
+   const invalidItems=await editArchive(archive,(table,row)=>{
+    if(table==='tt_chargeback_notices'&&row.chargeback_id===primary.id)
+     row.items=JSON.stringify([{description:'Repair labor',amountCents:2499}])
+   })
+   const missingDispute=await editArchive(archive,(table,row)=>{
+    if(table==='tt_chargeback_notice_events'&&row.chargeback_id===primary.id&&row.kind==='dispute')row.kind='followup'
+   })
+   for(const invalid of [invalidItems,missingDispute]){
+    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([invalid],'invalid-chargebacks.rer')},{status:400})
+    assert.equal((await restored.state()).tenancies.length,0,'invalid notice evidence leaves the restore destination empty')
+   }
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'chargebacks.rer')})
    const restoredNotices=(await restored.state(t.id)).work.chargebacks.notices
-   assert.equal(restoredNotices[primary.id].decisionReason,decision.reason)
-   assert.equal(restoredNotices[memberNotice.id].status,'closed')
+   assert.deepEqual(restoredNotices,(await h.state(t.id)).work.chargebacks.notices)
+   assert.equal(noticeRows(archive).length,8)
+   assert.deepEqual(noticeRows(await (await restored.request('/api/backup')).text()),noticeRows(archive))
    assert.equal((await restored.request(api+detail,{as:resident.as})).status,401)
    await restored.stepUp()
    await restored.command('portal.invite',{tenancyId:t.id,kind:'resident',email:tenancyInput.tenantEmail,displayName:tenancyInput.tenantName,source:'New installation grant'})
@@ -156,5 +189,20 @@ export async function journey(){
    assert.equal((await restored.request(api+detail,{as:freshSession})).status,404,'a restored notice conveys no portal authority')
   }finally{await restored.close()}
 
+  await h.setTime('2034-01-01T12:00:00Z')
+  const request=await h.command('privacy.request',{tenancyId:t.id,kind:'erase',source:'Resident erasure request'})
+  const review=async()=> (await h.command('privacy.review',{tenancyId:t.id,requestId:request.id})).review
+  const erase=(review,opts)=>h.command('tenancy.erase',{tenancyId:t.id,requestId:request.id,fingerprint:review.fingerprint,confirm:tenancyInput.tenantEmail},opts)
+  const stale=await review()
+  assert.equal(stale.eligible,true)
+  await h.command('chargeback.followup',{chargebackId:primary.id,note:'Recent private follow-up'})
+  assert.equal((await erase(stale,{status:409})).error,'review_changed')
+  const retained=await review()
+  assert.equal(retained.classes.find(r=>r.class==='communications').through,'2037-01-01')
+  assert.equal(retained.eligible,false)
+  await h.setTime('2037-01-02T12:00:00Z')
+  await erase(await review())
+  assert.deepEqual(noticeRows(await (await h.request('/api/backup')).text()),[])
+  assert.deepEqual((await journal()).entries.find(entry=>entry.id===posting.id).lines,posting.lines)
  }finally{await h.close()}
 }

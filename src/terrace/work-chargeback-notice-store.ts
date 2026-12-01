@@ -11,8 +11,8 @@ const noticeRows=`SELECT n.*,c.day,c.amount_cents,c.tenancy_id,c.terms,
 export const chargebackNotices=(c:Context,tenancyId:string)=>all(c,noticeRows+' WHERE c.tenancy_id=?',tenancyId)
 export const chargebackNotice=(c:Context,key:string)=>one(c,noticeRows+' WHERE n.chargeback_id=?',key)
 export const portalNoticeRows=(c:Context,identityId:string,key?:string)=>all(c,noticeRows+
- (key?' WHERE n.identity_id=? AND n.chargeback_id=?':' WHERE n.identity_id=? ORDER BY n.published_at DESC,n.chargeback_id'),
- ...(key?[identityId,key]:[identityId]))
+ (key!==undefined?' WHERE n.identity_id=? AND n.chargeback_id=?':' WHERE n.identity_id=? ORDER BY n.published_at DESC,n.chargeback_id'),
+ ...(key!==undefined?[identityId,key]:[identityId]))
 export const chargebackAllocation=(c:Context,key:string)=>one(c,`SELECT c.*,a.approved_at FROM tt_work_chargebacks c
  LEFT JOIN tt_work_chargeback_approvals a ON a.chargeback_id=c.id WHERE c.id=?`,key)
 export const noticeTenancy=(c:Context,key:string)=>one(c,
@@ -34,7 +34,9 @@ function residentGrant(t:Row,recipientId:string,now:string){
     SELECT 1 FROM tt_household_members h WHERE h.id=? AND h.tenancy_id=t.id AND h.email=i.email
     AND h.role IN ('resident','co_tenant','guarantor') AND h.joined<=? AND (h.left_on IS NULL OR h.left_on>=?))))
    AND NOT EXISTS(SELECT 1 FROM tt_household_members h WHERE h.tenancy_id=t.id AND h.email=i.email
-    AND h.id<>? AND h.joined<=? AND (h.left_on IS NULL OR h.left_on>=?))`,
+    AND h.id<>? AND h.joined<=? AND (h.left_on IS NULL OR h.left_on>=?))
+   AND NOT EXISTS(SELECT 1 FROM tt_portal_grants other WHERE other.identity_id=i.id
+    AND other.tenancy_id<>t.id AND other.revoked_at IS NULL)`,
   args:[t.id,day,recipientId,recipientId,day,day,recipientId,day,day]
  }
 }
@@ -69,11 +71,14 @@ export const noticeEvent=(c:Context,key:string,kind:string,body:string,outcome:s
 export const portalSessionGuard=(c:Context,sessionHash:string,identityId:string)=>
  guard(c,'EXISTS(SELECT 1 FROM tt_portal_sessions WHERE hash=? AND identity_id=? AND revoked_at IS NULL AND expires_at>?)',sessionHash,identityId,c.now)
 
-export const chargebackNoticeErasure=(c:Context,tenancyId:string)=>sql(c,
- 'DELETE FROM tt_chargeback_notices WHERE chargeback_id IN (SELECT id FROM tt_work_chargebacks WHERE tenancy_id=?)',tenancyId)
-export const chargebackNoticeRetentionDay=(c:Context,tenancyId:string)=>one(c,`SELECT MAX(at) AS day FROM (
+const noticeRetentionDay=`SELECT MAX(at) AS day FROM (
  SELECT n.published_at AS at FROM tt_chargeback_notices n JOIN tt_work_chargebacks c ON c.id=n.chargeback_id WHERE c.tenancy_id=?
- UNION ALL SELECT e.at FROM tt_chargeback_notice_events e JOIN tt_work_chargebacks c ON c.id=e.chargeback_id WHERE c.tenancy_id=?)`,tenancyId,tenancyId)
+ UNION ALL SELECT e.at FROM tt_chargeback_notice_events e JOIN tt_work_chargebacks c ON c.id=e.chargeback_id WHERE c.tenancy_id=?)`
+export const chargebackNoticeRetentionDay=(c:Context,tenancyId:string)=>one<{day:string|null}>(c,noticeRetentionDay,tenancyId,tenancyId)
+export const chargebackNoticeErasure=(c:Context,tenancyId:string,lastNoticeAt:string|null)=>[
+ guard(c,`(${noticeRetentionDay}) IS ?`,tenancyId,tenancyId,lastNoticeAt),
+ sql(c,'DELETE FROM tt_chargeback_notices WHERE chargeback_id IN (SELECT id FROM tt_work_chargebacks WHERE tenancy_id=?)',tenancyId)
+]
 export async function subjectChargebackNotices(c:Context,t:Row){
  const recipientKey=await sha256(new TextEncoder().encode(t.tenant_email))
  const rows=await all(c,noticeRows+" WHERE c.tenancy_id=? AND n.recipient_key=? AND json_extract(c.terms,'$.recipientId')=? ORDER BY n.published_at,n.chargeback_id",t.id,recipientKey,'resident:'+t.id)

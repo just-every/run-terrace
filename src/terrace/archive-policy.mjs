@@ -39,6 +39,25 @@ export default {
    const mismatch=await db.prepare(`SELECT 1 FROM "${approvals}" a LEFT JOIN "${chargebacks}" c ON c.id=a.chargeback_id LEFT JOIN "${j}" s ON s.id=c.source_id LEFT JOIN "${j}" p ON p.source_kind='chargeback' AND p.source_id=c.id WHERE c.id IS NULL OR p.id IS NULL OR p.owner_key<>s.owner_key OR p.property_id IS NOT s.property_id OR p.tenancy_id<>c.tenancy_id OR p.lines<>json_array(json_object('account','receivable','debit',c.amount_cents,'credit',0),json_object('account','expense','debit',0,'credit',c.amount_cents)) LIMIT 1`).first();
    if(mismatch)throw new ArchiveValidationError('Chargeback archive approval and beneficiary posting differ.');
   }
+  const notices=tables.tt_chargeback_notices,noticeEvents=tables.tt_chargeback_notice_events;
+  if(notices&&noticeEvents&&chargebacks&&approvals){
+   const badNotice=await db.prepare(`SELECT 1 FROM "${notices}" n
+    LEFT JOIN "${chargebacks}" c ON c.id=n.chargeback_id
+    LEFT JOIN "${approvals}" a ON a.chargeback_id=n.chargeback_id
+    WHERE a.chargeback_id IS NULL OR json_extract(c.terms,'$.kind') IS NOT 'resident'
+     OR julianday(n.published_at) IS NULL OR CASE
+      WHEN NOT json_valid(n.items) THEN 1
+      WHEN json_type(n.items)<>'array' OR json_array_length(n.items) NOT BETWEEN 1 AND 20 THEN 1
+      ELSE EXISTS(SELECT 1 FROM json_each(n.items) l WHERE CASE WHEN l.type<>'object' THEN 1 ELSE
+       json_type(l.value,'$.description') IS NOT 'text' OR length(trim(json_extract(l.value,'$.description'))) NOT BETWEEN 1 AND 160
+       OR json_type(l.value,'$.amountCents') IS NOT 'integer' OR json_extract(l.value,'$.amountCents') NOT BETWEEN 1 AND 100000000 END)
+       OR (SELECT TOTAL(CASE WHEN l.type='object' THEN json_extract(l.value,'$.amountCents') END)
+        FROM json_each(n.items) l)<>c.amount_cents END LIMIT 1`).first();
+   if(badNotice)throw new ArchiveValidationError('Chargeback notice archive lacks a matching approved resident allocation and valid items.');
+   const badEvent=await db.prepare(`SELECT 1 FROM "${noticeEvents}" e WHERE julianday(e.at) IS NULL
+    OR (e.kind='decision' AND NOT EXISTS(SELECT 1 FROM "${noticeEvents}" d WHERE d.chargeback_id=e.chargeback_id AND d.kind='dispute')) LIMIT 1`).first();
+   if(badEvent)throw new ArchiveValidationError('Chargeback notice archive contains an invalid date or a decision without a dispute.');
+  }
 
   if(j&&chart){
    const invalid=await db.prepare(`SELECT 1 FROM "${j}" j WHERE currency<>'USD' OR json_type(lines)<>'array' OR json_array_length(lines)<2 OR (SELECT SUM(json_extract(value,'$.debit')-json_extract(value,'$.credit')) FROM json_each(j.lines))<>0 OR EXISTS(SELECT 1 FROM json_each(j.lines) l LEFT JOIN (SELECT * FROM tt_gl_chart WHERE created_by='migration' UNION ALL SELECT * FROM "${chart}") a ON a.code=json_extract(l.value,'$.account') WHERE a.code IS NULL OR (a.fund<>'both' AND a.fund<>j.fund) OR json_type(l.value,'$.debit') IS NOT 'integer' OR json_type(l.value,'$.credit') IS NOT 'integer' OR json_extract(l.value,'$.debit')<0 OR json_extract(l.value,'$.credit')<0 OR (json_extract(l.value,'$.debit')=0)=(json_extract(l.value,'$.credit')=0)) LIMIT 1`).first();

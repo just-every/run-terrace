@@ -1,4 +1,4 @@
-import {chargebackNoticeErasure} from './work-chargeback-notice-store'
+import {chargebackNoticeErasure,chargebackNoticeRetentionDay} from './work-chargeback-notice-store'
 import {shadowErasure} from './shadow-run-retention'
 import {hapRemittanceErasureStatements} from './hap-remittances'
 /** SAFE-004 erasure is one transaction with custody retirement and the archive non-resurrection fence. */
@@ -18,6 +18,7 @@ export async function eraseTenancy(c:Context,p:Row){
  insist(p.confirm===t.tenant_email,'confirmation','Type the exact tenant email to confirm permanent tenancy erasure.')
  const request=await one(c,"SELECT * FROM tt_privacy_requests WHERE id=? AND tenancy_id=? AND kind='erase' AND reviewed_at IS NOT NULL",String(p.requestId??''),t.id)
  insist(request,'review_required','Record and review an erasure request first.',409)
+ const lastNoticeAt=(await chargebackNoticeRetentionDay(c,t.id))?.day??null
  const review=await retentionReview(c,t)
  insist(p.fingerprint===review.fingerprint&&JSON.parse(request.review).fingerprint===review.fingerprint,'review_changed','Retention or holds changed. Review the request again.',409)
  insist(review.eligible,'retention_hold','Lease evidence is retained by its period or a legal hold. See the review for what is kept and why.',409)
@@ -25,7 +26,7 @@ export async function eraseTenancy(c:Context,p:Row){
  const native=[...await migrationErasure(c,t.id,!review.personalRetained),guard(c,"EXISTS(SELECT 1 FROM oa_operators WHERE id=? AND status='active' AND role='owner' AND version=?)",c.actor.id,c.actor.version??1),guard(c,'EXISTS(SELECT 1 FROM tt_tenancies WHERE id=? AND version=?)',t.id,t.version),
  guard(c,"NOT EXISTS(SELECT 1 FROM tt_legal_holds WHERE tenancy_id=? AND released_at IS NULL AND class IN ('all','lease'))",t.id),
  printErasureGuard(c,t.id),
- chargebackNoticeErasure(c,t.id),
+ ...chargebackNoticeErasure(c,t.id,lastNoticeAt),
  sql(c,'INSERT INTO tt_erasures(subject,erased_at) VALUES(?,?) ON CONFLICT DO NOTHING',await sha256(new TextEncoder().encode(t.tenant_email)),c.now),
  sql(c,'INSERT OR IGNORE INTO tt_erased_document_files(sha256) SELECT e.sha256 FROM tt_thread_entries e JOIN tt_threads r ON r.id=e.thread_id WHERE r.tenancy_id=? AND e.sha256 IS NOT NULL',t.id),
  sql(c,'INSERT OR IGNORE INTO tt_erased_document_files(sha256) SELECT s.photo_sha256 FROM tt_thread_service s JOIN tt_threads r ON r.id=s.thread_id WHERE r.tenancy_id=? AND s.photo_sha256 IS NOT NULL',t.id),
