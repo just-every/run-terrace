@@ -8,6 +8,8 @@ export async function journey({inspect,assets=false}={}) {
   const north=await h.command('portfolio.add',{name:'Inspection portfolio'}),west=await h.command('portfolio.add',{name:'Unassigned portfolio'})
   const property=async(f,name)=>h.command('property.add',{portfolioId:f.id,name,address:name+', Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})
   const p=await property(north,'Inspection duplex'),outside=await property(west,'Hidden western property')
+  const denied=await h.command('property.add',{portfolioId:north.id,name:'Out of area',address:'Melbourne VIC',kind:'condo',timeZone:'Australia/Melbourne'},{status:400})
+  assert.equal(denied.error,'invalid_time_zone','stock properties use the US time zone list')
   const unit=async(prop,identifier)=>h.command('unit.add',{propertyId:prop.id,identifier,bedrooms:2,bathrooms:1})
   const a=await unit(p,'A'),b=await unit(p,'B'),x=await unit(outside,'X')
   await h.stepUp()

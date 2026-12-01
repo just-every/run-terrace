@@ -631,9 +631,6 @@ test('PORT-001: a US company in USD, two property time zones across daylight sav
  const company={name:'Alder Court Property Management',officeAddress:'1840 Alder Street, Oakland, CA 94610',officeEmail:'office@example.test',officePhone:'(510) 555-0142',timeZone:'America/Los_Angeles'}
  await h.command('company.save',{...company,timeZone:'Australia/Sydney'},{status:400})
  await h.command('company.save',company)
- const zoneCheck=await h.command('portfolio.add',{name:'Stock timezone validation'})
- await h.command('property.add',{portfolioId:zoneCheck.id,name:'Out of area',address:'Melbourne VIC',kind:'condo',timeZone:'Australia/Melbourne'},{status:400})
-
  await h.stepUp()
  await h.command('entity.add',{legalName:'Alder Court LLC',ein:'12-34567'},{status:400})
  const entity=await h.command('entity.add',{legalName:'Alder Court LLC',ein:'123456789'})

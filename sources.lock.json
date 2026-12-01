@@ -5361,7 +5361,7 @@
       "executable": false
     },
     "tests/custom-reports.mjs": {
-      "sha256": "bb96edc03325896eb3dc9a2356c821cfda9a20604daadd24e7339e7f2237880a",
+      "sha256": "6fd21a4b440508ad96d61137961dbecfc77e8cdb64ca1c87cb89f2e692253192",
       "executable": false
     },
     "tests/delinquency-custody.mjs": {
@@ -5737,7 +5737,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "e0401289d66ca2f66ba7d1d26afc804d1a6eff32b88532e99f0fc4e398f00875",
+      "sha256": "5ddf92f5b0292942178676060355afb5973e4150ed4afe8298789038a4c40860",
       "executable": false
     },
     "tests/trust-browser.mjs": {
