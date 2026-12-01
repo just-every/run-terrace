@@ -808,6 +808,15 @@
       },
       "modes": {
         "src/base/lobby.ts": "100644"
+      },
+      "adapted": {
+        "src/base/lobby.ts": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "src/base/lobby.ts": {
+          "sha256": "8351c5aba92b5162b8571658d654767364d0143b0a4cb93700c1ba0081d5e727",
+          "mode": "100644"
+        }
       }
     },
     {

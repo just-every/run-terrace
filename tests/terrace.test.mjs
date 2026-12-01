@@ -586,6 +586,35 @@ test('ROLE-001: the invited scope is effective before the mail provider acknowle
   try {await pending} finally {await r.close()}
  }
 })
+async function readableEntries(app) {
+ const response=await app.request('/api/readable-export')
+ assert.equal(response.status,200)
+ const zip=Buffer.from(await response.arrayBuffer()), entries=new Map()
+ for(let offset=0;zip.readUInt32LE(offset)===0x04034b50;){
+  const size=zip.readUInt32LE(offset+18), length=zip.readUInt16LE(offset+26), extra=zip.readUInt16LE(offset+28)
+  const start=offset+30+length+extra
+  entries.set(zip.subarray(offset+30,offset+30+length).toString(),zip.subarray(start,start+size))
+  offset=start+size
+ }
+ return entries
+}
+test('SAFE-005: readable export reconstructs a complete Move in original',async()=>{
+ const source=await installation()
+ try {
+  const csv=await readFile('fixtures/terrace-tenancies.csv','utf8'),namespace='readable-original'
+  const preview=await source.command('import.preview',{csv,namespace})
+  const imported=await source.command('import.apply',{csv,namespace,fingerprint:preview.fingerprint})
+  const entries=await readableEntries(source)
+  const manifest=JSON.parse(entries.get('manifest.json'))
+  const files=manifest.files.filter(f=>f.table==='ik_originals'&&f.jobId===imported.job.id)
+  assert.equal(files.length,1,'a retained Move in import has one complete original')
+  const [original]=files
+  assert.match(original.name,/\.csv$/)
+  assert.deepEqual(entries.get(original.path),Buffer.from(csv))
+  assert.equal(original.sha256,createHash('sha256').update(csv).digest('hex'))
+  assert.ok(entries.get('tables/ik_originals.csv').toString().includes(`file:${original.path} sha256:${original.sha256}`))
+ } finally {await source.close()}
+})
 test('complete backup restores into a fresh owner installation, preserving photos and import undo',async()=>{
  // Buffer the refused archive before checking the restored session through the real Worker.
  archiveBefore=await(await h.request('/api/backup')).text();const fresh=await installation({bufferedTransport:true})
@@ -598,19 +627,13 @@ test('complete backup restores into a fresh owner installation, preserving photo
   await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archiveBefore],'backup.rer')},{status:409})
   // SAFE-005: the source's sessions do not come across, and the readable export carries the same records, original files and what to reconnect.
   assert.equal((await fresh.request('/api/state',{as:h.cookie})).status,401,'sessions are never restored')
-  const zip=Buffer.from(await(await h.request('/api/readable-export')).arrayBuffer()),entries=new Map()
-  for(let o=0;zip.readUInt32LE(o)===0x04034b50;){const size=zip.readUInt32LE(o+18),n=zip.readUInt16LE(o+26),x=zip.readUInt16LE(o+28),name=zip.subarray(o+30,o+30+n).toString();entries.set(name,zip.subarray(o+30+n+x,o+30+n+x+size));o+=30+n+x+size}
+  const entries=await readableEntries(h)
   const manifest=JSON.parse(entries.get('manifest.json')),tenancyCsv=entries.get('tables/tt_tenancies.csv').toString(),photoCsv=entries.get('tables/tt_inspection_photos.csv').toString()
   for(const x of original.tenancies)assert.ok(tenancyCsv.includes(x.id)&&tenancyCsv.includes(x.tenant_email),'every tenancy is in its CSV')
   assert.equal(manifest.tables.find(x=>x.name==='tt_tenancies').rows,original.tenancies.length)
   for(const p of original.work.photos){const file=manifest.files.find(f=>f.path===`files/tt_inspection_photos/${p.id}.png`);assert.deepEqual(entries.get(file.path),png);assert.equal(file.sha256,p.sha256);assert.ok(photoCsv.includes(`file:${file.path} sha256:${p.sha256}`))}
   const chargeCsv=entries.get('tables/tt_charges.csv').toString();for(const q of original.ledger.charges)assert.ok(chargeCsv.includes(q.reference)&&chargeCsv.includes(String(q.amount_cents)))
   assert.ok(!manifest.tables.some(x=>/^(oa_|tt_totp|tt_recovery_codes|tt_factor_sessions)/.test(x.name)),'no sign-in secrets or sessions');assert.ok(manifest.tables.find(x=>x.name==='ik_jobs').rows>=1,'move-in import custody is exported')
-  const sourceFiles=manifest.files.filter(f=>f.table==='ik_originals'&&f.jobId===imported.id)
-  assert.equal(sourceFiles.length,1,'a retained Move in import has one complete original')
-  const [sourceFile]=sourceFiles
-  assert.deepEqual(entries.get(sourceFile.path),await readFile('fixtures/terrace-tenancies.csv'))
-  assert.ok(entries.get('tables/ik_originals.csv').toString().includes(`file:${sourceFile.path} sha256:${sourceFile.sha256}`))
   assert.equal((await h.request('/api/readable-export',{as:member})).status,403)
  }finally{await fresh.close()}
 })
