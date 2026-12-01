@@ -3,6 +3,7 @@ import type { ImportMapping, SourceBundle } from '../modules/import-kit/src/d1/i
 import { Fault, cents, date, email, insist, text, type Row } from './core'
 import { RESIDENTIAL_ONLY, TENANCY_KIND, readTenancyCsv, tenancyImportId } from './imports-source'
 import { unitAddress } from './properties'
+import { isUsZone } from './zones'
 
 export const APPFOLIO_KIT = 'AppFolio Tenant Directory CSV'
 export const APPFOLIO_VERSION = 'appfolio-tenant-directory-v1'
@@ -101,6 +102,7 @@ export function appfolioMapping(zone: string, owner: ReturnType<typeof appfolioO
         insist(matches.length <= 1, 'ambiguous_unit', 'More than one Terrace unit matches this property address and unit identifier.')
         const unit = matches[0]
         if (unit) {
+          insist(isUsZone(unit.time_zone), 'invalid_time_zone', 'The matching Terrace unit is in an operations-only property time zone and cannot take a lease.')
           insist(unit.rentable === 1, 'unit_offline', 'The matching Terrace unit is not rentable.')
           insist(!occupancies.some(other => other.id !== targetId && other.unit_id === unit.id &&
             other.start_date <= end_date && other.occupied_to >= start_date),

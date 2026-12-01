@@ -8699,7 +8699,7 @@ Acceptance source SHA-256: `701e3f2118014a410a625541b98314df2cf2c32cc52dfc9dd6e1
 
 **Tell owners what was fixed, at what cost, with photos — partial.**
 
-**Evidence:** The PORTAL-010 journey in `tests/statements.mjs` exercises the live portal and configured mail boundary with synthetic provider responses. It checks confirmed and staff-closed repairs, original photos, approved cost, statement drill-down, unresolved and superseded evidence, dated ownership, replay, authenticated bounce follow-up, staff scope and backup restoration. `tests/statements-browser.mjs` opens the repair from the owner’s portal and decodes its photos.
+**Evidence:** The PORTAL-010 journey in `tests/owner-repairs.mjs` exercises the live portal and configured mail boundary with synthetic provider responses. It checks confirmed and staff-closed repairs, original photos, approved cost, statement drill-down, unresolved and superseded evidence, dated ownership, replay, authenticated bounce follow-up, staff scope and backup restoration. `tests/owner-repairs-browser.mjs` opens the repair from the owner’s portal and decodes its photos.
 
 **Remaining clause gap:** Resend delivery uses private portal links, two pinned completion photos and dated completion and invoice ownership. Live hosted mail delivery, vendor-entered completion, full invoice matching and complete published statements remain unverified or incomplete under PORTAL-003, WORK-009 and ACCT-012.
 

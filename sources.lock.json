@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "a1ab2cf006e60a4cc330f966894ee52612f66fa22ba3fe7d9f1f0b99a549b381",
+      "sha256": "9bd63edde5b6fc7e6f9679df9f071163eca739337d5f01ad144340b3d943e9f3",
       "executable": false
     },
     "agent-surface.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "09fc77dec02b85b148cd0957435bb8921a28823db3f233617ba06fc895b50717",
+      "sha256": "f929bb98fe0f95409050a4158c5eab234fbedd4c2cca177a298f2bcb309f2b54",
       "executable": false
     },
     "DEMO.md": {
@@ -473,7 +473,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "ad1c552fdeb488231885bfa18adb9b8b626dc16d3a626a14d99af11cbd78a624",
+      "sha256": "f1257c036e204a9ece802018bf549afec87b91d6136f3257cad600a418151729",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -4705,7 +4705,7 @@
       "executable": false
     },
     "src/terrace/imports-appfolio.ts": {
-      "sha256": "acb6cf0a646757df997d49732c87e1113b0cf84779dcdb9302f07814bdb178ff",
+      "sha256": "1be2c288294bb2165ddd0b8779fed1f184c91a39a0fca6d983bb068d9ec418f0",
       "executable": false
     },
     "src/terrace/imports-buildium-view.ts": {
@@ -5021,7 +5021,7 @@
       "executable": false
     },
     "src/terrace/portal-view.ts": {
-      "sha256": "500db6885c7f8e1393d2e00d9d3b7ddd9390df55f5fbc01bdc06d36cb60526ef",
+      "sha256": "ab992f20997c03442347ff193fe461a700e9b57f2c9582436d8a8476a87f1700",
       "executable": false
     },
     "src/terrace/portal.ts": {
