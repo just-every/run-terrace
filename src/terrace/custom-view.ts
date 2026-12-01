@@ -4,7 +4,7 @@ const hidden=(k:string,v:unknown)=>`<input type="hidden" name="${e(k)}" value="$
 const form=(command:string,body:string)=>`<form method="post" action="/app/command">${hidden('command',command)}${hidden('tab','custom')}${body}</form>`
 const input=(label:string,name:string,value:unknown='',required=true)=>`<label>${e(label)}<input aria-label="${e(label)}" name="${e(name)}" value="${e(value)}" ${required?'required':''}></label>`
 const textarea=(label:string,name:string,value:unknown)=>`<label>${e(label)}<textarea aria-label="${e(label)}" name="${e(name)}" rows="5" required>${e(typeof value==='string'?value:JSON.stringify(value,null,2))}</textarea></label>`
-const select=(label:string,name:string,choices:[string,string][],value='')=>`<label>${e(label)}<select aria-label="${e(label)}" name="${e(name)}" required>${choices.map(([k,l])=>`<option value="${e(k)}" ${k===value?'selected':''}>${e(l)}</option>`).join('')}</select></label>`
+const select=(label:string,name:string,choices:[string,string][],value='',required=true)=>`<label>${e(label)}<select aria-label="${e(label)}" name="${e(name)}"${required?' required':''}>${choices.map(([k,l])=>`<option value="${e(k)}" ${k===value?'selected':''}>${e(l)}</option>`).join('')}</select></label>`
 const common=(d:Row)=>select('Portfolio','portfolioId',d.portfolios.map((p:Row)=>[p.id,p.name]))+select('Record type','entity',ENTITIES.map(k=>[k,k]))
 const roleInput=(value=roleNames)=>textarea('Allowed staff roles (JSON array; owner always has access)','readRoles',value)
 function schema(f?:Row) {
@@ -13,7 +13,11 @@ function schema(f?:Row) {
 }
 function fieldCard(f:Row,manage:boolean) {
  const values=f.values.map((v:Row)=>`<li>${e(f.subjects.find((s:Row)=>s.id===v.entity_id)?.label??v.entity_id)}: ${e(JSON.parse(v.value))} · ${e(v.source)} · value v${v.version}</li>`).join('')
- const set=manage?`<details><summary>Record a value</summary>${form('custom.value.set',hidden('fieldId',f.id)+select('Subject','entityId',f.subjects.map((s:Row)=>[s.id,s.label]))+input('Value (true/false for boolean)','value','',!f.definition.required?false:true)+input('Current value version (0 for new)','version','0')+input('Source reference','source')+'<button>Record validated value</button>')}</details>`:''
+ const {type,options,required}=f.definition
+ const value=type==='select'
+  ? select('Value','value',[['',required?'Choose a value':'No value'],...options.map((option:string):[string,string]=>[option,option])],'',required)
+  : input('Value (true/false for boolean)','value','',required)
+ const set=manage?`<details><summary>Record a value</summary>${form('custom.value.set',hidden('fieldId',f.id)+select('Subject','entityId',f.subjects.map((s:Row)=>[s.id,s.label]))+value+input('Current value version (0 for new)','version','0')+input('Source reference','source')+'<button>Record validated value</button>')}</details>`:''
  const revise=manage?`<details><summary>Revise field schema</summary>${form('custom.field.revise',hidden('fieldId',f.id)+hidden('version',f.version)+schema(f)+'<button>Record schema revision</button>')}</details>`:''
  return `<article><h3>${e(f.definition.label)} <code>${e(f.key)}</code> · ${e(f.entity)} · schema v${f.version}</h3><p>${e(f.definition.type)} · portfolio ${e(f.portfolio_id)}</p><ul>${values||'<li>No values recorded.</li>'}</ul>${set}${revise}<details><summary>Schema history</summary><pre>${e(JSON.stringify(f.history,null,2))}</pre></details></article>`
 }

@@ -7,6 +7,16 @@ const readRecipe = async name => JSON.parse(await readFile(new URL(name, import.
 const reportSpec = await readRecipe('commissioning-report.json')
 const workflowTemplate = await readRecipe('renewal-template.json')
 const source = 'Seattle housing roster FAC-12'
+const adaptationTable = name => /^(tt_custom_|tt_workflow_)/.test(name)
+const archiveEvidence = bytes => {
+  const [manifest, ...records] = Buffer.from(bytes).toString('utf8').trimEnd().split('\n').map(line => JSON.parse(line))
+  const tables = manifest.tables.filter(table => adaptationTable(table.name))
+  assert.ok(tables.some(table => table.name === 'tt_custom_values' && table.count === 2))
+  assert.ok(tables.some(table => table.name === 'tt_workflow_runs' && table.count === 1))
+  const rows = records.flatMap(record => record.items ?? [])
+    .filter(item => item.kind === 'row' && adaptationTable(item.table))
+  return { tables, rows }
+}
 const readJson = async (app, path) => {
   const response = await app.request(path)
   assert.equal(response.status, 200)
@@ -34,8 +44,15 @@ test('Atlas housing allocation and renewal workflow survive an independent resto
     ...scope, key: 'housing_allocation', label: 'Housing allocation', type: 'select',
     options: ['Commissioning', 'Field support', 'Visitor'], reason: 'Facilities roster FAC-12',
   })
+  const customPage = await app.request('/app?tab=custom')
+  assert.equal(customPage.status, 200)
+  assert.match(await customPage.text(), /<select aria-label="Value" name="value"><option value="" selected>No value<\/option>.*<option value="Commissioning" >Commissioning<\/option>/)
   for (const [unit, value] of [[commissioning, 'Commissioning'], [support, 'Field support']]) {
-    await app.command('custom.value.set', { fieldId: field.id, entityId: unit.id, value, version: 0, source })
+    const response = await app.request('/app/command', {
+      method: 'POST',
+      form: new URLSearchParams({ command: 'custom.value.set', tab: 'custom', fieldId: field.id, entityId: unit.id, value, version: '0', source }),
+    })
+    assert.equal(response.status, 303)
   }
   const catalog = await readJson(app, '/api/custom-reports')
   const recorded = catalog.fields.find(item => item.id === field.id).values
@@ -89,9 +106,16 @@ test('Atlas housing allocation and renewal workflow survive an independent resto
 
   const backup = await app.request('/api/backup')
   assert.equal(backup.status, 200)
+  const archive = await backup.arrayBuffer()
   const restored = await installation({ now })
   t.after(() => restored.close())
-  await restored.formCommand('data.restore', { confirm: 'RESTORE', backup: new File([await backup.arrayBuffer()], 'atlas-robotics.rer') })
+  assert.equal((await restored.request(reportPath, { as: app.cookie })).status, 401)
+  assert.equal((await restored.request(reportPath)).status, 404)
+  await restored.formCommand('data.restore', { confirm: 'RESTORE', backup: new File([archive], 'atlas-robotics.rer') })
+  await restored.restart()
+  const restoredBackup = await restored.request('/api/backup')
+  assert.equal(restoredBackup.status, 200)
+  assert.deepEqual(archiveEvidence(await restoredBackup.arrayBuffer()), archiveEvidence(archive))
   assert.deepEqual((await readJson(restored, reportPath)).rows, result.rows)
   const restoredCsv = await restored.request(reportPath + '&format=csv')
   assert.equal(await restoredCsv.text(), csv)
@@ -107,13 +131,40 @@ test('Atlas housing allocation and renewal workflow survive an independent resto
   assert.match(html, /The sweep skips this template/)
   assert.match(html, /name="escalateTo" required><option value="">Choose a current escalation contact/)
 
-  await restored.command('workflow.sweep')
+  const skipped = await restored.command('workflow.sweep')
+  assert.deepEqual(skipped.started, [])
+  assert.ok(skipped.skipped.some(item => item.templateId === template.id))
   const escalated = (await readJson(restored, workflowPath)).runs[0]
   assert.deepEqual([escalated.state, escalated.escalated_to], ['escalated', destinationOwner])
-  await restored.command('workflow.template', {
-    ...templateInputs, templateKey: template.templateKey, version: template.version, escalateTo: destinationOwner,
+  const reboundForm = await restored.request('/app/command', {
+    method: 'POST',
+    form: new URLSearchParams({
+      command: 'workflow.template', tab: 'workflows', templateKey: template.templateKey,
+      version: String(template.version), name: templateInputs.name, kind: templateInputs.kind,
+      daysBeforeLeaseEnd: String(templateInputs.daysBeforeLeaseEnd), propertyId: property.id,
+      steps: templateInputs.steps.map(step => [step.kind, step.title, step.dueDays, destinationOwner].join(' | ')).join('\n'),
+      contactLimit: String(templateInputs.contactLimit), escalateTo: destinationOwner, reference: 'Facilities checked restore',
+    }),
   })
+  assert.equal(reboundForm.status, 303)
   const rebound = (await readJson(restored, workflowPath)).templates[0]
   assert.deepEqual([rebound.version, rebound.sweep_configurer_eligible], [2, true])
+
+  const newUnit = await restored.command('unit.add', {
+    propertyId: property.id, identifier: 'A3', bedrooms: 1, bathrooms: 1,
+  })
+  const newLease = await restored.command('tenancy.create', {
+    ...tenancyInput, unitId: newUnit.id, tenantName: 'Drew', tenantEmail: 'drew@example.test',
+    startDate: '2026-03-01', endDate: '2026-12-30',
+  })
+  await restored.command('renewal.schedule', { from: today, to: '2027-01-15', propertyId: property.id })
+  const newRenewal = (await restored.state(newLease.id)).renewals[0]
+  assert.deepEqual((await matches(restored)).map(item => item.id), [newRenewal.id])
+  assert.equal((await restored.command('workflow.sweep')).started.length, 1)
+  const recovered = (await readJson(restored, workflowPath)).runs
+  const newRun = recovered.find(item => item.subject_id === newRenewal.id)
+  assert.deepEqual([newRun.template_version, newRun.assignee], [2, destinationOwner])
+  assert.equal(recovered.find(item => item.id === run.id).template_version, 1)
+  assert.equal((await readJson(app, workflowPath)).templates[0].version, 1)
   assert.equal(restored.messages.length, 0)
 })

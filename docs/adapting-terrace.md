@@ -11,8 +11,8 @@ branding, a custom field with a filtered export, and a renewal workflow.
   `src/branding.json` from `APP_NAME` and `PRIMARY_COLOR`. In a Git checkout
   you can edit that file directly. The installed lobby reads its name and
   colour through `src/identity.ts` and uses the shared setup and sign-in copy
-  in `src/base/lobby.ts`. The signed-in app's introductory line is in
-  `src/terrace/view.ts`. To change the visual accent, review
+  in `src/base/lobby.ts`. The signed-in app uses the same name for its title
+  and wordmark. Edit its introductory line in `src/terrace/view.ts`. To change the visual accent, review
   `public/rer-theme.css` and the shared palette in `public/fonts/fonts.css`.
   Check the installed lobby, setup, sign-in and signed-in app separately.
   Check the resident-facing pages your installation actually uses. Some views
@@ -42,7 +42,8 @@ branding, a custom field with a filtered export, and a renewal workflow.
    owner. The **Require a value when recording** checkbox governs a submitted
    value. New or existing subjects can still have no value.
 3. Under the field's card, open **Record a value** and select the subject.
-   Enter the source reference and value version `0` for its first value. Use
+   Select a configured choice for a select field. Enter the source reference
+   and value version `0` for its first value. Use
    the latest listed version when correcting a value. See the recorded
    subject, value, source and version under **Fields and values**.
 4. Under **Save a custom report**, choose the field's exact portfolio and

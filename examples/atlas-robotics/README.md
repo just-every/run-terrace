@@ -24,8 +24,9 @@ To commit the branding, stage the four changed files, run
 
 Finish owner setup privately. Look for **Atlas Robotics Housing** and a
 deep teal accent on the lobby, setup and sign-in, and for the Atlas housing
-copy in the signed-in app. The patch uses the existing branding file and theme tokens. The operator app's title, wordmark and
-introductory line needed an edit in `src/terrace/view.ts`. This example
+copy in the signed-in app. The branding file sets the name in the lobby and
+operator app. The patch edits the theme tokens and the operator introduction
+in `src/terrace/view.ts`. This example
 covers the installed Facilities workflow. The Terrace run site and
 resident-facing application and portal journeys are outside this example.
 
@@ -90,8 +91,9 @@ Keep the source commit with the `.rer` archive and the private settings
 separately. Restore into an empty checkout of that commit using [Backup and
 restore](../../docs/backup-and-restore.md). Compare the commissioning CSV and
 check the readable ZIP for the field and workflow template. Review the open run
-as evidence. Save a new template version with the review owner's ID before
-checking a new match. For an upgrade, record the same checks before and after
+as evidence. Save a new template version with the review owner's ID. In the
+review installation, schedule a new eligible renewal and check that a sweep
+starts it with the new template version. For an upgrade, record the same checks before and after
 following the [reviewed upgrade](../../docs/upgrades.md).
 
 The repeatable public-door check runs from the checkout root after installing

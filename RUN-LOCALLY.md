@@ -13,6 +13,15 @@ the exact pnpm version declared in `package.json` when it is missing, using
 `$HOME/.rer/pnpm`; no global pnpm installation or sudo is needed.
 Package-mode seeds pin an exact `@runeditrun/rer` devDependency. The checkout's `OPERATIONS.json` argv and `package.json` aliases select the version that `rer VERB` runs.
 
+If the runner's Node or pnpm download fails but npm's registry is reachable,
+use the exact versions from the checkout for this launch. With npm and `rer` on
+your PATH, run from the checkout root:
+
+```sh
+npm exec --yes --package="node@$(node -p 'require("./package.json").engines.node')" \
+  --package="$(node -p 'require("./package.json").packageManager')" -- rer dev
+```
+
 ## Launch with one command
 
 From a runnable edition's root, `rer dev` is the whole launch. It installs

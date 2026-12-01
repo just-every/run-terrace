@@ -153,7 +153,7 @@
       "executable": false
     },
     "docs/adapting-terrace.md": {
-      "sha256": "e62a2ba8129824d2f2bc6958e926233920ea16f6b6d9a0eed993d04f5c33cd47",
+      "sha256": "675978f48a5f9b67eddd93fe58e336182bc7665d3ab8b674410dab3e36ccda2f",
       "executable": false
     },
     "docs/agent-door-adoption.md": {
@@ -489,11 +489,11 @@
       "executable": false
     },
     "examples/atlas-robotics/adaptation.test.mjs": {
-      "sha256": "72f3f7e1eab90a5c9786520a49b80752f1db471adfc022ccb33080a50c29c2ca",
+      "sha256": "7d1fcb9656574dfd98da3df66169701b9aeffc61b28859e1bab6f5aade0cef80",
       "executable": false
     },
     "examples/atlas-robotics/branding.patch": {
-      "sha256": "928a1180cd031278b162ff2853c506d818069535548c3133222b10f6cafe9224",
+      "sha256": "777ca578b0ccdd3701a1fee66a88844ebe3ffd6be7948925d5bc2a531fab15f9",
       "executable": false
     },
     "examples/atlas-robotics/commissioning-report.json": {
@@ -501,7 +501,7 @@
       "executable": false
     },
     "examples/atlas-robotics/README.md": {
-      "sha256": "527aadce52d5db25420ada582e9049f13d0a0c20bc27c2a9bb269d363ac1aa58",
+      "sha256": "9035226286493edc2914257576da833b196184006ee390b339fdf2f275f492ee",
       "executable": false
     },
     "examples/atlas-robotics/renewal-template.json": {
@@ -1333,7 +1333,7 @@
       "executable": false
     },
     "RUN-LOCALLY.md": {
-      "sha256": "2ac7f2e90f6fc4027cedf8b3a51d3b73c9b5d4b49ab6a1413de6e02642b46ff9",
+      "sha256": "91b7c4d4cfb62f7c9e89eba03bbc484850c81e766aa8439cd686cb6b03f314ec",
       "executable": false
     },
     "scripts/build-deployment-spec.mjs": {
@@ -4381,7 +4381,7 @@
       "executable": false
     },
     "src/terrace/custom-view.ts": {
-      "sha256": "09b69ad5efb2d875499d40c63579f6874e020fe1d55578bab1516c54d982e57f",
+      "sha256": "ebdaf175075b7ec048db191f028dee2fdedca29ed4de81f82242dbeda1a2bb9a",
       "executable": false
     },
     "src/terrace/data.ts": {
@@ -5165,7 +5165,7 @@
       "executable": false
     },
     "src/terrace/view.ts": {
-      "sha256": "1d2a2e6c84a560e2207f4894dc3b69bf904158cafc78e5d33caea04052e56cbe",
+      "sha256": "e1527332efb531fe404029c5c165defe3eff51b69a13d6961f93e4a7871e432c",
       "executable": false
     },
     "src/terrace/work-budgets.ts": {
@@ -5213,7 +5213,7 @@
       "executable": false
     },
     "src/terrace/workflow-view.ts": {
-      "sha256": "9c0c6071e668edba90dba6769057b2813a4786f65f6ec48622b13282c516dfad",
+      "sha256": "3367ead68cd2cfaa720a50e6fe01398e79ba6bf07f15a4bf9b97b6b92d0f4b66",
       "executable": false
     },
     "src/terrace/workflows.ts": {
@@ -5769,7 +5769,7 @@
       "executable": false
     },
     "verification.json": {
-      "sha256": "82bd420994c0268dedcce32a94f4166f9b77940489a22aa0701d0ac0f7754873",
+      "sha256": "333e1738ad1093c9a4707941e833cc0fae63d3776f8a9be6d4863eb598618366",
       "executable": false
     },
     "VERIFY-WORKFLOW.md": {
