@@ -5829,7 +5829,7 @@
       "executable": false
     },
     "tests/owned-process.mjs": {
-      "sha256": "3bcd1eb756726f93bda2b28e36c8d3f22b8082ddebf83db698b06f6fd110a35e",
+      "sha256": "1d9a2b62af7e3deffd02849019f9901d3b1e3f466c4525322abdf547c7668499",
       "executable": false
     },
     "tests/owner-repairs-browser.mjs": {

@@ -6,8 +6,18 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {readFile,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 
-export const commandEnv=Object.fromEntries(['PATH','HOME','USER','SHELL','TMPDIR','CI','PLAYWRIGHT_BROWSERS_PATH','PLAYWRIGHT_SKIP_BROWSER_GC'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
+const environment=names=>Object.fromEntries(names.filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
+export const commandEnv=environment(['PATH','HOME','USER','SHELL','TMPDIR','CI','PLAYWRIGHT_BROWSERS_PATH','PLAYWRIGHT_SKIP_BROWSER_GC'])
 Object.assign(commandEnv,{WRANGLER_SEND_METRICS:'false',DO_NOT_TRACK:'1'})
+const rerEnv={
+ ...commandEnv,
+ ...environment([
+  'HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','NO_PROXY','http_proxy','https_proxy','all_proxy','no_proxy',
+  'NODE_EXTRA_CA_CERTS','SSL_CERT_FILE','SSL_CERT_DIR',
+  // A journey inside rer verify must share its caller's queue admission.
+  'RER_JOBS_DIR','RER_JOB_MEMBERSHIP','RER_JOB_POLICY',
+ ]),
+}
 export const git=(cwd,...args)=>execFileSync('git',args,{cwd,env:commandEnv,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()
 // This is the reviewer's explicit resolution of the fixture's known owner-note
 // edit, preserving the upstream document and their note. Any other conflict
@@ -23,7 +33,7 @@ export async function reviewedMerge(cwd,target,upstreamReadme,ownerNote){
  }
 }
 const redact=s=>s.replace(/(RER_OPEN\s+)\S+/g,'$1[private]').replace(/([#?&](?:rer-dev|token|key)=)[^\s&"<>]+/gi,'$1[private]')
-export async function command(cwd,exe,args,{status=0,env=commandEnv}={}){
+export async function command(cwd,exe,args,{status=0,env=rerEnv}={}){
  const p=spawn(exe,args,{cwd,env,stdio:['ignore','pipe','pipe']});let output=''
  p.stdout.on('data',b=>output+=b);p.stderr.on('data',b=>output+=b)
  const code=await new Promise((resolve,reject)=>{p.on('error',reject);p.on('exit',resolve)})
@@ -36,7 +46,7 @@ export async function launchPublished(cwd){
  return start(cwd,'npx',['-y','@runeditrun/rer','dev','just-every/run-terrace','--foreground'])
 }
 async function start(cwd,exe,args){
- const p=spawn(exe,args,{cwd,env:commandEnv,detached:true,stdio:['ignore','pipe','pipe']});let output='',error,didClose=false
+ const p=spawn(exe,args,{cwd,env:rerEnv,detached:true,stdio:['ignore','pipe','pipe']});let output='',error,didClose=false
  const closed=new Promise(resolve=>p.once('close',()=>{didClose=true;resolve()}))
  p.stdout.on('data',b=>output+=b);p.stderr.on('data',b=>output+=b);p.on('error',e=>error=e)
  const stop=async()=>{
