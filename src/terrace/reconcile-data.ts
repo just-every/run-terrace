@@ -37,3 +37,22 @@ export async function requireBankSignoffs(c:Context,month:string){
  for(const a of accounts){const s=await one(c,'SELECT * FROM tt_reconcile_statements WHERE bank_id=? AND from_day=? AND to_day=?',a.id,month+'-01',to);insist(s,'bank_reconciliation','Every designated account needs a complete monthly bank reconciliation.',409);insist((await reconciliation(c,s)).currentSignoff,'bank_reconciliation','Bank exceptions or changed books require a fresh balanced sign-off.',409)}
  return epochGuard(c,version)
 }
+
+/** Only a scoped primary rent-trust account can fund a distribution review. */
+export async function distributionBankCash(c:Context,propertyId:string,day:string){
+ const mapping=await one(c,`SELECT m.bank_id FROM tt_trust_mappings m
+  JOIN tt_operating_accounts a ON a.id=m.bank_id
+  WHERE m.property_id=? AND m.fund='operating' AND m.is_primary=1 AND a.purpose='rent_trust'`,propertyId)
+ const account=mapping?(await banks(c)).find(b=>b.id===mapping.bank_id):undefined
+ if(!account)return{account:null,signoff:null,movements:[]}
+ const s=await one(c,'SELECT * FROM tt_reconcile_statements WHERE bank_id=? AND to_day<=? ORDER BY to_day DESC LIMIT 1',account.id,day)
+ const review=s?await reconciliation(c,s):null
+ const signoff=review?.currentSignoff?{id:review.currentSignoff.id,statementId:s!.id,through:s!.to_day}:null
+ const matched=new Set(signoff?review!.sources.filter(r=>r.matched).map(r=>r.key):[])
+ const rows=await all<{ownerId:string;day:string;kind:string;sourceId:string;amountCents:number}>(c,`SELECT owner_key AS ownerId,day,source_kind AS kind,source_id AS sourceId,SUM(amount_cents) AS amountCents
+  FROM tt_trust_cash WHERE bank_id=? AND property_id=? AND fund='operating' AND day<=?
+  GROUP BY owner_key,day,source_kind,source_id HAVING SUM(amount_cents)<>0
+  ORDER BY day,source_kind,source_id,owner_key`,account.id,propertyId,day)
+ const movements=rows.map(r=>({...r,cleared:!!signoff&&r.day<=signoff.through&&matched.has(r.kind+':'+r.sourceId)}))
+ return{account:{id:account.id,name:account.name},signoff,movements}
+}
