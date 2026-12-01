@@ -420,7 +420,9 @@ already-decided revisions return 409. The decision and its evidence are recorded
 with the actor and timestamp. `GET /apply/api/application` returns `decision` as
 `{ outcome, decidedAt }` for the adult named by the live applicant session and
 current revision, or `null` when there is no current decision. The portal
-displays the result immediately. See [applications](docs/applications.md).
+displays the result immediately and dates it in the property's time zone.
+In-scope staff can see earlier decisions on the corresponding revisions in
+`GET /api/applications`. See [applications](docs/applications.md).
 
 Repair email delivery evidence uses `POST /api/repair-mail/events`. Configure
 `MAIL_PROVIDER` as Resend or SendGrid and privately supply

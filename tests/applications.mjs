@@ -39,7 +39,7 @@ export async function applicantPost(h,cookie,fields,status=200,path='/apply/api/
 export const completeAnswers={identity:'Synthetic adult A; adult identity and contact reference synthetic-terrace-1',income:'Synthetic employer, 5200 USD monthly, verified by attached evidence',rentalHistory:'Synthetic prior home; 2023 to 2026; manager reference synthetic-terrace-3',references:'Synthetic reference, written contact authorization synthetic-terrace-4'}
 const document=(text='Synthetic income evidence: 5200 USD monthly')=>new File([text],'income.txt',{type:'text/plain'})
 export async function journey({assets=false,inspect}={}){
- const provider=applicationFeeProvider(),h=await installation({assets,now:'2026-10-28T12:00:00.000Z',stripeKey:'synthetic-terrace-1',stripeRequest:provider.stripeRequest})
+ const provider=applicationFeeProvider(),h=await installation({assets,now:'2026-10-28T15:00:00.000Z',stripeKey:'synthetic-terrace-1',stripeRequest:provider.stripeRequest})
  try{
   assert.equal((await h.request('/app?tab=settings')).status,200)
   const emptyReads=await(await h.request('/api/history?action=application.read')).json()
@@ -75,7 +75,7 @@ export async function journey({assets=false,inspect}={}){
   const priorCookie=b.cookie
   assert.equal((await h.request('/apply/signout',{method:'POST',as:priorCookie,form:new FormData()})).status,303)
   assert.equal((await h.request('/apply/api/application',{as:priorCookie})).status,401,'sign-out ends the old applicant session')
-  await h.setTime('2026-10-28T12:02:00.000Z')
+  await h.setTime('2026-10-28T15:02:00.000Z')
   assert.equal((await h.request('/apply/signin',{method:'POST',as:'',form:new URLSearchParams({email:applicantEmail(2)})})).status,202)
   const resumeToken=h.messages.findLast(m=>m.to.includes(applicantEmail(2))).text.match(/\/apply\/accept\?token=([a-f0-9]+)/)?.[1]
   assert.ok(resumeToken,'the applicant can request a fresh resume link without another staff invitation')
@@ -191,6 +191,13 @@ async function applicationRecovery(h,app,b,provider,paid,reviewInput){
   assert.equal(adult.answers.income,'Corrected employer income: 5400 USD monthly');assert.equal(adult.files.length,2)
   assert.equal(adult.revisions.find(r=>r.version===5).answers.income,completeAnswers.income)
   assert.equal(adult.decision.outcome,'approved','restored decision remains on the exact submitted revision')
+  const decisionRows=backup=>backup.trim().split('\n').map(line=>JSON.parse(line)).flatMap(r=>r.items??[])
+   .filter(item=>item.kind==='row'&&item.table==='tt_application_decisions').map(item=>item.row)
+  const originalDecisions=decisionRows(archive)
+  assert.equal(originalDecisions.length,2)
+  assert.deepEqual(decisionRows(await (await restored.request('/api/backup')).text()),originalDecisions,
+   'restore preserves every decision field, including the actor and exact verified evidence')
+  assert.equal((await restored.request('/apply/api/application',{as:b.cookie})).status,401,'applicant sessions cannot cross installations')
   const fresh=await applicantCookie(restored,app,app.adults[1],2)
   const data=await ownData(restored,fresh.cookie);assert.equal(data.currentFee,null);assert.ok(data.fees.some(f=>f.state==='paid'))
   assert.equal(data.decision,null,'restoring and re-inviting a co-applicant reveals no other decision')
@@ -314,7 +321,7 @@ const inputDecisionEvidence='synthetic-terrace-decision-private-verification'
 const decisionInput=(r,outcome)=>({applicationId:r.applicationId,adultId:r.adultId,reviewId:r.reviewId,outcome,consent:'RECORD DECISION'})
 
 async function recordDecisions(h,{incomeReview:{input,review,login},a,b,staff}) {
- const manager={as:staff.manager},messages=h.messages.length
+ const manager={as:staff.manager}
  const reviewed={...input,firstVerificationReference:inputDecisionEvidence,secondVerificationReference:'synthetic-terrace-second-decision-reference'}
  const verified=await review(reviewed,manager)
  assert.equal((await ownData(h,a.cookie)).decision,null,'a verified calculation is not an approval')
@@ -327,7 +334,22 @@ async function recordDecisions(h,{incomeReview:{input,review,login},a,b,staff}) 
  assert.equal((await decide(held,'declined',{...manager,status:409})).error,'review_held')
 
  const single=Object.fromEntries(Object.entries(reviewed).filter(([k])=>!k.startsWith('second')))
- const native=await h.request('/app/application-review',{method:'POST',as:staff.manager,form:new URLSearchParams(single)})
+ const nativeReview=()=>h.request('/app/application-review',{method:'POST',as:staff.manager,form:new URLSearchParams(single)})
+ const managerId=(await h.db.prepare('SELECT id FROM oa_operators WHERE email=?').bind(applicantEmail('manager')).first()).id
+ await h.db.prepare('UPDATE oa_sessions SET created_at=0 WHERE operator_id=?').bind(managerId).run()
+ await h.db.prepare('UPDATE oa_step_up_challenges SET consumed_at=0 WHERE operator_id=? AND consumed_at IS NOT NULL').bind(managerId).run()
+ const needsProof=await nativeReview()
+ assert.equal(needsProof.status,200)
+ const proofPage=await needsProof.text()
+ assert.match(proofPage,/<form method="post" action="\/auth\/step-up">/)
+ assert.match(proofPage,/Send confirmation link/)
+ assert.doesNotMatch(proofPage,/<button>Record decision<\/button>/)
+ const challenge=await h.request('/auth/step-up',{method:'POST',as:staff.manager,form:new URLSearchParams({action:'credentials:mint',returnTo:'/app?tab=applications'})})
+ assert.equal(challenge.status,303)
+ await h.accept(applicantEmail('manager'),staff.manager)
+ const messages=h.messages.length
+ await h.setTime('2026-10-29T02:02:00.000Z')
+ const native=await nativeReview()
  assert.equal(native.status,200)
  const page=await native.text()
  assert.match(page,/Decision for Synthetic adult A/)
@@ -342,6 +364,9 @@ async function recordDecisions(h,{incomeReview:{input,review,login},a,b,staff}) 
  await h.command('application.decide',approval,{status:409})
  await h.command('application.decide',{...approval,consent:''},{...manager,status:409})
  await h.command('application.decide',{...approval,outcome:'automatic'},{...manager,status:400})
+ await h.db.prepare('UPDATE tt_application_files SET sha256=? WHERE id=?').bind('changed',input.firstFileId).run()
+ assert.equal((await h.command('application.decide',approval,{...manager,status:409})).error,'stale_source')
+ await h.db.prepare('UPDATE tt_application_files SET sha256=? WHERE id=?').bind(input.firstFileHash,input.firstFileId).run()
  const approved=await h.request('/app/command',{method:'POST',as:staff.manager,form:new URLSearchParams({...approval,command:'application.decide',tab:'applications'})})
  assert.equal(approved.status,303)
  const declinedReview=(await review(reviewed,manager)).rows[1]
@@ -365,8 +390,10 @@ async function recordDecisions(h,{incomeReview:{input,review,login},a,b,staff}) 
  for(const [cookie,outcome,other] of [[a.cookie,'Approved','Declined'],[login.cookie,'Declined','Approved']]){
   const html=await (await h.request('/apply',{as:cookie})).text()
   assert.ok(html.includes('<h2>Your application decision</h2>')&&html.includes('<strong>'+outcome+'</strong>'))
+  assert.match(html,/<time datetime="2026-10-29T02:02:00.000Z">2026-10-28<\/time>/,'decision day follows the property time zone')
   assert.ok(!html.includes('<strong>'+other+'</strong>')&&!html.includes(inputDecisionEvidence))
  }
+ assert.ok((await ownData(h,a.cookie)).applicant.revisions.every(r=>!('decision' in r)),'applicant revision payload never includes decision history or actor')
  const coApplicantPage=await (await h.request('/apply',{as:b.cookie})).text()
  assert.ok(!coApplicantPage.includes('Your application decision'))
  const audit=await (await h.request('/api/history?action=application.decide')).json()

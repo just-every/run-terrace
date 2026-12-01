@@ -48,6 +48,7 @@ try{
   try{
    await applicant.page.goto(h.origin+'/apply')
    await applicant.page.getByRole('heading',{name:'Submitted answers',exact:true}).waitFor()
+   await applicant.page.getByRole('heading',{name:'Your application decision',exact:true}).waitFor()
    await applicant.page.getByText('Corrected employer income: 5400 USD monthly',{exact:true}).first().waitFor()
    const history=applicant.page.locator('details').filter({has:applicant.page.getByText(/^Revision 5 · submitted/)});await history.locator('summary').click()
    assert.ok(await history.getByText('Synthetic employer, 5200 USD monthly, verified by attached evidence',{exact:true}).count())
@@ -94,6 +95,10 @@ try{
    await page.getByRole('button',{name:'Recompute income review',exact:true}).click()
    await page.getByText('Reload and select the current submitted revision before recomputing.',{exact:true}).waitFor()
    assert.equal(await page.getByRole('region',{name:'Computed income review',exact:true}).count(),0,'stale native submission returns no computed result')
+   await page.getByText('Revisions for Synthetic review adult',{exact:true}).click()
+   const prior=page.locator('article').filter({has:page.getByRole('heading',{name:'Revision '+input.secondVersion+' · submitted',exact:true})}).last()
+   assert.match(await prior.innerText(),/Declined · recorded 2026-10-28 by manager/)
+   assert.equal((await ownData(h,incomeReview.login.cookie)).decision,null,'a prior decision is no longer current after an evidence request')
   }finally{await applicant.context.close();await manager.context.close()}
  }})
  console.log('Application forms, submitted revisions and safe fee outcomes passed; desktop and phone proof captured.')

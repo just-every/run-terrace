@@ -1,9 +1,15 @@
-import { audit, commit, guard, one, sql, type Context, type Row } from './core'
+import { all, audit, commit, guard, one, sql, type Context, type Row } from './core'
 
-export function currentApplicationDecision(c: Context, adultId: string) {
+export function currentApplicationDecision(c: Context, adultId: string, version: number) {
  return one(c, `SELECT d.outcome, d.decided_at AS decidedAt FROM tt_application_decisions d
  JOIN tt_application_adults a ON a.id=d.adult_id AND a.version=d.version
- WHERE a.id=? AND a.state='submitted'`, adultId)
+ WHERE a.id=? AND a.version=? AND a.state='submitted'`, adultId, version)
+}
+
+export function applicationDecisionHistory(c: Context, adultId: string) {
+ return all(c, `SELECT d.version,d.outcome,d.decided_at AS decidedAt,COALESCE(o.display_name,d.decided_by) AS decidedBy
+ FROM tt_application_decisions d LEFT JOIN oa_operators o ON o.id=d.decided_by
+ WHERE d.adult_id=? ORDER BY d.version`, adultId)
 }
 
 export async function saveApplicationReviews(c: Context, rows: Row[]) {

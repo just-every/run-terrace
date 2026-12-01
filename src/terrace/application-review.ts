@@ -91,7 +91,7 @@ export async function applicationDecision(c: Context, p: Row) {
  const outcome = p.outcome
  insist(outcome === 'approved' || outcome === 'declined', 'invalid_outcome', 'Choose approve or decline.')
  insist(p.consent === 'RECORD DECISION', 'consent_required', 'Confirm that you want to record and share this decision.', 409)
- insist(!await currentApplicationDecision(c, adult.id), 'already_decided', 'A decision is already recorded for this revision.', 409)
+ insist(!await currentApplicationDecision(c, adult.id, adult.version), 'already_decided', 'A decision is already recorded for this revision.', 409)
  const reviewId = text(p.reviewId, 'Income review', 100), review = await applicationDecisionReview(c, adult.id)
  insist(adult.state === 'submitted' && review && review.version === adult.version && review.id === reviewId &&
   review.actor === c.actor.id && review.session_hash === c.session.hash,

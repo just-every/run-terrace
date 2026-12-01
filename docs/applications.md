@@ -94,11 +94,13 @@ Use **Record decision** on an eligible result to explicitly approve or decline
 the adult's current submitted revision. The chosen outcome is a manager's
 decision. The calculation leaves the choice to the manager. The decision
 requires the same staff session as the review and fresh email-link proof.
-A later submitted revision must be reviewed independently. Prior decisions
-remain linked to their original revisions as application evidence.
+If the application page asks you to confirm your sign-in, send the link,
+open it in the same browser, then recompute the review before recording.
+A later submitted revision needs its own review. Staff can still see earlier
+decisions in that adult's revision history.
 
-The adult sees their outcome and recording date in **Your application** after
-signing in. Their co-applicants have separate sessions and outcomes. The portal
+The adult sees their current outcome and property-local recording date in
+**Your application** after signing in. Their co-applicants have separate sessions and outcomes. The portal
 displays the decision directly and Terrace sends no message from this action.
 The saved decision includes the verification and source pins within private
 application custody. Read and decision history link to the opaque applicant ID.
