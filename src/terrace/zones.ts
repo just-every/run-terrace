@@ -2,15 +2,30 @@
 // property-local calendar days; recorded instants (c.now, adjustment times) are UTC and are read as the
 // property-local day they fall on.
 import { Fault, insist, text } from './core'
+import { workspace } from '../workspace'
 
 export const US_ZONES = [['America/New_York','Eastern'],['America/Chicago','Central'],['America/Denver','Mountain'],['America/Phoenix','Arizona (no daylight saving)'],['America/Los_Angeles','Pacific'],['America/Anchorage','Alaska'],['Pacific/Honolulu','Hawaii']] as const
 /** The office zone until the company sets one, and the default for a new property. */
 export const DEFAULT_ZONE = 'America/New_York'
 
-/** A US property or office zone (new records). */
+export const isUsZone = (zone: string) => US_ZONES.some(([value]) => value === zone)
+export const PROPERTY_ZONES = [
+ ...US_ZONES,
+ ...Object.entries(workspace.propertyTimeZones ?? {})
+  .filter(([zone]) => !isUsZone(zone))
+  .map(([zone, label]) => [anyZone(zone), label] as const),
+]
+
+export function propertyZone(value: unknown) {
+ const zone = text(value, 'Time zone', 64)
+ insist(PROPERTY_ZONES.some(([allowed]) => allowed === zone), 'invalid_time_zone', 'Choose a configured property time zone.')
+ return zone
+}
+
+/** A US lease or office zone (new records). */
 export function usZone(v: unknown) {
  const s = text(v, 'Time zone', 64)
- insist(US_ZONES.some(([z]) => z === s), 'invalid_time_zone', `Choose a US time zone: ${US_ZONES.map(([z]) => z).join(', ')}.`)
+ insist(isUsZone(s), 'invalid_time_zone', `Choose a US time zone: ${US_ZONES.map(([z]) => z).join(', ')}.`)
  return s
 }
 /** Any IANA zone, for an imported historical tenancy. */

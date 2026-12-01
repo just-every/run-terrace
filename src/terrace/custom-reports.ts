@@ -3,15 +3,17 @@ import { definition, readDoor, referenced } from './custom-access'
 import { evaluate, matches } from './custom-expressions'
 import { valuesSnapshot } from './custom-documents'
 import * as store from './custom-store'
-export async function customReport(c: Context, value: unknown) {
+export async function customReport(c: Context, value: unknown, query = '') {
  readDoor(c)
  const saved=await definition(c,value,'report'),fields=await referenced(c,saved),spec=saved.definition,subjects=await store.subjects(c,saved.entity,saved.portfolio_id),rows: Row[]=[]
+ const search = query.trim().toLowerCase()
  // Dependencies used only by filters, formulas or grouping receive the same gate as visible columns.
  for(const subject of subjects) {
   const snapshot=await valuesSnapshot(c,fields,subject.id)
   if(!spec.filters.every((q:Row)=>matches(snapshot.values,q)))continue
   const cells: Row={}
   for(const col of spec.columns)cells[col.key]=col.field?snapshot.values[col.field]:evaluate(col.formula,snapshot.values)
+  if (search && ![subject.label, ...Object.values(cells)].some(cell => cell != null && String(cell).toLowerCase().includes(search))) continue
   rows.push({entityId:subject.id,label:subject.label,cells,lineage:snapshot.lineage})
  }
  const buckets=new Map<string,Row>()

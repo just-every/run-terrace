@@ -1,0 +1,2 @@
+task | Count returned keys and photograph the flat | 0
+task | Confirm the cleaner and update the accommodation handover log | 1

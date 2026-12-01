@@ -87,7 +87,8 @@
       "hosted": false,
       "commands": [
         "node tests/custom-browser.mjs",
-        "env TERRACE_ASYNC_SQL=1 node --test examples/atlas-robotics/adaptation.test.mjs"
+        "env TERRACE_ASYNC_SQL=1 node --test examples/atlas-robotics/adaptation.test.mjs",
+        "node tests/harbour-and-vine-browser.mjs"
       ]
     },
     {

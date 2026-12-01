@@ -1,6 +1,6 @@
 {
   "cap": 200,
   "productIntegrationTests": 70,
-  "emittedWorkerChecks": 33,
-  "rationale": "The Verify push plan has 53 Node test registrations, 16 standalone browser journeys and one contract projection check in productIntegrationTests. emittedWorkerChecks includes three push runtime and app checks, one push provider-cost probe, 25 nightly browser journeys, 3 nightly CLI or adaptation checks and the separately dispatched hosted-demo check from Run demo. The push plan counts 74 and the full Verify plan counts 102. Counting the hosted-demo check gives 103 against the cap. Run-site assertions share the app journey. Build, typecheck and source validation are excluded."
+  "emittedWorkerChecks": 34,
+  "rationale": "The Verify push plan has 53 Node test registrations, 16 standalone browser journeys and one contract projection check in productIntegrationTests. emittedWorkerChecks includes three push runtime and app checks, one push provider-cost probe, 26 nightly browser journeys, 3 nightly CLI or adaptation checks and the separately dispatched hosted-demo check from Run demo. The push plan counts 74 and the full Verify plan counts 103. Counting the hosted-demo check gives 104 against the cap. Run-site assertions share the app journey. Build, typecheck and source validation are excluded."
 }

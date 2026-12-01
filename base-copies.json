@@ -797,6 +797,15 @@
       },
       "modes": {
         "src/base/identity.ts": "100644"
+      },
+      "adapted": {
+        "src/base/identity.ts": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "src/base/identity.ts": {
+          "sha256": "6c2ef0cc8b78d981306d71ca40e3a88666397e7a16139db8b6aff47b4c4d103c",
+          "mode": "100644"
+        }
       }
     },
     {
@@ -808,6 +817,15 @@
       },
       "modes": {
         "src/base/lobby.ts": "100644"
+      },
+      "adapted": {
+        "src/base/lobby.ts": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "src/base/lobby.ts": {
+          "sha256": "47adc2334d44f43a52b596dc828df7a0f39ce53f6940ad576fdabff05ab3d305",
+          "mode": "100644"
+        }
       }
     },
     {

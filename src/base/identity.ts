@@ -24,6 +24,8 @@ export interface EditionIdentity {
    * (a status page, a public form) and links Sign in from its header.
    */
   installedHome: 'lobby' | 'page'
+  /** Optional public description on the installed Lobby before sign-in. */
+  lobbyDescription?: string
   /** Served files: the theme stylesheet, the mark and the optional floor art. */
   theme: string
   mark: string

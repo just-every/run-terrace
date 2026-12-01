@@ -65,6 +65,55 @@ with exit 3 and a message naming the field.
   `rer deploy --site --dry-run` prints the site Worker, custom domains and www
   redirect it would create, with no provider request.
 
+## Recovering runtime downloads
+
+If automatic pnpm or Node acquisition fails but your shell can reach the npm
+registry, use npm to put the checkout's exact pins on PATH. From the checkout
+root, with a working Node and npm already available:
+
+```sh
+pnpm_version=$(node -p 'require("./package.json").packageManager.split("@")[1]')
+node_version=$(cat .node-version)
+mkdir -p "$HOME/.rer/manual"
+npm install --prefix "$HOME/.rer/manual/pnpm-$pnpm_version" --no-save "pnpm@$pnpm_version"
+npm install --prefix "$HOME/.rer/manual/node-$node_version" --no-save "node@$node_version"
+export PATH="$HOME/.rer/manual/node-$node_version/node_modules/.bin:$HOME/.rer/manual/pnpm-$pnpm_version/node_modules/.bin:$HOME/.local/bin:$PATH"
+rer dev
+```
+
+Keep that PATH for subsequent commands in this checkout, including direct
+`pnpm` and `node` test invocations. The checkout's lockfile and runtime pin
+still apply. If the manual downloads also fail, check npm registry access
+before retrying.
+
+## Setup in a Linux container
+
+First setup starts and stops a temporary Worker before starting the managed
+dev server. If setup reports `Your application is running locally failed (Error)`
+after the owner was claimed, check that the container has an init that reaps
+orphaned processes. In Docker use `--init`. In a running Linux container
+without a reaping init, rerun the same launch under the provided subreaper
+from the checkout root:
+
+```sh
+python3 scripts/reap-local-children.py rer dev --foreground
+```
+
+Keep that command running while using the app. Stop it with Ctrl-C or
+`rer dev --stop` from a second shell. The rerun keeps the saved owner and database.
+
+## Run a browser check directly
+
+If a direct Playwright test reports a missing Chromium executable, install
+the browser from Terrace's pinned test dependency in this checkout:
+
+```sh
+pnpm exec playwright install chromium-headless-shell
+```
+
+On machines with multiple Playwright versions, a successful RER startup
+probe can have used a different browser revision.
+
 ## Install for a real owner
 
 To install with a real owner mailbox, run the verbs yourself from the runnable

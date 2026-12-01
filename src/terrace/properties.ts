@@ -3,7 +3,7 @@
 // early, its end date. Ending a lease early keeps the record; a transfer ends the lease on one unit and starts a
 // linked lease on another, so neither unit's history is merged or lost.
 import { all, cents, commit, date, guard, id, insist, allow, one, sql, tenancy, text, reaches, reachesPortfolio, everywhere, type Context, type Row } from './core'
-import { usZone, localDate } from './zones'
+import { isUsZone, localDate, propertyZone } from './zones'
 import { moveOutTurnover } from './turnover-writes'
 import { carryHousehold } from './households'
 import { withdrawVacancy } from './vacancy-store'
@@ -22,6 +22,7 @@ export async function propertyUnit(c: Context, v: unknown) {
 }
 export async function unitFor(c: Context, v: unknown) {
  const u = await propertyUnit(c, v)
+ insist(isUsZone(u.time_zone), 'invalid_time_zone', 'This unit is in an operations-only property time zone and cannot take a lease.')
  insist(u.rentable === 1, 'unit_offline', 'This unit is not rentable.', 409)
  return u
 }
@@ -54,7 +55,7 @@ export async function propertyCommand(c: Context, command: string, p: Row): Prom
   allow(c, command); const key = id()
   insist(PROPERTY_KINDS.includes(p.kind), 'invalid_kind', `Property kind is one of ${PROPERTY_KINDS.join(', ')}.`)
   insist(await one(c, 'SELECT 1 FROM tt_portfolios WHERE id=?', text(p.portfolioId, 'Portfolio', 100)) && reachesPortfolio(c, p.portfolioId), 'not_found', 'Portfolio not found.', 404)
-  await commit(c, [sql(c, 'INSERT INTO tt_properties(id,portfolio_id,name,address,kind,time_zone,created_by,created_at) VALUES(?,?,?,?,?,?,?,?)', key, p.portfolioId, text(p.name, 'Property name', 150), text(p.address, 'Property address', 300), p.kind, usZone(p.timeZone), c.actor.id, c.now)], command, key)
+  await commit(c, [sql(c, 'INSERT INTO tt_properties(id,portfolio_id,name,address,kind,time_zone,created_by,created_at) VALUES(?,?,?,?,?,?,?,?)', key, p.portfolioId, text(p.name, 'Property name', 150), text(p.address, 'Property address', 300), p.kind, propertyZone(p.timeZone), c.actor.id, c.now)], command, key)
   return { id: key, notice: 'Property added.' }
  }
  if (command === 'unit.add' || command === 'unit.update') {
@@ -123,4 +124,4 @@ export async function propertyData(c: Context) {
   }) }
  }) })) }
 }
-export const unitChoices = (c: Context) => all(c, 'SELECT u.id,u.identifier,p.name AS property_name FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.rentable=1 ORDER BY p.name,u.identifier').then(rows => rows.filter(u => reaches(c, u.id)))
+export const unitChoices = (c: Context) => all(c, 'SELECT u.id,u.identifier,p.name AS property_name,p.time_zone FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.rentable=1 ORDER BY p.name,u.identifier').then(rows => rows.filter(u => reaches(c, u.id) && isUsZone(u.time_zone)))

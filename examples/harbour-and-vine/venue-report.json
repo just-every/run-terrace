@@ -1,0 +1,5 @@
+{
+  "columns": [
+    { "key": "venue", "label": "Venue served", "field": "venue_served" }
+  ]
+}

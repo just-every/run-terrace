@@ -5,6 +5,7 @@ Keep tenancies, recorded rent, inspections and maintenance in good order. These 
 ## Start here
 
 - [Getting started](getting-started.md): run Terrace, finish setup and add your first tenancy.
+- [Adapt Terrace](adapting.md): set workspace branding, add custom fields, and configure workflows.
 - [Tenancies and renewals](tenancies.md): record lease terms and review a prepared renewal.
 - [Rent, arrears and owner statements](rent-and-statements.md): record charges, external receipts and corrections, then export a period statement.
 - [Inspections and maintenance](inspections-and-maintenance.md): retain photo evidence and hand approved work to a vendor.

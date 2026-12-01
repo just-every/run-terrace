@@ -21,21 +21,18 @@ you already checked out.
 
 ## Clone and run
 
-For a new checkout, install Git, then run this line to install rer, clone Terrace and start it. You do not need Node or pnpm installed:
+If you need a new checkout, install Git and run this command to install rer,
+clone Terrace and start it. The installer brings its own Node when needed.
 
 ```sh
 curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-terrace
 ```
 
-The installer brings its own Node when needed and starts Terrace directly, even when `~/.local/bin` is not on your PATH. It does not edit shell startup files. See [the run page](https://run-terrace.com/run).
+With Node 22 or later, you can also use `npx -y @runeditrun/rer dev just-every/run-terrace`.
+See [the run page](https://run-terrace.com/run).
 
-Already have Node 22 or later?
-
-```sh
-npx -y @runeditrun/rer dev just-every/run-terrace
-```
-
-To start it again later, run `cd run-terrace && "$HOME/.local/bin/rer" dev`. If `rer` is on your PATH, `cd run-terrace && rer dev` also works. You can add it for the current terminal with `export PATH="$HOME/.local/bin:$PATH"`.
+If the runner cannot download the pinned tools, see
+[recovering runtime downloads](RUN-LOCALLY.md#recovering-runtime-downloads).
 
 `rer dev` installs the pinned dependencies, prepares a local D1 database and owner, applies migrations and starts the app. Allow several minutes on the first run. Open its `RER_OPEN` link privately: it signs you in as the local owner. Confirm the owner on **Finish setup**, then open Terrace. The link is a credential; do not share it publicly. Local development mail is silently suppressed and sends no external email.
 
@@ -95,6 +92,7 @@ The authenticated owner-only read endpoint is documented in [API.md](API.md).
 [Adapt Terrace](docs/adapting-terrace.md) walks through an installation brand,
 a custom field and filtered CSV, and a property-scoped workflow. The
 [Atlas Robotics example](examples/atlas-robotics/README.md) provides a concrete recipe.
+The [Harbour & Vine example](examples/harbour-and-vine/README.md) uses the [adaptation guide](docs/adapting.md) for a two-site Melbourne business with staff accommodation.
 [Handover](HANDOVER.md) points to local checks and the recovery procedure.
 
 ## Backup, restore and checks

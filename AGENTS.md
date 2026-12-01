@@ -25,6 +25,8 @@ Without `rer` on PATH, install it once with the no-Node installer:
 `curl -fsSL https://runeditrun.com/install.sh | sh`. Already have Node 22 or later?
 `npx -y @runeditrun/rer cli install` also works.
 For the current shell, run `export PATH="$HOME/.local/bin:$PATH"` after installing.
+If pinned tool downloads fail, follow [runtime download recovery](RUN-LOCALLY.md#recovering-runtime-downloads) and retry `rer dev`. See [Linux container setup](RUN-LOCALLY.md#setup-in-a-linux-container)
+if setup cannot stop its temporary Worker.
 
 ## Run it locally
 
@@ -108,8 +110,9 @@ a complete runnable edition from authoring input; use the RER command path only
 from that runnable checkout. Keep products editable and independent of
 authoring repositories after composition.
 
-Read the repository's `README.md`, `CONTRACT.md` and `HANDOVER.md`, relevant edition
-briefs, and actual package and assembly configuration. Use the schema implemented
+Read the repository's `README.md`, `CONTRACT.md`, relevant edition briefs and actual
+package and assembly configuration. Terrace records release and upgrade details
+in `RELEASE.json` and verification limits in `ACCEPTANCE.md`. Use the schema implemented
 by the tooling you are running. Product manifests and assembly descriptions have
 different responsibilities; do not invent accepted fields in either.
 
@@ -252,7 +255,10 @@ Lander-Regenerate: node scripts/contract-docs.mjs write
 
 After changing CONTRACT.md, run that command and `node scripts/contract-docs.mjs check`. The incremental generator preserves legacy journeys and main's newer clause judgments, projects the selected native clauses and shared agent clauses, and regenerates claim metadata and counts. Regenerate the edition source lock last with `node scripts/edition-authoring/cli.mjs lock`; check it with `node scripts/edition-authoring/cli.mjs check`.
 
-Read README.md, ACCEPTANCE.md and API.md. Package-mode RER is pinned exactly. Test through public doors using `pnpm run test:terrace`; keep the suite under 200. Never add trust-money movement or send a prepared agent action without human approval. Use the Base publication scan before any public push.
+Read README.md, ACCEPTANCE.md and API.md. For owner adaptations, follow
+[docs/adapting.md](docs/adapting.md) and the linked business example. Package-mode RER is pinned exactly. Test through public doors using `pnpm run test:terrace`; keep the suite under 200. Never add trust-money movement or send a prepared agent action without human approval. For a public push, see
+[the Base publication scan instructions](https://github.com/runeditrun/base/blob/main/scripts/publish-check-README.md).
+Its repository visibility check requires the GitHub API through the GitHub CLI.
 
 ## Lander-Regenerate
 
