@@ -5601,7 +5601,7 @@
       "executable": false
     },
     "tests/prospects.mjs": {
-      "sha256": "bcce197ab2b9efef7179b370ee762f75f2b3f1346d830639b923bb70e359aa18",
+      "sha256": "b0e1d0b8175c064b22f6cd82ccdf27ca4f1ef4bf0479fbecf1aafffc503063b5",
       "executable": false
     },
     "tests/reconcile-browser.mjs": {
