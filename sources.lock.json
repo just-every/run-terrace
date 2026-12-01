@@ -4753,7 +4753,7 @@
       "executable": false
     },
     "src/terrace/payment-archive.mjs": {
-      "sha256": "3732c9c6fc0665c793744b0642096c5d4792d8da055c3aad8496b61de36fd5e4",
+      "sha256": "33fa259fa912bc7a361698a568df7937450ff0e8ef4d6884acb111dfa2d38d27",
       "executable": false
     },
     "src/terrace/payment-recovery.ts": {
@@ -5533,7 +5533,7 @@
       "executable": false
     },
     "tests/offline-deposits.mjs": {
-      "sha256": "8bb38a83f18a2e786b841fac5d1f7497ecd66b7acf4aff57a7004028f00b686e",
+      "sha256": "0bf87aa6e95c4229d2090c786d35ef3ca1d5c21917087c77523aa7e48e613c65",
       "executable": false
     },
     "tests/open-installation.mjs": {

@@ -80,8 +80,8 @@ export async function journey(){
   assert.ok(original.every(r=>r.received_date==='2026-10-04'&&!r.reversal_of))
   await h.command('rent.reverse-receipt',{receiptId:original[0].id,day:'2026-10-04',reference:'Manual reversal attempt',reason:'Use bank evidence'},{status:409})
   await h.command('reconcile.deposit.clear',{...clears,bankKey:'order-in',paymentId:order.id,reference:'Exact statement money order match'},{as:bookkeeper})
-  const reconciliation=async(id)=>{
-   const response=await h.request('/api/reconcile?statementId='+id)
+  const reconciliation=async(id,installation=h)=>{
+   const response=await installation.request('/api/reconcile?statementId='+id)
    assert.equal(response.status,200,await response.clone().text())
    return (await response.json()).selected
   }
@@ -122,17 +122,26 @@ export async function journey(){
    ['reconcile.deposit.return','Bank returned check 0041'],
   ])
   assert.equal(history.rows.find(row=>row.action==='reconcile.deposit.return').policy,'bookkeeper v1')
+  const clearanceEvidence=await reconciliation(statementId),returnEvidence=await reconciliation(returns.statementId)
   const archive=await (await h.request('/api/backup')).text(),fresh=await installation()
   try{
    const invalid=await editArchive(archive,(table,row)=>{
     if(table==='tt_offline_deposits'&&row.payment_id===check.id)row.instrument_number='unmatched-instrument'
    })
    await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([invalid],'invalid-paper-rent.rer')},{status:400})
+   const mislinked=await editArchive(archive,(table,row)=>{
+    if(table==='tt_reconcile_sources'&&row.match_id===clearanceEvidence.lines[0].match.id){
+     row.match_id=returnEvidence.lines[0].match.id
+    }
+   })
+   await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([mislinked],'mislinked-paper-rent.rer')},{status:400})
    await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'paper-rent.rer')})
    const restored=(await fresh.state(t.id)).ledger
    assert.deepEqual(restored.payments,d.payments)
    const byId=(a,b)=>a.id.localeCompare(b.id)
    assert.deepEqual(restored.receipts.sort(byId),d.receipts.sort(byId))
+   assert.deepEqual(await reconciliation(statementId,fresh),clearanceEvidence)
+   assert.deepEqual(await reconciliation(returns.statementId,fresh),returnEvidence)
   }finally{await fresh.close()}
  }finally{await h.close()}
 }

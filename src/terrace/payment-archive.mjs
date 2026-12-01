@@ -7,9 +7,9 @@ export async function validatePaymentArchive(db,tables){
  const invalid=async sql=>!!await db.prepare(sql+' LIMIT 1').first();
  if(await invalid(`SELECT 1 FROM ${p} p LEFT JOIN ${k} k ON k.id=p.policy_id WHERE k.id IS NULL OR k.tenancy_id<>p.tenancy_id OR json_extract(p.snapshot,'$.policyVersion')<>k.version OR p.amount_cents<>p.credit_cents+COALESCE((SELECT SUM(amount_cents) FROM ${a} WHERE payment_id=p.id),0)`))throw new ArchiveValidationError('Payment allocation totals do not match their approved policy and funds.');
  if(await invalid(`SELECT 1 FROM ${a} a LEFT JOIN ${p} p ON p.id=a.payment_id LEFT JOIN ${q} q ON q.id=a.charge_id LEFT JOIN ${r} r ON r.id=a.receipt_id WHERE p.id IS NULL OR q.id IS NULL OR p.tenancy_id<>q.tenancy_id OR a.amount_cents<=0 OR (p.state='settled' AND (r.id IS NULL OR r.charge_id<>q.id OR r.amount_cents<>a.amount_cents)) OR (p.state<>'settled' AND r.id IS NOT NULL)`))throw new ArchiveValidationError('Payment settlement does not match its reserved receipt allocation.');
- const offline=['tt_offline_deposits','tt_offline_deposit_outcomes','tt_reconcile_matches','tt_reconcile_statements','tt_payment_events','tt_tenancies'];
+ const offline=['tt_offline_deposits','tt_offline_deposit_outcomes','tt_reconcile_matches','tt_reconcile_statements','tt_payment_events','tt_tenancies','tt_reconcile_sources','tt_trust_allocations'];
  if(offline.every(n=>tables[n])){
-  const [deposits,outcomes,matches,statements,events,tenancies]=offline.map(n=>'"'+tables[n]+'"');
+  const [deposits,outcomes,matches,statements,events,tenancies,sources,trust]=offline.map(n=>'"'+tables[n]+'"');
   if(await invalid(`WITH evidence AS (
    SELECT o.payment_id,o.outcome,m.bank_id,s.bank_id AS statement_bank,m.method,
           json_extract(line.value,'$.day') AS day,json_extract(line.value,'$.amountCents') AS cents,
@@ -36,6 +36,29 @@ export async function validatePaymentArchive(db,tables){
     LEFT JOIN ${x} x ON x.receipt_id=r.id WHERE a.payment_id=p.id
       AND (r.received_date IS NOT c.day OR x.day IS NOT b.day))`))
    throw new ArchiveValidationError('Paper deposit outcomes do not match the bank lines and retained receipts.');
+  if(await invalid(`WITH expected AS (
+   SELECT o.match_id,tr.bank_id,'journal:'||j.id AS source_key,
+          SUM(json_extract(l.value,'$.debit')-json_extract(l.value,'$.credit')) AS cents
+   FROM ${outcomes} o JOIN ${a} a ON a.payment_id=o.payment_id
+   LEFT JOIN ${x} x ON x.receipt_id=a.receipt_id
+   JOIN ${j} j ON (o.outcome='cleared' AND j.source_kind='receipt' AND j.source_id=a.receipt_id)
+                OR (o.outcome='returned' AND j.source_kind='receipt_reversal' AND j.source_id=x.id)
+   JOIN ${trust} tr ON tr.journal_id=j.id, json_each(j.lines) l
+   WHERE json_extract(l.value,'$.account')='cash'
+   GROUP BY o.match_id,tr.bank_id,j.id
+  )
+  SELECT 1 FROM ${matches} m
+  JOIN ${outcomes} o ON o.match_id=m.id JOIN ${p} p ON p.id=o.payment_id
+  WHERE (SELECT SUM(e.cents) FROM expected e WHERE e.match_id=m.id) IS NOT
+        (CASE o.outcome WHEN 'cleared' THEN p.amount_cents ELSE -p.amount_cents END)
+     OR EXISTS(SELECT 1 FROM expected e WHERE e.match_id=m.id AND (e.bank_id<>m.bank_id OR NOT EXISTS(
+      SELECT 1 FROM ${sources} s WHERE s.match_id=e.match_id AND s.bank_id=e.bank_id AND s.source_key=e.source_key)))
+     OR EXISTS(SELECT 1 FROM ${sources} s WHERE s.match_id=m.id AND NOT EXISTS(
+      SELECT 1 FROM expected e WHERE e.match_id=s.match_id AND e.bank_id=s.bank_id AND e.source_key=s.source_key))
+  UNION ALL
+  SELECT 1 FROM ${matches} m WHERE m.method IN ('deposit_clear','deposit_return')
+   AND NOT EXISTS(SELECT 1 FROM ${outcomes} o WHERE o.match_id=m.id)`))
+   throw new ArchiveValidationError('Paper deposit bank matches must retain their exact cash journal sources.');
  }
  if(await invalid(`SELECT 1 FROM ${q} q WHERE q.amount_cents-COALESCE((SELECT SUM(amount_cents) FROM ${r} WHERE charge_id=q.id),0)+COALESCE((SELECT SUM(r.amount_cents) FROM ${x} x JOIN ${r} r ON r.id=x.receipt_id WHERE r.charge_id=q.id),0)+COALESCE((SELECT SUM(z.amount_cents) FROM ${z} z JOIN ${r} r ON r.id=z.receipt_id WHERE r.charge_id=q.id),0)-COALESCE((SELECT SUM(amount_cents) FROM ${d} WHERE charge_id=q.id),0)<COALESCE((SELECT SUM(a.amount_cents) FROM ${a} a JOIN ${p} p ON p.id=a.payment_id WHERE a.charge_id=q.id AND p.state='pending'),0)`))throw new ArchiveValidationError('Pending payment reservations exceed the restored unpaid balance.');
  if(await invalid(`SELECT 1 FROM ${z} z LEFT JOIN ${f} f ON f.id=z.action_id LEFT JOIN ${v} v ON v.action_id=f.id AND v.version=z.version LEFT JOIN ${b} b ON b.action_id=f.id AND b.version=z.version WHERE f.id IS NULL OR f.state<>'recorded' OR f.version<>z.version OR v.action_id IS NULL OR b.action_id IS NULL OR b.fingerprint<>v.fingerprint OR z.amount_cents<>json_extract(v.payload,'$.amountCents') OR z.on_day<>json_extract(v.payload,'$.on') OR (f.kind='refund' AND z.receipt_id IS NOT json_extract(v.payload,'$.receiptId')) OR (f.kind<>'refund' AND z.receipt_id IS NOT NULL)`))throw new ArchiveValidationError('Financial recording lacks its exact approved revision.');
