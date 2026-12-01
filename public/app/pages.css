@@ -122,3 +122,5 @@
 label.vacancy-choice{display:flex;align-items:flex-start;gap:10px}
 label.vacancy-choice input{flex:none;margin:2px 0}
 [data-view=vacancies] fieldset{min-width:0;border:1px solid var(--rule);border-radius:8px;padding:12px}
+
+[data-view="lease-drafts"] pre { white-space: pre-wrap; overflow-wrap: anywhere; }

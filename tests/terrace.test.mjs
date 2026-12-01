@@ -4,6 +4,7 @@ import {journey as operatingRiskJourney,name as operatingRiskName} from './opera
 import {journey as buildiumImportJourney} from './buildium-import.mjs'
 import {journey as integrationHealthJourney} from './integration-health.mjs'
 import {journey as applicationJourney} from './applications.mjs'
+import {journey as leaseDraftJourney} from './lease-drafts.mjs'
 import {journey as messageJourney} from './messages.mjs'
 import {journey as cardJourney} from './card-payments.mjs'
 import {journey as actionRequestJourney} from './action-requests.mjs'
@@ -969,3 +970,4 @@ import {journey as shadowJourney} from './shadow-run.mjs'
 test('MOVE-008: owner documentary rent comparison holds per-lease differences, binds exact reviews and preserves private custody',shadowJourney)
 
 test('PAY-011 / REPORT-002: approved rent installments, recorded resident agreement and dated receipt history',paymentPlanJourney)
+test('LEASE-010: reviewed lease drafts, versioned terms, rule holds, private issue and custody',leaseDraftJourney)

@@ -717,6 +717,12 @@
     },
     {
       "binding": "DB",
+      "name": "0119_lease_drafts.sql",
+      "sha256": "7129cd2acd51213f1a6385a1a4929bf371197ab09556739c7181d4be040e2d1f",
+      "sql": "-- LEASE-010: private unsigned drafts follow application custody. Review and issue\n-- attach to one immutable revision, independently of later template versions.\nCREATE TABLE tt_lease_draft_templates (\n id TEXT PRIMARY KEY,\n property_id TEXT NOT NULL REFERENCES tt_properties(id),\n version INTEGER NOT NULL CHECK(version > 0),\n jurisdiction TEXT NOT NULL CHECK(json_valid(jurisdiction)),\n title TEXT NOT NULL,\n body TEXT NOT NULL,\n addenda TEXT NOT NULL CHECK(json_valid(addenda)),\n reviewer TEXT NOT NULL,\n review_reference TEXT NOT NULL,\n published_by TEXT NOT NULL,\n published_at TEXT NOT NULL,\n UNIQUE(property_id,version)\n);\nCREATE TABLE tt_lease_drafts (\n id TEXT PRIMARY KEY,\n application_id TEXT NOT NULL REFERENCES tt_applications(id) ON DELETE CASCADE,\n template_id TEXT NOT NULL REFERENCES tt_lease_draft_templates(id),\n revision INTEGER NOT NULL CHECK(revision > 0),\n snapshot TEXT NOT NULL CHECK(json_valid(snapshot)),\n fingerprint TEXT NOT NULL,\n prepared_by TEXT NOT NULL,\n prepared_at TEXT NOT NULL,\n UNIQUE(application_id,revision)\n);\nCREATE TABLE tt_lease_draft_approvals (\n draft_id TEXT PRIMARY KEY REFERENCES tt_lease_drafts(id) ON DELETE CASCADE,\n reference TEXT NOT NULL,\n approved_by TEXT NOT NULL,\n approved_at TEXT NOT NULL,\n label TEXT\n);\nCREATE TABLE tt_lease_draft_issues (\n draft_id TEXT PRIMARY KEY REFERENCES tt_lease_draft_approvals(draft_id) ON DELETE CASCADE,\n issued_by TEXT NOT NULL,\n issued_at TEXT NOT NULL\n);\nINSERT INTO tt_role_actions(role,action) VALUES\n ('portfolio_manager','lease.draft.read'),\n ('portfolio_manager','lease.draft.prepare'),\n ('portfolio_manager','lease.draft.approve'),\n ('portfolio_manager','lease.draft.issue');\n"
+    },
+    {
+      "binding": "DB",
       "name": "0119_owner_repair_notices.sql",
       "sha256": "56bf46d62aa688083e54ab247b430846a270fb69183d2b343ecf81ae2416d11f",
       "sql": "CREATE TABLE tt_owner_repair_notices (\n id TEXT PRIMARY KEY,\n job_id TEXT NOT NULL REFERENCES tt_maintenance_jobs(id) ON DELETE CASCADE,\n owner_id TEXT NOT NULL REFERENCES tt_owners(id),\n installation TEXT NOT NULL,\n queued_at TEXT NOT NULL,\n state TEXT NOT NULL DEFAULT 'queued',\n attempt_id TEXT REFERENCES tt_completion_attempts(id) ON DELETE SET NULL,\n recipient TEXT,\n provider TEXT,\n provider_id TEXT,\n event_id TEXT,\n changed_at TEXT,\n followup_at TEXT,\n followup_by TEXT,\n followup_reference TEXT,\n UNIQUE(job_id, owner_id)\n);\nCREATE INDEX tt_owner_repair_notices_queue ON tt_owner_repair_notices(installation,state,queued_at);\nCREATE INDEX tt_owner_repair_notices_provider ON tt_owner_repair_notices(provider,provider_id);\nINSERT INTO tt_role_actions(role,action)\n SELECT role,'repair-notice.followup' FROM tt_role_actions WHERE action='completion.close';\n"
@@ -732,6 +738,12 @@
       "name": "0119_vacancies.sql",
       "sha256": "10c666aeddb5a32ceb45a63ec158e3d54244d2faff18b19f61c9a7fddc60c34d",
       "sql": "-- LEASE-001: drafts and own-site publication decisions are versioned per unit.\nCREATE TABLE tt_vacancy_photos (\n id TEXT PRIMARY KEY,\n unit_id TEXT NOT NULL REFERENCES tt_units(id),\n media_type TEXT NOT NULL CHECK(media_type IN ('image/png','image/jpeg')),\n bytes BLOB NOT NULL\n);\nCREATE TABLE tt_vacancy_revisions (\n id TEXT PRIMARY KEY,\n unit_id TEXT NOT NULL REFERENCES tt_units(id),\n revision INTEGER NOT NULL,\n kind TEXT NOT NULL CHECK(kind IN ('draft','published','withdrawn')),\n snapshot TEXT,\n reason TEXT,\n recorded_by TEXT NOT NULL,\n recorded_at TEXT NOT NULL,\n UNIQUE(unit_id,revision),\n CHECK((kind='withdrawn' AND reason IS NOT NULL AND snapshot IS NULL) OR\n       (kind<>'withdrawn' AND snapshot IS NOT NULL AND reason IS NULL))\n);\nCREATE INDEX tt_vacancy_publication ON tt_vacancy_revisions(unit_id,revision DESC) WHERE kind<>'draft';\nINSERT INTO tt_role_actions(role,action) VALUES\n ('portfolio_manager','vacancy.manage'),('portfolio_manager','vacancy.draft'),\n ('portfolio_manager','vacancy.publish'),('portfolio_manager','vacancy.withdraw');\n"
+    },
+    {
+      "binding": "DB",
+      "name": "0120_lease_draft_approval_origin.sql",
+      "sha256": "0d9032f77f9c1693071cd0a9b0132391d90d7aabfc9837f320b6a0e1ed156e83",
+      "sql": "-- Keep portable approval evidence without granting issue authority after restore.\nALTER TABLE tt_lease_draft_approvals ADD COLUMN installation TEXT;\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

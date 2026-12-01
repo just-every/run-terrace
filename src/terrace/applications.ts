@@ -11,6 +11,25 @@ export async function applicationRecord(c: Context, applicationId: unknown, acti
  insist(r && reachesPortfolio(c, r.portfolio_id), 'not_found', 'Application not found.', 404)
  return r
 }
+/** Only the signed-in staff workflow can attest to this exact submitted roster. */
+export async function submittedLeaseRoster(c: Context, app: Row) {
+ const roster = await all<{id:string; name:string; version:number; submittedAt:string|null}>(c, `SELECT a.id,a.name,a.version,r.at AS submittedAt
+ FROM tt_application_adults a LEFT JOIN tt_application_revisions r ON r.adult_id=a.id AND r.version=a.version AND r.state='submitted'
+ WHERE a.application_id=? AND a.state='submitted' AND a.revoked_at IS NULL ORDER BY a.id`, app.id)
+ const count = await one(c, 'SELECT COUNT(*) AS n FROM tt_application_adults WHERE application_id=?', app.id)
+ if (!roster.length || roster.length !== count?.n || roster.some(adult => !adult.submittedAt)) return null
+ const revision = await sha256(new TextEncoder().encode(JSON.stringify({applicationId:app.id,roster})))
+ return {roster,revision}
+}
+export function leaseRosterGuards(c:Context, app:Row, roster:NonNullable<Awaited<ReturnType<typeof submittedLeaseRoster>>>) {
+ return [
+  guard(c, 'EXISTS(SELECT 1 FROM tt_applications WHERE id=? AND property_id=? AND portfolio_id=?)', app.id,app.property_id,app.portfolio_id),
+  guard(c, '(SELECT COUNT(*) FROM tt_application_adults WHERE application_id=?)=?', app.id,roster.roster.length),
+  guard(c, `NOT EXISTS(SELECT 1 FROM json_each(?) wanted WHERE NOT EXISTS (
+   SELECT 1 FROM tt_application_adults a WHERE a.application_id=? AND a.id=json_extract(wanted.value,'$.id')
+   AND a.version=json_extract(wanted.value,'$.version') AND a.state='submitted' AND a.revoked_at IS NULL))`, JSON.stringify(roster.roster),app.id)
+ ]
+}
 /** Freeze all assigned, activated pack disclosures; missing data is held rather than guessed. */
 async function disclosures(c: Context, property: Row) {
  const assignment = await one(c, 'SELECT * FROM tt_property_rules WHERE property_id=?', property.id)
