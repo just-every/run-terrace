@@ -952,6 +952,10 @@
       "sha256": "01c3e649a75c2124643b7ddc6ea9971109ebb5a561c1f7924fff67d0ab91bf06",
       "executable": false
     },
+    "migrations/core/0119_application_decisions.sql": {
+      "sha256": "52aa37181e20e155752ebd630136007f062d6cc51fbc3ce412d2a79235f48842",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "d9ae36e9db2e9bd75e88a78688c3a94155aec155ce7213160ebfd101c93ff3c5",
       "executable": false
@@ -4182,6 +4186,10 @@
     },
     "src/terrace/application-answers.ts": {
       "sha256": "dec84e25e2f6ee6ca5504c256b4d18cf219b92617416b4b1508ad8449aa4dad5",
+      "executable": false
+    },
+    "src/terrace/application-decision-records.ts": {
+      "sha256": "5ac2337b9a281c46194ac7ee5676d83556f1b1c07084f0db939b47613a21eb4a",
       "executable": false
     },
     "src/terrace/application-fees.ts": {
