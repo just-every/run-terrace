@@ -4,6 +4,7 @@ import { officeZone } from './company'
 import { usZone } from './zones'
 import { freeUnit, unitAddress, unitFor } from './properties'
 import { offerInput, renewalItem, rosterGuards } from './renewals'
+import { arrearsFollowupGuard } from './arrears-followup'
 
 export async function tenancyCommand(c: Context, command: string, p: Row): Promise<Row | undefined> {
  if (command === 'tenancy.create') {
@@ -26,6 +27,7 @@ export async function tenancyCommand(c: Context, command: string, p: Row): Promi
  }
  if (command === 'renewal.prepare' || command === 'arrears.prepare') {
   const t=await tenancy(c,p.tenancyId), key=id()
+  const followup = command === 'arrears.prepare' ? [await arrearsFollowupGuard(c,t.id)] : []
   let payload:Row
   if(command==='renewal.prepare') {
    // LEASE-012: a scheduled campaign item takes its offer, comparison and recipients; TER-003's direct recorded terms stay for leases without one.
@@ -40,7 +42,7 @@ export async function tenancyCommand(c: Context, command: string, p: Row): Promi
   }
   const campaign=payload.renewalId?(await renewalItem(c,payload.renewalId)).r:null
   const sequence=campaign?Number((await one(c,"SELECT COALESCE(MAX(renewal_sequence),0)+1 AS n FROM tt_proposals WHERE json_extract(payload,'$.renewalId')=?",campaign.id))!.n):null
-  await commit(c,[...(payload.householdRoster?rosterGuards(c,t.id,payload.householdRoster):[]),...(campaign?[guard(c,'EXISTS(SELECT 1 FROM tt_renewals WHERE id=? AND version=?)',campaign.id,payload.renewalVersion),guard(c,'EXISTS(SELECT 1 FROM tt_tenancies WHERE id=? AND version=?)',t.id,t.version)]:[]),sql(c,'INSERT INTO tt_proposals(id,tenancy_id,kind,payload,tenancy_version,prepared_by,prepared_at,renewal_sequence) VALUES(?,?,?,?,?,?,?,?)',key,t.id,command.split('.')[0],JSON.stringify(payload),t.version,c.actor.id,c.now,sequence)],command,key)
+  await commit(c,[...followup,...(payload.householdRoster?rosterGuards(c,t.id,payload.householdRoster):[]),...(campaign?[guard(c,'EXISTS(SELECT 1 FROM tt_renewals WHERE id=? AND version=?)',campaign.id,payload.renewalVersion),guard(c,'EXISTS(SELECT 1 FROM tt_tenancies WHERE id=? AND version=?)',t.id,t.version)]:[]),sql(c,'INSERT INTO tt_proposals(id,tenancy_id,kind,payload,tenancy_version,prepared_by,prepared_at,renewal_sequence) VALUES(?,?,?,?,?,?,?,?)',key,t.id,command.split('.')[0],JSON.stringify(payload),t.version,c.actor.id,c.now,sequence)],command,key)
   return {id:key,state:'pending'}
  }
  if(command==='proposal.approve' || command==='proposal.reject') {
@@ -52,6 +54,7 @@ export async function tenancyCommand(c: Context, command: string, p: Row): Promi
   // Adapted from Locket obligations.ts confirmTermsWrites: a proposal names the
   // exact term revision; confirmation preserves its source and superseded terms.
   const writes=[...(approved&&payload.householdRoster?rosterGuards(c,t.id,payload.householdRoster):[]),guard(c,"EXISTS(SELECT 1 FROM tt_proposals WHERE id=? AND state='pending')",r.id),guard(c,'EXISTS(SELECT 1 FROM tt_tenancies WHERE id=? AND version=?)',t.id,r.tenancy_version),...solo.guards,sql(c,'UPDATE tt_proposals SET state=?,approved_by=?,approved_at=?,approval_label=? WHERE id=?',approved?'approved':'rejected',c.actor.id,c.now,solo.label,r.id)]
+  if (approved && r.kind === 'arrears') writes.push(await arrearsFollowupGuard(c,t.id))
   // LEASE-012: approving a campaign offer approves its exact terms, recipients and deadline for sending; the signed renewal activates later.
   if(payload.renewalId){
    const {r:campaign}=await renewalItem(c,payload.renewalId)

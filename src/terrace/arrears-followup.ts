@@ -1,0 +1,79 @@
+import {all, guard, insist, one, type Context, type Row} from './core'
+import {ageReceivables} from './delinquency-math'
+import {effectiveCharges} from './hap-balances'
+import {localDate} from './zones'
+
+export const arrearsEventKinds = ['attempt','reply','promise','dispute','dispute_resolved']
+export const arrearsChannels = ['email','phone','text','letter','in_person']
+
+export type ArrearsEvent = {
+ tenancy_id: string; version: number; kind: string; recorded_at: string; recorded_by: string
+ reference: string; channel: string | null; consent_reference: string | null; promised_on: string | null
+}
+
+export const arrearsEvents = (c: Context, tenancyId: string) =>
+ all<ArrearsEvent>(c,'SELECT * FROM tt_arrears_followup_events WHERE tenancy_id=? ORDER BY version',tenancyId)
+
+const latestDispute = "SELECT kind FROM tt_arrears_followup_events WHERE tenancy_id=? AND kind IN ('dispute','dispute_resolved') ORDER BY version DESC LIMIT 1"
+export const arrearsOnHold = async (c: Context, tenancyId: string) => (await one(c,latestDispute,tenancyId))?.kind === 'dispute'
+export function assertArrearsNotHeld(held: boolean) {
+ insist(!held,'arrears_disputed','Arrears follow-up is on hold. Review the dispute before preparing or approving follow-up.',409)
+}
+export async function arrearsFollowupGuard(c: Context, tenancyId: string) {
+ assertArrearsNotHeld(await arrearsOnHold(c,tenancyId))
+ return guard(c,`(${latestDispute}) IS NOT 'dispute'`,tenancyId)
+}
+
+type Aging = ReturnType<typeof ageReceivables>
+
+// A receipt batch must have cleared the due balance using the reductions and entitlement
+// changes already recorded at that point. A later correction cannot turn a partial receipt
+// into settlement evidence. The current ledger also has to show zero after any reversals.
+function settlement(t: Row, aging: Aging, openedAt: string, charges: Row[], receipts: Row[], adjustments: Row[], effects: Row[]) {
+ if (aging.balanceCents !== 0) return null
+ const dueIds = new Set(aging.charges.map(q => q.chargeId))
+ const paid = receipts.filter(r => dueIds.has(r.charge_id) && r.received_date <= aging.asOf)
+ const reversals = new Map<string,number>()
+ for (const receipt of paid) if (receipt.reversal_of) {
+  reversals.set(receipt.reversal_of,(reversals.get(receipt.reversal_of) ?? 0) + receipt.amount_cents)
+ }
+ const candidates = paid.filter(r => !r.reversal_of && r.created_at >= openedAt && r.amount_cents + (reversals.get(r.id) ?? 0) > 0)
+ const batchAt = candidates.map(r => r.created_at as string).sort().at(-1)
+ if (!batchAt) return null
+ const atReceipt = paid.filter(r => r.created_at <= batchAt)
+ const reductions = adjustments.filter(a => a.at <= batchAt)
+ const due = effectiveCharges(charges,effects.filter(e => e.created_at <= batchAt),aging.asOf,'resident')
+ if (ageReceivables(t,due,atReceipt,reductions,aging.asOf).balanceCents !== 0) return null
+ if (ageReceivables(t,due,paid,reductions,aging.asOf).balanceCents !== 0) return null
+ const sources = candidates.filter(r => r.created_at === batchAt)
+ const ids = new Set(sources.map(r => r.id))
+ const before = atReceipt.filter(r => !ids.has(r.id) && !ids.has(r.reversal_of))
+ if (ageReceivables(t,due,before,reductions,aging.asOf).balanceCents === 0) return null
+ return {recordedAt:batchAt,receipts:sources.map(r => ({id:r.id,chargeId:r.charge_id,on:r.received_date,reference:r.reference}))}
+}
+
+export function arrearsCase(t: Row, aging: Aging, events: ArrearsEvent[], charges: Row[], receipts: Row[], adjustments: Row[], effects: Row[], canRecord: boolean, asOfToday: boolean) {
+ const history = events.filter(event => localDate(event.recorded_at,aging.timeZone) <= aging.asOf)
+ if (!history.length && !aging.overdueCents) return null
+ const dispute = history.findLast(event => event.kind === 'dispute' || event.kind === 'dispute_resolved')
+ const promise = history.findLast(event => event.kind === 'promise')
+ const settled = history.length ? settlement(t,aging,history[0].recorded_at,charges,receipts,adjustments,effects) : null
+ const missed = promise?.promised_on && promise.promised_on < (settled ? localDate(settled.recordedAt,aging.timeZone) : aging.asOf)
+ const promiseDay = promise && localDate(promise.recorded_at,aging.timeZone)
+ const promiseOutstanding = promise && promiseDay && aging.charges.some(line => line.outstandingCents > 0 && line.dueDate <= promiseDay &&
+  charges.some(charge => charge.id === line.chargeId && charge.created_at <= promise.recorded_at))
+ let state = 'review', nextAction = 'Review the balance and contact history. Choose the permitted next step.'
+ if (settled) {
+  state = 'settled'; nextAction = 'Closed by recorded settled receipts.'
+ } else if (dispute?.kind === 'dispute') {
+  state = 'disputed'; nextAction = 'Pause follow-up. Review the disputed charge and record the decision.'
+ } else if (!aging.balanceCents) {
+  state = 'balance_review'; nextAction = 'Review the zero balance. No clearing receipt is recorded for this case.'
+ } else if (promiseOutstanding && missed) {
+  state = 'missed'; nextAction = 'Review the missed promise and decide whether to follow up.'
+ } else if (promiseOutstanding) {
+  state = 'waiting'; nextAction = 'Wait through the promised date and check for a settled receipt.'
+ }
+ return {state,nextAction,version:history.at(-1)?.version ?? 0,events:history,settled,disputeOpen:dispute?.kind === 'dispute',
+  promisedOn:promise?.promised_on ?? null,promiseMissed:!!missed,canRecord:canRecord && asOfToday}
+}
