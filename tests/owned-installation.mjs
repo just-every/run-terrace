@@ -113,9 +113,9 @@ try {
  const guides=await docs.locator('.guide-nav a').evaluateAll(links=>links.map(a=>new URL(a.href).pathname))
  for(const path of guides){
   assert.equal((await docs.goto(active.site+path)).status(),200)
-  // The reference pages are too tall for a single Chromium capture. Their
-  // complete document widths are still checked at each viewport.
-  const fullPage=path!=='/docs/switch-checklists'&&path!=='/docs/api'
+  // The checklist catalogue exceeds Chromium's capture limit. Its complete
+  // document width is still checked at each viewport.
+  const fullPage=path!=='/docs/switch-checklists'
   await picture(docs,path==='/docs/upgrades'?'upgrade-guide':'docs-'+(path.split('/').at(-1)||'index'),{fullPage})
  }
  await docs.close()

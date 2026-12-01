@@ -5825,7 +5825,7 @@
       "executable": false
     },
     "tests/owned-installation.mjs": {
-      "sha256": "3f27d9997ba3ac73519c8c90a291cf89747a7a8071b70db5937c22edb0dcdcf8",
+      "sha256": "6adeee0b7256857c266ea15e3b64ac985d487071f14c8730c56666dfe62271f2",
       "executable": false
     },
     "tests/owned-process.mjs": {
