@@ -8,8 +8,9 @@ export function fieldEvidenceForm(j:Row,data:Row) {
 export function fieldEvidenceView(a:Row) {
  if (!a.field_evidence) return ''
  const f=JSON.parse(a.field_evidence)
- const photo=(label:string,p:Row)=>`<li>${label}: <a href="${e(p.url??'/api/inspections/photos/'+p.id)}">${e(p.filename)}</a> · original SHA-256 <code>${e(p.sha256)}</code></li>`
- return `<details><summary>Field evidence · ${e(f.laborMinutes)} minutes</summary><p>${e(f.label)}</p><p><strong>Approved scope</strong><br>${e(f.scope)}</p><p><strong>Labor</strong><br>${e(f.laborMinutes)} minutes</p><p><strong>Parts/materials</strong><br>${e(f.materials)}</p><p><strong>Access</strong><br>${e(f.accessOutcome.replaceAll('_',' '))}</p><p><strong>Completed approved tasks</strong><br>${e(f.completedTasks.join('; '))}</p><ul>${photo('Before',f.beforePhoto)}${photo('After',f.afterPhoto)}</ul><p>Approval SHA-256: <code>${e(f.approvalSha256)}</code></p></details>`
+ const photo=(label:string,p:Row|undefined)=>p?`<li>${label}: <a href="${e(p.url??'/api/inspections/photos/'+p.id)}">${e(p.filename)}</a> · original SHA-256 <code>${e(p.sha256)}</code></li>`:''
+ const originals=photo('Before',f.beforePhoto)+photo('After',f.afterPhoto)
+ return `<details><summary>Field evidence · ${e(f.laborMinutes)} minutes</summary><p>${e(f.label)}</p><p><strong>Approved scope</strong><br>${e(f.scope)}</p><p><strong>Labor</strong><br>${e(f.laborMinutes)} minutes</p><p><strong>Parts/materials</strong><br>${e(f.materials)}</p><p><strong>Access</strong><br>${e(f.accessOutcome.replaceAll('_',' '))}</p><p><strong>Completed approved tasks</strong><br>${e(f.completedTasks.join('; '))}</p>${originals?`<ul>${originals}</ul>`:''}<p>Approval SHA-256: <code>${e(f.approvalSha256)}</code></p></details>`
 }
 
 /** Conservative direct-capture door: existing owner/portfolio-manager sign-ins, no new vendor identity or grant. */

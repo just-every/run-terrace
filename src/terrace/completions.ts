@@ -4,7 +4,8 @@
 // reopens the work for a return visit (a callback to the vendor); only an owner or admin closes work without
 // the resident's confirmation, with a reason.
 import {fieldEvidence,directFieldReplay} from './field-evidence'
-import { all, commit, date, guard, id, insist, allow, one, sql, text, tenancy, type Context, type Row } from './core'
+import { all, can, commit, date, guard, id, insist, allow, one, sql, text, tenancy, type Context, type Row } from './core'
+import { VENDOR_COMPLETION_REVIEW } from './field-evidence-media'
 
 export const CONFIRMED_LABEL = 'confirmed by staff, resident not contacted by Terrace'
 const LABELS: Record<string, string> = {
@@ -79,6 +80,18 @@ export async function completionData(c: Context, tenancyId: string) {
   all(c, 'SELECT r.* FROM tt_resident_checks r JOIN tt_maintenance_jobs j ON j.id=r.job_id WHERE j.tenancy_id=? ORDER BY r.recorded_at', tenancyId),
   all(c, 'SELECT x.* FROM tt_job_closures x JOIN tt_maintenance_jobs j ON j.id=x.job_id WHERE j.tenancy_id=? ORDER BY x.closed_at', tenancyId),
  ])
+ if (!can(c, VENDOR_COMPLETION_REVIEW) && attempts.some(a => a.field_evidence)) {
+  const pairs = await all(c, 'SELECT p.before_media_id,p.after_media_id FROM tt_vendor_completion_photos p JOIN tt_maintenance_jobs j ON j.id=p.job_id WHERE j.tenancy_id=?', tenancyId)
+  const restricted = new Set(pairs.flatMap(p => [p.before_media_id, p.after_media_id]))
+  for (const attempt of attempts) {
+   if (!attempt.field_evidence) continue
+   const evidence = JSON.parse(attempt.field_evidence)
+   for (const stage of ['beforePhoto', 'afterPhoto']) {
+    if (restricted.has(evidence[stage]?.id)) delete evidence[stage]
+   }
+   attempt.field_evidence = JSON.stringify(evidence)
+  }
+ }
  // A safety concern stays unresolved until a later report on the same job is confirmed by the resident.
  const concerns = checks.filter(r => r.safety_concern).map(r => {
   const at = attempts.find(a => a.id === r.attempt_id)!.attempt

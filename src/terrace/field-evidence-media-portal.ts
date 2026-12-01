@@ -10,8 +10,10 @@ export async function portalMedia(c:Context,p:Portal,url:URL) {
  const vendors=p.grants.filter(g=>g.access==='vendor').map(g=>g.vendor_id)
  const visible=async(r:Row)=>{
   if(r.job_id){
-   const j=await one(c,`SELECT j.vendor_id FROM tt_maintenance_jobs j JOIN tt_tenancies t ON t.id=j.tenancy_id WHERE j.id=? AND j.state IN ('approved','sent') AND t.erased_at IS NULL AND NOT EXISTS(SELECT 1 FROM tt_vendor_completion_photos p WHERE ${vendorCompletionMedia('?')} AND p.vendor_id<>j.vendor_id)`,r.job_id,r.id,r.id)
-   return j&&vendors.includes(j.vendor_id)
+   const j=await one(c,`SELECT j.vendor_id,j.tenancy_id FROM tt_maintenance_jobs j JOIN tt_tenancies t ON t.id=j.tenancy_id WHERE j.id=? AND j.state IN ('approved','sent') AND t.erased_at IS NULL AND NOT EXISTS(SELECT 1 FROM tt_vendor_completion_photos p WHERE ${vendorCompletionMedia('?')} AND p.vendor_id<>j.vendor_id)`,r.job_id,r.id,r.id)
+   if(!j||!vendors.includes(j.vendor_id))return false
+   if(url.searchParams.has('file'))c.tenancyId=j.tenancy_id
+   return true
   }
   if(r.bill_id){const b=await one(c,'SELECT vendor_id FROM tt_bills WHERE id=?',r.bill_id);return b&&vendors.includes(b.vendor_id)}
   return false

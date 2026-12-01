@@ -17,7 +17,7 @@ function pngOriginal(note){
 const SENTINELS=['SOUTH-SENTINEL','southres@example.test','Other Owner Sentinel','LANDLORD-SENTINEL','SCREEN-SENTINEL','LEASE-DOC-SENTINEL','987654321','Oakland Bank Sentinel']
 export async function journey({inspect,revokeDelegate,assets=false}={}){
  await residentRequests()
- const clock='2026-10-25T16:00:00.000Z',r=await installation({assets,now:clock,bufferedTransport:assets})
+ const clock='2026-10-25T16:00:00.000Z',r=await installation({assets,now:clock,bufferedTransport:true})
  try{
   const zone='America/Los_Angeles',vendorFields={name:'River Plumbing',email:'river-contact@example.test',phone:'510-555-0190',specialties:'plumbing',serviceAreas:'Oakland',w9:'received',insuranceExpires:'2036-12-31',licenseNumber:'PL-240',licenseExpires:'2036-12-31',availability:'Weekdays',rate:'95',standing:'approved'}
   const nf=await r.command('portfolio.add',{name:'North'}),sf=await r.command('portfolio.add',{name:'South'})
@@ -40,7 +40,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   await r.stepUp();await r.command('company.save',{name:'Bay Homes',timeZone:zone,officeEmail:'office@example.test',officePhone:'510-555-0100',officeAddress:'1 Main Street, Oakland, CA'});await r.command('entity.add',{legalName:'Oakland Bank Sentinel LLC',ein:'987654321'})
   // Staff side: rights, scope and the fresh email-link proof.
   const staff={}
-  for(const [key,role,fs] of [['southmanager','portfolio_manager',[sf]],['leasing','leasing',[nf]],['approver','portfolio_manager',[nf,sf]]]){await r.command('operator.invite',{displayName:key,email:key+'@example.test',role,...Object.fromEntries(fs.map(f=>['portfolio:'+f.id,'1']))});staff[key]=await r.accept(key+'@example.test')}
+  for(const [key,role,fs] of [['southmanager','portfolio_manager',[sf]],['southleasing','leasing',[sf]],['leasing','leasing',[nf]],['approver','portfolio_manager',[nf,sf]]]){await r.command('operator.invite',{displayName:key,email:key+'@example.test',role,...Object.fromEntries(fs.map(f=>['portfolio:'+f.id,'1']))});staff[key]=await r.accept(key+'@example.test')}
   const invite=(p,opts)=>r.command('portal.invite',{source:'Request by email 20 Oct',...p},opts)
   await invite({kind:'resident',tenancyId:north.id,email:'northres@example.test',displayName:'North Resident'},{as:staff.leasing,status:403})
   await invite({kind:'resident',tenancyId:north.id,email:'northres@example.test',displayName:'North Resident'},{as:staff.southmanager,status:404})
@@ -186,6 +186,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
    assert.equal((await get('resident',photoPair[side].url)).status,404)
    assert.equal((await r.request(staffOriginal(side),{as:staff.leasing})).status,403)
    assert.equal((await r.request(staffOriginal(side),{as:staff.southmanager})).status,404)
+   assert.equal((await r.request(staffOriginal(side),{as:staff.southleasing})).status,404)
   }
   assert.match(await (await r.request('/app?tab=work&tenancy='+north.id,{as:staff.approver})).text(),/Review vendor completion photos \(1\)/)
   assert.doesNotMatch(await (await r.request('/app?tab=work&tenancy='+north.id,{as:staff.leasing})).text(),/valve-before\.png/)
@@ -373,6 +374,17 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const checkedWork=(await r.state(north.id)).work,evidence=JSON.parse(checkedWork.attempts.find(a=>a.job_id===job.id).field_evidence)
   assert.deepEqual([evidence.beforePhoto.id,evidence.afterPhoto.id],[currentPair.before_id,currentPair.after_id])
   assert.equal(checkedWork.jobs.find(j=>j.id===job.id).resolution,'awaiting_check','staff records evidence before a separate resident resolution check')
+  const limitedState=await r.request('/api/state?tenancy='+north.id,{as:staff.leasing})
+  assert.equal(limitedState.status,200)
+  const limitedEvidence=JSON.parse((await limitedState.json()).work.attempts.find(a=>a.job_id===job.id).field_evidence)
+  assert.equal(limitedEvidence.laborMinutes,45,'staff keep the ordinary completion report')
+  assert.equal(limitedEvidence.beforePhoto,undefined)
+  assert.equal(limitedEvidence.afterPhoto,undefined)
+  const limitedPage=await r.request('/app?tab=work&tenancy='+north.id,{as:staff.leasing})
+  assert.equal(limitedPage.status,200)
+  const limitedHtml=await limitedPage.text()
+  assert.match(limitedHtml,/Field evidence · 45 minutes/)
+  for(const photo of [evidence.beforePhoto,evidence.afterPhoto])for(const value of [photo.id,photo.filename,photo.sha256])assert.ok(!limitedHtml.includes(value),'completion page protects restricted photo metadata')
   await inspect?.({phase:'portal-people',r,north,cookies})
   // Revoking one grant ends that record at once; revoking a person ends their sessions, links and every grant.
   const delegateId=(await data('delegate','/portal/api/me')).grants[0].id,revokeAs=(k,grantId,opts={})=>r.request('/portal/delegate/revoke',{method:'POST',as:cookies[k],form:new URLSearchParams({grantId}),...opts})
@@ -414,13 +426,18 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   assert.ok(history.some(x=>x.action==='portal.revoke'&&x.subject===delegateId&&x.actor.startsWith('portal:')&&x.tenancyId===north.id),'the resident’s revocation is recorded as theirs')
   await inspect?.({phase:'portal-revoked',r,north,cookies});
   const archive=await(await r.request('/api/backup')).text(),manifest=JSON.parse(archive.split('\n')[0]);assert.ok(!manifest.tables.some(x=>x.name.startsWith('tt_portal_')),'portal people, links and sessions are never archived');assert.ok(!archive.includes('river@example.test'))
+  const pairRows=db=>db.prepare('SELECT * FROM tt_vendor_completion_photos ORDER BY id').all().then(r=>r.results)
+  const savedPairs=await pairRows(r.db)
   // A restore carries no portal session, link or person: everyone is invited again by staff.
   const restored=await installation({bufferedTransport:true})
   try{
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'backup.rer')})
+   assert.deepEqual(await pairRows(restored.db),savedPairs,'restore preserves every photo submission field')
    assert.ok((await restored.state(north.id)).work.vendorCompletionPhotos.some(p=>p.id===photoPair.id))
-   const restoredBefore=await restored.request(staffOriginal('before'));assert.equal(restoredBefore.status,200)
-   assert.ok(Buffer.from(await restoredBefore.arrayBuffer()).equals(photoFiles.before.buffer),'restore preserves the before original')
+   for(const side of ['before','after']){
+    const original=await restored.request(staffOriginal(side));assert.equal(original.status,200)
+    assert.deepEqual(Buffer.from(await original.arrayBuffer()),photoFiles[side].buffer,'restore preserves the '+side+' original')
+   }
    assert.equal((await restored.db.prepare("SELECT COUNT(*) AS n FROM tt_job_quotes WHERE id LIKE 'portal-quote:%'").first()).n,1,'submitted estimate survives restore as staff comparison evidence')
    assert.equal((await restored.db.prepare("SELECT COUNT(*) AS n FROM tt_appointment_events WHERE id LIKE 'portal-appointment:%'").first()).n,2,'vendor appointment evidence survives restore without credentials')
    assert.equal((await restored.db.prepare('SELECT COUNT(*) AS n FROM tt_vendor_bank_references').first()).n,2,'private bank-reference evidence survives native restore')

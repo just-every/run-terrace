@@ -112,8 +112,8 @@ export async function mediaStatus(c:Context,key:unknown) {
 }
 export async function mediaDownload(c:Context,key:unknown) {
  const r=await one(c,"SELECT * FROM tt_record_media WHERE id=? AND state='ready'",text(key,'Original',100));insist(r,'not_found','Original not found.',404)
- if(r.job_id&&await one(c,`SELECT 1 FROM tt_vendor_completion_photos p WHERE ${vendorCompletionMedia('?')}`,r.id,r.id))allow(c,VENDOR_COMPLETION_REVIEW)
  await mediaRecord(c,mediaTarget(r).kind,mediaTarget(r).recordId)
+ if(r.job_id&&await one(c,`SELECT 1 FROM tt_vendor_completion_photos p WHERE ${vendorCompletionMedia('?')}`,r.id,r.id))allow(c,VENDOR_COMPLETION_REVIEW)
  return mediaOriginal(c,r)
 }
 export async function mediaOriginal(c:Context,r:Row,headers:Record<string,string>={}) {
