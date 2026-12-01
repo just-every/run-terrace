@@ -8,7 +8,24 @@ import { all, date, insist, allow, money, shown, text, type Context, type Row, r
 import { occupiedTo } from './properties'
 
 const covers = (l: Row, d: string) => l.start_date <= d && occupiedTo(l) >= d
+const rentOn = (l: Row, history: Row[], day: string) =>
+ history.find(h => h.tenancy_id === l.id && h.start_date <= day && h.end_date >= day)?.rent_cents ?? l.rent_cents
 const METHOD: Record<string, string> = { ach: 'ACH', card: 'card', cash: 'cash', check: 'check', other: 'other' }
+
+/** Dated occupancy and contract rent for one already-authorized property. */
+export async function propertyUnitRent(c: Context, propertyId: string, asOf: string) {
+ const [units, leases, history] = await Promise.all([
+  all<{ id: string; identifier: string }>(c, 'SELECT id,identifier FROM tt_units WHERE property_id=? ORDER BY identifier', propertyId),
+  all(c, 'SELECT t.id,t.unit_id,t.start_date,t.end_date,t.ended_on,t.rent_cents,t.currency,t.currency_confirmed,t.cadence FROM tt_tenancies t JOIN tt_units u ON u.id=t.unit_id WHERE u.property_id=? AND t.start_date<=? ORDER BY t.start_date', propertyId, asOf),
+  all(c, 'SELECT h.tenancy_id,h.start_date,h.end_date,h.rent_cents FROM tt_lease_history h JOIN tt_tenancies t ON t.id=h.tenancy_id JOIN tt_units u ON u.id=t.unit_id WHERE u.property_id=? AND h.start_date<=? AND h.end_date>=? ORDER BY h.end_date', propertyId, asOf, asOf),
+ ])
+ return units.map(unit => {
+  const lease = leases.find(l => l.unit_id === unit.id && covers(l, asOf))
+  return { unitId: unit.id, unit: unit.identifier, state: lease ? 'occupied' : 'vacant',
+   contractRentCents: lease ? rentOn(lease, history, asOf) as number : null,
+   currency: lease ? shown(lease) : null, cadence: lease ? lease.cadence as string : null }
+ })
+}
 
 export async function rentRoll(c: Context, q: Row) {
  allow(c, 'reports.read')
@@ -20,11 +37,10 @@ export async function rentRoll(c: Context, q: Row) {
   all(c, 'SELECT * FROM tt_lease_history ORDER BY end_date'),
   all(c, 'SELECT * FROM tt_lease_terms WHERE starts<=? AND (ends IS NULL OR ends>=?) ORDER BY kind', asOf, asOf),
  ])
- const rentOn = (l: Row) => history.find(h => h.tenancy_id === l.id && h.start_date <= asOf && h.end_date >= asOf)?.rent_cents ?? l.rent_cents
  const line = (unit: Row | null, l: Row | undefined, next: Row | undefined) => {
   const mine = l ? terms.filter(t => t.tenancy_id === l.id) : []
   return { unitId: unit?.id ?? null, portfolio: unit?.portfolio_name ?? '', propertyId: unit?.property_id ?? null, property: unit?.property_name ?? '', unit: unit?.identifier ?? '', address: l?.address ?? (unit ? `Unit ${unit.identifier}, ${unit.property_name}` : ''), bedrooms: unit?.bedrooms ?? null, marketRentCents: unit?.market_rent_cents ?? null,
-   state: l ? 'occupied' : next ? 'vacant, leased' : 'vacant', tenancyId: l?.id ?? null, resident: l?.tenant_name ?? '', leaseStart: l?.start_date ?? '', leaseEnd: l ? occupiedTo(l) : '', contractRentCents: l ? rentOn(l) : 0, currency: l ? shown(l) : 'USD', cadence: l?.cadence ?? '',
+   state: l ? 'occupied' : next ? 'vacant, leased' : 'vacant', tenancyId: l?.id ?? null, resident: l?.tenant_name ?? '', leaseStart: l?.start_date ?? '', leaseEnd: l ? occupiedTo(l) : '', contractRentCents: l ? rentOn(l, history, asOf) : 0, currency: l ? shown(l) : 'USD', cadence: l?.cadence ?? '',
    recurring: mine.filter(t => t.kind !== 'concession').map(t => ({ termId: t.id, kind: t.kind, amountCents: t.amount_cents })), concessions: mine.filter(t => t.kind === 'concession').map(t => ({ termId: t.id, amountCents: t.amount_cents })),
    deposit: 'not recorded', nextLease: next ? { tenancyId: next.id, resident: next.tenant_name, start: next.start_date } : null }
  }

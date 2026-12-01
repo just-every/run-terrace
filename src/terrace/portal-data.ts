@@ -5,9 +5,10 @@ import {vendorAppointmentProposals} from './portal-vendor-proposals'
 import {vendorAppointments,vendorEstimates,vendorResponses} from './portal-vendor'
 // ROLE-002: what each kind of portal person may read. Every function takes the one record a live grant names and projects
 // only that record's fields: no owner contact, screening, bank, trust or other household data is ever selected.
-import { all, one, type Context, type Row } from './core'
+import { all, date, one, shown, text, type Context, type Row } from './core'
 import { ledgerData } from './ledger'
-import { ownerStatement } from './owners'
+import { ownerPropertyShareSets, ownerReceiptShare, ownerStatement, recordedPropertyReceipts, sharesOn } from './owners'
+import { propertyUnitRent } from './rent-roll'
 
 const day = (v: string) => new Date(Date.parse(v + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)
 
@@ -55,6 +56,31 @@ export async function ownerData(c: Context, ownerId: string) {
   return { id: p.id, name: p.name, address: p.address,payerBalances:await ownerPayerBalances(c,ownerId,p.id), periods: list.flatMap((s, i) => { const m = mine.find(x => x.set_id === s.id); return m ? [{ from: s.effective_from, to: list[i + 1] ? day(list[i + 1].effective_from) : null, shareBp: m.share_bp }] : [] }) }
  }));return {properties}
 }
+
+export async function ownerOccupancy(c: Context, ownerId: string, propertyValue: unknown, dateValue: unknown) {
+ const propertyId = text(propertyValue, 'Property', 100), asOf = date(dateValue, 'As of date')
+ const ownership = await ownerPropertyShareSets(c, propertyId, asOf, ownerId)
+ const share = sharesOn(ownership, asOf)?.shares.find((s: Row) => s.owner_id === ownerId)
+ if (!share) return null
+ const collectionFrom = asOf.slice(0, 7) + '-01'
+ const [units, receipts] = await Promise.all([
+  propertyUnitRent(c, propertyId, asOf),
+  recordedPropertyReceipts(c, propertyId, collectionFrom, asOf),
+ ])
+ const byUnit = new Map<string, Map<string, number>>()
+ for (const receipt of receipts) {
+  const allocation = ownerReceiptShare(ownership, receipt, ownerId)
+  if (!allocation) continue
+  const totals = byUnit.get(receipt.unit_id) ?? new Map<string, number>(), currency = shown(receipt)
+  totals.set(currency, (totals.get(currency) ?? 0) + allocation.cents)
+  byUnit.set(receipt.unit_id, totals)
+ }
+ return { propertyId, asOf, shareBp: share.share_bp as number, collectionFrom,
+  units: units.map(({ unitId, ...unit }) => ({
+   ...unit, collections: Array.from(byUnit.get(unitId) ?? [], ([currency, cents]) => ({ currency, cents })),
+  })) }
+}
+
 export async function ownerPeriodStatement(c: Context, ownerId: string, from: unknown, to: unknown, propertyId?: string) {
  const s = await ownerStatement(c, ownerId, from, to, propertyId)
  return { owner: { id: s.owner.id, name: s.owner.name }, from: s.from, to: s.to, rows: s.rows, totals: s.totals, reserves: s.reserves, fees: s.fees, expenses: s.expenses, cash: s.cash, boundary: s.boundary }

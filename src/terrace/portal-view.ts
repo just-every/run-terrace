@@ -4,6 +4,7 @@ import {APPOINTMENT_PROPOSAL_DECLARATION} from './portal-vendor-proposals'
 import { fontHead } from '../base/font-head'
 import { escape as e, money, type Row } from './core'
 import { usDate } from './format'
+import type { ownerOccupancy } from './portal-data'
 
 const styles = ['shell', 'controls', 'content', 'pages'].map(n => `<link rel="stylesheet" href="/app/${n}.css">`).join('')
 const form = (action: string, body: string) => `<form method="post" action="${action}">${body}</form>`
@@ -28,9 +29,28 @@ export function leasePage(person: Row, d: Row, revoked = false) {
  const receipts = (d.receipts ?? []).map((r: Row) => `<tr><td>${usDate(r.date)}</td><td>${money(r.amountCents, cur)}</td><td>${r.amountCents>0?`<a href="${e(r.url)}">Download receipt (PDF)</a>`:''}</td></tr>`).join('')
  return shell(t.address, `${revoked ? '<div role="status" class="notice">Access revoked. That person’s open sessions have ended.</div>' : ''}<section><h2>Balance</h2><p><strong>${money(d.balanceCents, cur)}</strong>${d.arrearsCents > 0 ? ` · ${money(d.arrearsCents, cur)} past due` : ''}</p>${t.startDate ? `<p>Lease ${usDate(t.startDate)} to ${usDate(t.endDate)}${t.unit ? ` · Unit ${e(t.unit)}` : ''}</p>` : ''}<p><a href="/portal/statement?tenancyId=${encodeURIComponent(t.id)}">Download statement (CSV)</a></p>${d.access==='resident'?`<p><a href="/portal/card?tenancy=${e(t.id)}">Pay by card</a></p><form method="get" action="/portal/statement"><input type="hidden" name="tenancyId" value="${e(t.id)}"><label>Statement month<input type="month" name="month" required></label><button>View monthly statement</button></form>`:''}</section><section><h2>Charges</h2><div class="table-scroll" style="overflow-x:auto"><table class="resident-charges"><thead><tr><th scope="col">Due</th><th>Description</th><th>Amount</th><th>Balance</th></tr></thead><tbody>${charges || '<tr><td colspan="4">No charges.</td></tr>'}</tbody></table></div></section>${pha}${account}${d.receipts ? `<section><h2>Recorded payments</h2><div class="table-scroll" tabindex="0" aria-label="Recorded payments"><table><thead><tr><th>Date</th><th>Amount</th><th>Receipt</th></tr></thead><tbody>${receipts || '<tr><td colspan="3">No payments recorded.</td></tr>'}</tbody></table></div><p class="muted">${e(d.boundary)}</p></section>` : ''}${d.access === 'resident' ? `<section><h2>Repairs</h2><a href="/portal/repairs?tenancy=${e(t.id)}">Request a repair and track your reports</a></section>` : ''}${shared}`, person)
 }
-export function ownerPage(person: Row, d: Row, from: string, to: string) {
+type OwnerOccupancy = Awaited<ReturnType<typeof ownerOccupancy>>
+
+function occupancySection(properties: Row[], occupancy: OwnerOccupancy) {
+ if (!properties.length) return ''
+ const options = properties.map(p => `<option value="${e(p.id)}"${p.id === occupancy?.propertyId ? ' selected' : ''}>${e(p.name)} · ${e(p.address)}</option>`).join('')
+ const filters = `<form method="get" action="/portal/owner"><label>Property<select name="propertyId" required>${options}</select></label><label>As of date<input type="date" name="asOf" value="${e(occupancy?.asOf)}" required></label><button type="submit">View occupancy and rent</button></form>`
+ if (!occupancy) return `<section><h2>Occupancy and rent</h2>${filters}</section>`
+ const rows = occupancy.units.map(u => {
+  const state = u.state === 'occupied' ? 'Occupied' : 'Vacant'
+  const rent = u.contractRentCents === null || u.currency === null ? '—' : `${money(u.contractRentCents, u.currency)} · ${e(u.cadence)}`
+  const collections = u.collections.map(x => money(x.cents, x.currency)).join(' · ') || '—'
+  return `<tr><th scope="row">${e(u.unit)}</th><td>${state}</td><td>${rent}</td><td>${collections}</td></tr>`
+ }).join('')
+ const property = properties.find(p => p.id === occupancy.propertyId)
+ const period = `${usDate(occupancy.collectionFrom)} through ${usDate(occupancy.asOf)}`
+ const table = rows ? `<div class="table-scroll" tabindex="0" aria-label="Unit occupancy and rent" style="overflow-x:auto"><table><thead><tr><th scope="col">Unit</th><th scope="col">Occupancy</th><th scope="col">Contracted rent</th><th scope="col">Your share of recorded collections</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No units are recorded for this property.</p>'
+ return `<section><h2>Occupancy and rent</h2>${filters}<h3>${e(property?.name)} · ${usDate(occupancy.asOf)}</h3><p>Your share on this date is ${(occupancy.shareBp / 100).toFixed(2)}%. Collections cover ${period} and use your ownership share on each receipt date.</p>${table}</section>`
+}
+
+export function ownerPage(person: Row, d: Row, from: string, to: string, occupancy: OwnerOccupancy) {
  const props = d.properties.map((p: Row) => `<article><h3>${e(p.name)}</h3><p>${e(p.address)}</p><ul>${p.periods.map((x: Row) => `<li>${usDate(x.from)} to ${x.to ? usDate(x.to) : 'now'} · ${(x.shareBp / 100).toFixed(2)}% share</li>`).join('')}</ul>${p.payerBalances?`<h4>Separate payer balances</h4><p>Your resident receivable: ${money(p.payerBalances.residentCents,'USD')}; your PHA receivable: ${money(p.payerBalances.phaCents,'USD')}; combined: ${money(p.payerBalances.totalCents,'USD')}.</p><p>${e(p.payerBalances.boundary)}</p>`:''}</article>`).join('')
- return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section><section><h2>Statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)
+ return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section>${occupancySection(d.properties, occupancy)}<section><h2>Statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)
 }
 export function statementPage(person: Row, s: Row) {
  const rows = s.rows.map((r: Row) => `<tr><td>${usDate(r.date)}</td><td>${e(r.property)}</td><td>${e(r.address)}</td><td>${money(r.allocatedCents, r.currency === 'unconfirmed' ? 'USD' : r.currency)}</td><td>${money(r.netCents, r.currency === 'unconfirmed' ? 'USD' : r.currency)}</td></tr>`).join('')
