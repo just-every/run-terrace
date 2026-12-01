@@ -37,8 +37,8 @@ When Terrace was upgraded to these roles, existing admins became portfolio manag
    **All portfolios** clear and tick only the intended portfolio.
 3. Use a second browser profile or private window on the same computer. Open
    the installation’s private `RER_OPEN` link there to set the development
-   cookie. Then go to `/signin` on the same origin and choose the invited
-   person by name or email. That choice accepts the pending invitation and
+   cookie. Then go to `/signin` on the same origin and select **Sign in as**
+   followed by the invited person’s name. That choice accepts the pending invitation and
    switches the session in that profile. Keep the first profile as the owner.
    Local development suppresses email, so use this sign-in chooser for the
    test. The built-in `member` persona has its own account and scope.

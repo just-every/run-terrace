@@ -17,7 +17,7 @@ inspect `git merge-base HEAD "$target"` before using it as your baseline.
 git remote add upstream https://github.com/just-every/run-terrace.git
 git fetch upstream --tags
 # Replace these example tags with the previously accepted and proposed revisions.
-base=$(git rev-parse v0.1.6^{commit})
+base=$(git rev-parse v0.1.5^{commit})
 target=$(git rev-parse v0.1.7^{commit})
 git merge-base --is-ancestor "$base" HEAD
 git merge-base --is-ancestor "$base" "$target"

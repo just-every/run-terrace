@@ -237,7 +237,7 @@
       "executable": false
     },
     "docs/roles-and-erasure.md": {
-      "sha256": "01cb091c31704dd71b9cb91d299b129ff9c438d553bdac9bdcbda386e757ae14",
+      "sha256": "b238449d11fc95c11d288006473b4913375da5745b23900a69a4e25a0b4ac351",
       "executable": false
     },
     "docs/state-rule-packs.md": {
@@ -477,7 +477,7 @@
       "executable": false
     },
     "docs/upgrades.md": {
-      "sha256": "1ea1314269e13470e096898d085ac720594f94604c09f2bb877c7fc59cc560a3",
+      "sha256": "c2a48c0063d88790c320001ac16e25608a45381ff2429aec1fcc0d5af17c31b3",
       "executable": false
     },
     "edition.json": {
@@ -497,7 +497,7 @@
       "executable": false
     },
     "examples/northwind-freight/README.md": {
-      "sha256": "d1b46778a6edb83b81b7f4474be41d5f5aa2c1c95d8454c563931a0fcb2346a0",
+      "sha256": "4134a5a0879143f4f2fcfa68ca7d19ff923ca39f817ebbe046394bf2a52c2370",
       "executable": false
     },
     "examples/northwind-freight/turnover-steps.txt": {
@@ -1309,7 +1309,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "47ca784d2e150373fb76f3b6c31e8d89990628a02f3113d79a4c9622c437477f",
+      "sha256": "43eb133b5722b675ff27bee5f96e864905f82f962ae5e80d8579b34ece2e277f",
       "executable": false
     },
     "rer-project.json": {
@@ -4881,7 +4881,7 @@
       "executable": false
     },
     "src/terrace/readable-export.ts": {
-      "sha256": "7f8a29ed11e73fa33f046851b7b835126638ed28fdf855e72c44b30c7a0d02a7",
+      "sha256": "7711cd9cb939d915150efb32c85b720ea8744f27098b8cbc08497d16854a1634",
       "executable": false
     },
     "src/terrace/reconcile-commands.ts": {

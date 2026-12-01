@@ -17,7 +17,7 @@ from with `git rev-parse HEAD`.
    Copy [installation-copy.json](installation-copy.json) to
    `src/installation-copy.json`. Keep the `{deployment}` placeholder in the
    Lobby text. These settings are source files to commit in the fork.
-   The seed’s public run site retains its product name.
+   Review these changes on the installed instance. Keep the seed run site at its existing deployment.
 2. Start with `rer dev`, complete owner setup, and verify the installed
    Lobby (`/`) and resident sign-in (`/portal/signin`). The portal should show
    the Northwind name, the green primary button and the driver-housing
