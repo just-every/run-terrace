@@ -8563,7 +8563,7 @@ Acceptance source SHA-256: `5f052251fb2eefdea17453a8842abd723d929bb7159f90ca69d5
 
 **Remaining clause gap:** Delivered collection sequences, standalone promises, notice service, automated follow-up and resolution tracking remain outside the recorded installment workflow.
 
-Acceptance source SHA-256: `d8c981a37e7db0908c6c15c693790eec2f4300462659085adefc8bbc741bf36a`.
+Acceptance source SHA-256: `9154e8f332897cd3048025d1acbf64d521a6e275bfd7e6332d90cd3b17ee9a3f`.
 
 ### Clause PAY-012
 

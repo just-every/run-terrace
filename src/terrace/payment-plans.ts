@@ -46,7 +46,7 @@ export async function paymentPlanCommand(c: Context, name: string, p: Row) {
    sql(c, 'UPDATE tt_rent_plans SET agreed_on=?,agreement_reference=?,recorded_by=?,recorded_at=? WHERE id=?', agreedOn, reference, c.actor.id, c.now, plan.id),
   )
   c.source = reference
-  await commit(c, writes, name, plan.id)
+  await commit(c, [...writes, sql(c, 'UPDATE tt_tenancies SET version=version+1 WHERE id=?', t.id)], name, plan.id)
   return { id: plan.id, tenancyId: t.id, tab: 'delinquency', notice: 'Resident agreement recorded.' }
  }
 
@@ -89,7 +89,8 @@ export async function paymentPlanCommand(c: Context, name: string, p: Row) {
    SELECT ?,json_extract(value,'$.chargeId'),json_extract(value,'$.balanceCents'),json_extract(value,'$.receiptCents') FROM json_each(?)`, planId, baselines),
  )
  c.source = reference
- await commit(c, writes, name, planId)
+ // Retention reviews are versioned on the tenancy and must see new plan evidence.
+ await commit(c, [...writes, sql(c, 'UPDATE tt_tenancies SET version=version+1 WHERE id=?', t.id)], name, planId)
  return { id: planId, tenancyId: t.id, tab: 'delinquency', notice: 'Payment plan approved. Record the resident’s agreement when received.' }
 }
 

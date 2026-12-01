@@ -49,9 +49,10 @@ export async function delinquencyCommand(c: Context, name: string, p: Row): Prom
 }
 
 /** Effective-date aging, reconstructed from records known now. Operational eligibility is checked live. */
-export async function delinquencyReport(c: Context, q: Row) {
+export async function delinquencyReport(c: Context, q: Row, defaultDate = false) {
  allow(c, 'reports.read')
- const asOf = date(q.asOf, 'As of date'), propertyId = q.propertyId ? text(q.propertyId, 'Property', 100) : null
+ const requestedDay = defaultDate && !q.asOf ? null : date(q.asOf, 'As of date')
+ const propertyId = q.propertyId ? text(q.propertyId, 'Property', 100) : null
  const tenancyId = q.tenancyId ? text(q.tenancyId, 'Tenancy', 100) : null, ownerId = q.ownerId ? text(q.ownerId, 'Owner', 100) : null
  const [propertiesAll, leases, charges, receipts, adjustments, members, proposals, assignments, assignmentEvents, ownership, [plans, planCharges]] = await Promise.all([
   all(c, 'SELECT id,name,portfolio_id,time_zone FROM tt_properties ORDER BY name'),
@@ -75,6 +76,13 @@ export async function delinquencyReport(c: Context, q: Row) {
   for (const set of ownership.byProperty[p.id]?.sets ?? []) for (const share of set.shares) ownersMap.set(share.owner_id, { id: share.owner_id, name: share.legal_name })
  }
  insist(!ownerId || ownersMap.has(ownerId), 'not_found', 'Owner not found.', 404)
+ const dayFor = (zone: string) => localDate(c.now, zone)
+ const defaultDates = requestedDay ? [] : [
+  ...scoped.filter(t => (!tenancyId || t.id === tenancyId) && (!propertyId || t.property_id === propertyId))
+   .map(t => dayFor(t.property_zone ?? t.time_zone)),
+  ...properties.filter(p => !tenancyId && (!propertyId || p.id === propertyId)).map(p => dayFor(p.time_zone)),
+ ]
+ const asOf = requestedDay ?? defaultDates.sort()[0] ?? dayFor(c.zone ?? 'America/New_York')
  const selected = scoped.filter(t => (!propertyId || t.property_id === propertyId) && (!tenancyId || t.id === tenancyId) &&
   (!ownerId || (sharesOn(ownership.byProperty[t.property_id], asOf)?.shares ?? []).some((s: Row) => s.owner_id === ownerId)))
  const selectedProperties = properties.filter(p => (!propertyId || p.id === propertyId) && (!tenancyId || selected.some(t => t.property_id === p.id)) && (!ownerId || (sharesOn(ownership.byProperty[p.id], asOf)?.shares ?? []).some((s: Row) => s.owner_id === ownerId)))
@@ -108,12 +116,14 @@ export async function delinquencyReport(c: Context, q: Row) {
   const paymentPlans = householdPlans.filter(plan => plan.approved_on <= asOf)
    .map(plan => paymentPlanProgress(plan, planCharges.filter(q => q.plan_id === plan.id), aging, asOf))
   const covered = new Set(paymentPlans.flatMap(plan => plan.charges.map(q => q.chargeId)))
-  const currentDay = asOf === localDate(c.now, aging.timeZone)
+  const localToday = dayFor(aging.timeZone), currentDay = asOf === localToday
   const planChargeChoices = currentDay && can(c, 'delinquency.plan.approve')
    ? aging.charges.filter(q => q.outstandingCents > 0 && !covered.has(q.chargeId))
      .map(q => ({ chargeId: q.chargeId, description: charges.find(source => source.id === q.chargeId)?.description, dueDate: q.dueDate, outstandingCents: q.outstandingCents }))
    : []
-  const nextAction = !person ? 'assign follow-up owner'
+  const plansPaid = paymentPlans.length > 0 && paymentPlans.every(plan => plan.status === 'paid')
+  const nextAction = plansPaid && aging.balanceCents === 0 ? 'payment plan paid; resident balance is clear'
+   : !person ? 'assign follow-up owner'
    : paymentPlans.some(plan => plan.status === 'overdue') ? 'review overdue payment plan installments'
    : paymentPlans.some(plan => plan.status === 'awaiting_agreement') ? 'confirm and record the resident’s agreement'
    : paymentPlans.some(plan => plan.status === 'active') ? 'monitor scheduled installments and record receipts'
@@ -122,7 +132,9 @@ export async function delinquencyReport(c: Context, q: Row) {
   return { tenancyId: t.id, unitId: t.unit_id, propertyId: t.property_id ?? null, property: t.property_name ?? t.address, unit: t.unit ?? '', resident: t.tenant_name,
    ...aging, phaAging,payerCorrections:effects.filter(e=>e.posting_day<=asOf), household, ownership: ownershipRows, approvedDraft, assignment, assignmentVersion: current?.version ?? 0,
    assignees: operational(c) && can(c, 'arrears.prepare') ? assignees : [], nextAction,
-   pendingFunds: 'Processor pending payments not recorded; manual external funds shown separately',pendingExternalCents:external.pendingCents,pendingExternalPayments:external.pending, returnedAch: 'not recorded', paymentPlans, planChargeChoices,
+   pendingFunds: 'Processor pending payments not recorded; manual external funds shown separately',pendingExternalCents:external.pendingCents,pendingExternalPayments:external.pending, returnedAch: 'not recorded',
+   paymentPlan: paymentPlans.length ? paymentPlans.map(plan => plan.status).join(', ') : 'not recorded',
+   paymentPlans, planChargeChoices, planActionDay: can(c, 'delinquency.plan.approve') ? localToday : null,
    canRecordPlanAgreement: currentDay && can(c, 'delinquency.plan.agree'),
    subsidyShare: phaCharges.length?'Separate PHA receivables recorded':'Separate HAP posting not recorded', collectionOutcome: 'not recorded' }
  }))

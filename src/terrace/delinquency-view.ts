@@ -27,7 +27,9 @@ function paymentPlans(x: Row, asOf: string, filters: Row) {
   `<label>Installment schedule<textarea name="installments" rows="3" maxlength="4000" required aria-describedby="payment-plan-format-${e(x.tenancyId)}"></textarea></label>` +
   `<p id="payment-plan-format-${e(x.tenancyId)}">Enter one deadline and amount per line in YYYY-MM-DD | amount format. The total must equal the selected balances.</p>` +
   input('Approval reference','reference','text','','maxlength="500"') + button('Approve payment plan'),x.tenancyId,'delinquency')}</details>` : ''
- return `<section><h4>Rent payment plans</h4>${plans || '<p>No payment plan recorded by this date.</p>'}${approve}</section>`
+ const today = x.planActionDay && x.planActionDay !== asOf && (x.balanceCents > 0 || plans)
+  ? `<p><a href="/app?tab=delinquency&amp;tenancyId=${e(encodeURIComponent(x.tenancyId))}&amp;asOf=${e(x.planActionDay)}">View payment plans on the household’s current date</a></p>` : ''
+ return `<section><h4>Rent payment plans</h4>${plans || '<p>No payment plan recorded by this date.</p>'}${approve}${today}</section>`
 }
 
 function householdCard(x: Row, asOf: string, canAssign: boolean, filters: Row) {

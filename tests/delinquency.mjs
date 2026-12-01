@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
 import {assignmentCustody} from './delinquency-custody.mjs'
+import {editArchive} from './archive-edit.mjs'
 
 /** REPORT-002: effective-date household balances, dated-owner filters and named operational follow-up. */
 export async function journey({inspect,assets=false}={}) {
@@ -37,7 +38,7 @@ export async function journey({inspect,assets=false}={}) {
   assert.equal(old.balanceCents,120000,'later receipts and corrections do not rewrite historical effective-date balances');assert.equal(old.ownership[0].ownerId,owners[0].id)
   const yesterday=await read({...q,asOf:shift(-1)}),prior=yesterday.rows.find(x=>x.tenancyId===t.id)
   assert.deepEqual([prior.receivedCents,prior.reductionsCents,prior.balanceCents],[5000,0,135000])
-  for(const field of ['pendingFunds','returnedAch','subsidyShare'])assert.ok(typeof row[field]==='string'&&row[field].includes('not recorded'),'absent workflow is unknown, never settled or zero')
+  for(const field of ['pendingFunds','returnedAch','paymentPlan','subsidyShare'])assert.ok(typeof row[field]==='string'&&row[field].includes('not recorded'),'absent workflow is unknown, never settled or zero')
   await h.stepUp()
   const staff={}
   for(const [key,role,portfolio] of [['books','bookkeeper',f],['member','member',f],['outside','bookkeeper',outside],['accountant','accountant',f]]){
@@ -113,6 +114,11 @@ export async function paymentPlanJourney() {
    assert.equal(new URL(r.headers.get('location'),h.origin).searchParams.get('tenancyId'),t.id)
   }
   const approve={tenancyId:t.id,chargeIds:[first.id,second.id],installments:[{dueDate:'2026-10-17',amount:'100'},{dueDate:'2026-10-21',amount:'250'}],reference:'Reviewed October schedule'}
+  // The office and the selected household are on different calendar days.
+  await h.setTime('2026-10-15T04:30:00.000Z')
+  const defaultPage=await h.request('/app?tab=delinquency',{as:books})
+  assert.equal(defaultPage.status,200,await defaultPage.clone().text())
+  assert.match(await defaultPage.text(),/name="asOf" value="2026-10-14"/)
   assert.match(await page('2026-10-14'),/Approve payment plan/)
   assert.doesNotMatch(await page('2026-10-14',readonly),/Approve payment plan/)
   assert.deepEqual((await read('2026-10-14')).paymentPlans,[])
@@ -132,9 +138,12 @@ export async function paymentPlanJourney() {
   await h.setTime('2026-10-15T17:00:00.000Z')
   await h.command('delinquency.plan.agree',{tenancyId:t.id,planId:approved.id,agreedOn:'2026-10-13',reference:'Earlier date'},{as:books,status:400})
   const agreement={planId:approved.id,agreedOn:'2026-10-15',reference:'Resident accepted schedule by phone'}
+  await h.command('delinquency.plan.agree',{...agreement,tenancyId:outside.id},{as:books,status:404})
+  await h.command('delinquency.plan.agree',{...agreement,tenancyId:t.id},{as:readonly,status:403})
   await post('delinquency.plan.agree',agreement,'2026-10-15')
   await h.command('delinquency.plan.agree',{...agreement,tenancyId:t.id},{as:books,status:409})
   assert.equal((await read('2026-10-14')).paymentPlans[0].agreement,null)
+  assert.match(await page('2026-10-14'),/asOf=2026-10-15">View payment plans on the household’s current date/)
   assert.equal((await read('2026-10-15')).paymentPlans[0].status,'active')
 
   await h.setTime('2026-10-17T17:00:00.000Z')
@@ -175,18 +184,34 @@ export async function paymentPlanJourney() {
   assert.ok(!Object.keys(access.paymentPlans[0]).some(key=>/by|email/i.test(key)),'subject access omits staff identity')
   const backup=await(await h.request('/api/backup')).text(),fresh=await installation({now:'2026-10-20T17:00:00.000Z'})
   try {
+   const invalid=await editArchive(backup,(table,row)=>{
+    if(table==='tt_rent_plan_charges' && row.charge_id===second.id)row.charge_id=foreign.id
+   })
+   await fresh.formCommand('data.restore',{backup:new File([invalid],'wrong-household.rer'),confirm:'RESTORE'},{status:400})
+   const brokenSchedule=await editArchive(backup,(table,row)=>{
+    if(table==='tt_rent_plans')row.installments=JSON.stringify([{dueDate:'2026-10-17',amountCents:10000},{dueDate:'2026-10-17',amountCents:25000}])
+   })
+   await fresh.formCommand('data.restore',{backup:new File([brokenSchedule],'broken-schedule.rer'),confirm:'RESTORE'},{status:400})
+   assert.equal((await fresh.state()).tenancies.length,0)
    await fresh.formCommand('data.restore',{backup:new File([backup],'backup.rer',{type:'application/json'}),confirm:'RESTORE'})
    const restored=await fresh.request('/api/delinquency?'+query('2026-10-20'))
    assert.equal(restored.status,200,await restored.clone().text())
    assert.deepEqual((await restored.json()).rows[0].paymentPlans[0],caughtUp)
+   const planRows=text=>text.trim().split('\n').map(line=>JSON.parse(line))
+    .flatMap(part=>part.items??[]).filter(item=>item.kind==='row'&&['tt_rent_plans','tt_rent_plan_charges'].includes(item.table))
+   const roundTrip=await(await fresh.request('/api/backup')).text()
+   assert.deepEqual(planRows(roundTrip),planRows(backup),'native restore preserves every payment-plan column')
   } finally { await fresh.close() }
 
   await h.setTime('2026-10-21T17:00:00.000Z')
   await receipt(first,'210','2026-10-21','First charge paid')
   await receipt(second,'40','2026-10-21','Second charge paid')
   await h.setTime('2026-10-22T17:00:00.000Z')
-  const final=(await read('2026-10-22')).paymentPlans[0]
+  const beforeFinal=await read('2026-10-22'),[final]=beforeFinal.paymentPlans
   assert.deepEqual([final.status,final.balanceCents],['paid',0])
   assert.deepEqual(final.installments.map(i=>[i.status,i.missedDeadline]),[['paid',true],['paid',false]])
+  assert.equal(beforeFinal.balanceCents,2500,'a paid plan does not clear uncovered arrears')
+  await receipt(uncovered,'25','2026-10-22','Uncovered arrears paid')
+  assert.equal((await read('2026-10-22')).nextAction,'payment plan paid; resident balance is clear')
  } finally { await h.close() }
 }
