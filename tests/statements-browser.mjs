@@ -44,6 +44,7 @@ try{await journey({assets:true,publishFirst:async({h,seller})=>{
    assert.ok(page.url().includes(monthly+'&version=2'))
    assert.equal(await page.getByRole('heading',{name:'Monthly owner statement'}).count(),1)
    assert.equal(await page.getByRole('heading',{name:'Approved repairs and other expenses'}).count(),1)
+   assert.match(await page.getByRole('region',{name:'Approved expenses'}).innerText(),/Repair\s+\$25\.00\s+invoice-10\.pdf/)
    assert.match(await page.getByRole('region',{name:'Cash reconciliation'}).innerText(),/\$1,540\.00/)
    await page.getByRole('link',{name:'2026-09 · Version 1'}).click()
    assert.match(await page.locator('main').innerText(),/Superseded by version 2/)

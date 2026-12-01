@@ -497,7 +497,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "f22a58e943e2b830fd8da533777a60a4815aad500f1b7727ee70d002bdd68279",
+      "sha256": "c27227c496908628f69abefc0a1a70793e9c0fe6d3db7c6a9368a3758fd5bc08",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -4181,7 +4181,7 @@
       "executable": false
     },
     "src/terrace/api.ts": {
-      "sha256": "66967b30bc39858e50a9441391e4f1120f56797a6197d42be81d1ba7171fad87",
+      "sha256": "6c8900c02c684d097ba6d11ed21fd1d365fa52861020bf03cb0afdc479e80937",
       "executable": false
     },
     "src/terrace/application-access.ts": {
@@ -4737,7 +4737,7 @@
       "executable": false
     },
     "src/terrace/owner-publication-view.ts": {
-      "sha256": "eb548bf7a15c40b7ab595b25da287cb7aa9ec74d9a4629fbde0a97a654d60462",
+      "sha256": "1a5c6bc4dd20c11ff76119c627a39a242a7c7784129abf1d7500f9ff00ad3fa5",
       "executable": false
     },
     "src/terrace/owner-publications.ts": {
@@ -5701,7 +5701,7 @@
       "executable": false
     },
     "tests/statements-browser.mjs": {
-      "sha256": "3e9cac559bcbc28d1f62c10626afa00747abd803a2749ed0e557e907783e8572",
+      "sha256": "0ec1b54d682ae34e499f02610522544f2094f8e3ef9a428f0c41fd92ac09b0cc",
       "executable": false
     },
     "tests/statements.mjs": {

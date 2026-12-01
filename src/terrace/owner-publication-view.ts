@@ -10,6 +10,7 @@ const table=(label:string,head:string[],rows:(string|number)[][])=>rows.length
  : '<p>No entries for this month.</p>'
 
 export function monthlyStatementDetails(s:Row,invoices:Row[],portal=false){
+ const filesByBill=new Map(invoices.map(i=>[i.billId,(i.files as Row[]).map(f=>f.name).join(', ')]))
  const files=invoices.map(i=>`<li>Invoice ${e(i.invoiceNumber)} · ${usDate(i.day)}<ul>${(i.files as Row[]).map(f=>
   `<li>${portal?`<a href="${e(f.url)}">Download ${e(f.name)}</a>`:e(f.name)}</li>`).join('')}</ul></li>`).join('')
  return `<section><h2>Cash reconciliation</h2><p>${e(s.owner.name)} · ${usDate(s.from)} to ${usDate(s.to)} · USD</p>
@@ -17,7 +18,7 @@ export function monthlyStatementDetails(s:Row,invoices:Row[],portal=false){
  <p>Closing cash equals opening cash plus cash in less cash out. Available cash reflects recorded liabilities and the reserve requirement. Deposit cash stays separate.</p></section>
  <section><h2>Cash activity</h2>${table('Cash activity',['Date','Property','Fund','Category','Cash in','Cash out'],s.rows.flatMap((r:Row)=>(r.movements as Row[]).map(m=>[usDate(m.day),r.property,r.fund,m.category,usd(m.cashInCents),usd(m.cashOutCents)])))}</section>
  <section><h2>Recorded management fees</h2>${table('Management fees',['Date','Property','Fee','Amount','Tax'],s.fees.map((f:Row)=>[usDate(f.date),f.property,f.kind,usd(f.amountCents),usd(f.taxCents)]))}</section>
- <section><h2>Approved repairs and other expenses</h2>${table('Approved expenses',['Invoice date','Property','Category','Owner share'],s.expenses.map((x:Row)=>[usDate(x.day),x.property,x.category,usd(x.amountCents)]))}
+ <section><h2>Approved repairs and other expenses</h2>${table('Approved expenses',['Invoice date','Property','Category','Owner share','Source invoice'],s.expenses.map((x:Row)=>[usDate(x.day),x.property,x.category,usd(x.amountCents),filesByBill.get(x.billId)??'—']))}
  <p>Approved expenses show your share of the recorded bill. Cash activity reflects posted cash movements.</p><h3>Source invoices</h3>${files?`<ul>${files}</ul>`:'<p>No source originals available.</p>'}</section>
  <section><h2>Reserve requirements</h2>${table('Reserve requirements',['Property','From','Through','Your reserve requirement'],s.reserves.map((r:Row)=>[r.property,usDate(r.from),usDate(r.to),usd(r.ownerReserveCents)]))}</section>`
 }

@@ -182,7 +182,9 @@ async function render(c:Context,url:URL,notice='',result:Row={},status=200,reque
   requireStatementPublisher(c);title='Monthly owner statements'
   head={back:'<a href="/app?tab=properties">Back to Properties</a>'}
   const ownerId=url.searchParams.get('ownerId'),month=url.searchParams.get('month')??''
-  body=reviewOwnerStatementView(await ownerPublicationOwners(c),month,ownerId?await reviewOwnerPublication(c,ownerId,month):undefined)
+  const review=ownerId?await reviewOwnerPublication(c,ownerId,month):undefined
+  if(review)await recordRead(c,'read:owner-statement-review',`${review.statement.owner.id} ${review.statement.month}`)
+  body=reviewOwnerStatementView(await ownerPublicationOwners(c),month,review)
  }
  else if(tab==='financial-reports'){noCredential(c,'read financial reports');title='Financial reports';const day=today(c.now,c.zone!);body=financialReportView(await financialReport(c,{...Object.fromEntries(url.searchParams),from:url.searchParams.get('from')||day.slice(0,8)+'01',to:url.searchParams.get('to')||day}))}
  else if(tab==='journal'){title='Property ledger';body=journalView(await journalData(c,Object.fromEntries(url.searchParams)))}
