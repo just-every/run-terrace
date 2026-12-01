@@ -202,6 +202,9 @@ export async function journey({inspect,assets=false}={}){
   const zip=Buffer.from(await(await r.request('/api/readable-export')).arrayBuffer()),entries=new Map()
   for(let o=0;zip.readUInt32LE(o)===0x04034b50;){const size=zip.readUInt32LE(o+18),n=zip.readUInt16LE(o+26),x=zip.readUInt16LE(o+28),name=zip.subarray(o+30,o+30+n).toString();entries.set(name,zip.subarray(o+30+n+x,o+30+n+x+size));o+=30+n+x+size}
   const manifest=JSON.parse(entries.get('manifest.json')),csv=entries.get('tables/tt_document_versions.csv').toString()
+  for(const [table,column] of [['tt_documents','title'],['tt_document_versions','name'],['tt_document_versions','note'],['tt_document_versions','content_text']]){
+   assert.ok(manifest.redactions.some(x=>x.table===table&&x.column===column&&x.cells>0),`manifest identifies the redaction in ${table}.${column}`)
+  }
   for(const [v,bytes,ext] of [[first,v1,'pdf'],[second,v2,'pdf'],[tax,taxBytes,'pdf'],[screened,screening,'pdf'],[privateDoc,privateBytes,'pdf']]){
    const path=`files/tt_document_versions/${v.versionId}.${ext}`,entry=manifest.files.find(f=>f.path===path)
    assert.ok(entry,path+' is listed');assert.deepEqual(entries.get(path),bytes);assert.equal(entry.sha256,sha(bytes));assert.ok(csv.includes(`file:${path} sha256:${sha(bytes)}`))

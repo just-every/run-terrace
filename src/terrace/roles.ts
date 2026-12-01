@@ -20,19 +20,25 @@ export const tier = (role: string) => role === 'portfolio_manager' ? 'admin' : '
  * (invited through Base's own door) gets the migration's default once: admin -> portfolio manager, member -> member, all portfolios. */
 export async function loadStaff(c: Context) {
  if (c.actor.role === 'owner') return
- const read = () => one(c, 'SELECT role,all_portfolios,version FROM tt_staff_roles WHERE operator_id=?', c.actor.id)
- let r = await read()
- if (!r) {
-  await sql(c, "INSERT INTO tt_staff_roles(operator_id,role,all_portfolios,set_by,set_at) VALUES(?,?,1,'default',?) ON CONFLICT DO NOTHING", c.actor.id, c.actor.role === 'admin' ? 'portfolio_manager' : 'member', c.now).run()
-  r = await read()
+ // Read the role and its assignments in the same snapshot. Reading the role
+ // first can pair its old capabilities with portfolios assigned to a new role.
+ const read = async () => {
+  const [roles, actions, portfolios, units] = await c.db.batch<Row>([
+   sql(c, 'SELECT role,all_portfolios,version FROM tt_staff_roles WHERE operator_id=?', c.actor.id),
+   sql(c, 'SELECT a.action FROM tt_role_actions a JOIN tt_staff_roles r ON r.role=a.role WHERE r.operator_id=?', c.actor.id),
+   sql(c, 'SELECT portfolio_id FROM tt_role_portfolios WHERE operator_id=?', c.actor.id),
+   sql(c, 'SELECT u.id FROM tt_units u JOIN tt_properties p ON p.id=u.property_id JOIN tt_role_portfolios a ON a.portfolio_id=p.portfolio_id WHERE a.operator_id=?', c.actor.id),
+  ])
+  const r = roles.results[0]
+  if (r) return { role: r.role, all: r.all_portfolios === 1, version: r.version, actions: actions.results.map(a => a.action), portfolios: portfolios.results.map(p => p.portfolio_id), units: new Set(units.results.map(u => u.id)) }
  }
- insist(r, 'forbidden', 'Access denied.', 403)
- const [actions, portfolios, units] = await Promise.all([
-  all(c, 'SELECT action FROM tt_role_actions WHERE role=?', r.role),
-  all(c, 'SELECT portfolio_id FROM tt_role_portfolios WHERE operator_id=?', c.actor.id),
-  r.all_portfolios ? Promise.resolve([] as Row[]) : all(c, 'SELECT u.id FROM tt_units u JOIN tt_properties p ON p.id=u.property_id JOIN tt_role_portfolios a ON a.portfolio_id=p.portfolio_id WHERE a.operator_id=?', c.actor.id),
- ])
- c.actor.staff = { role: r.role, all: r.all_portfolios === 1, version: r.version, actions: actions.map(a => a.action), portfolios: portfolios.map(p => p.portfolio_id), units: new Set(units.map(u => u.id)) }
+ let staff = await read()
+ if (!staff) {
+  await sql(c, "INSERT INTO tt_staff_roles(operator_id,role,all_portfolios,set_by,set_at) VALUES(?,?,1,'default',?) ON CONFLICT DO NOTHING", c.actor.id, c.actor.role === 'admin' ? 'portfolio_manager' : 'member', c.now).run()
+  staff = await read()
+ }
+ insist(staff, 'forbidden', 'Access denied.', 403)
+ c.actor.staff = staff
 }
 
 /** The role and assignments a form or API call asks for: role, allPortfolios, and portfolioIds (array) or one portfolio:<id> field per checked portfolio. */

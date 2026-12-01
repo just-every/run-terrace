@@ -66,15 +66,18 @@ export async function readableExport(c: Context) {
  }
  const restricted = new Set((rows.get('tt_documents') ?? []).filter(row => row.restriction).map(row => row.id))
  const files: [string, string | Uint8Array][] = [], inventory: Record<string, unknown>[] = []
+ const redactions: { table: string, column: string, cells: number }[] = []
  const importChunks = groupChunks(rows.get('ik_d1_original_chunks') ?? [], importKey)
  const mediaChunks = groupChunks(rows.get('tt_record_media_chunks') ?? [], row => row.media_id)
  for (const table of manifest.tables) {
   const columns = table.columns.map(col => col.name), list = rows.get(table.name) ?? []
   const lines: (string | number)[][] = [columns]
+  const changed = new Map<string, number>()
   for (const [index, row] of list.entries()) {
    const line: (string | number)[] = []
    for (const name of columns) {
     const value = documentExportCell(table.name, row, name, row[name], restricted)
+    if (value !== row[name]) changed.set(name, (changed.get(name) ?? 0) + 1)
     if (table.name === 'ik_originals' && name === 'bytes') {
      const chunks = importChunks.get(importKey(row)) ?? []
      // Withdrawn originals have metadata but neither inline bytes nor chunks.
@@ -104,6 +107,7 @@ export async function readableExport(c: Context) {
    }
    lines.push(line)
   }
+  for (const [column, cells] of changed) redactions.push({ table: table.name, column, cells })
   files.push([`tables/${table.name}.csv`, csv(lines)])
  }
  for (const row of rows.get('tt_record_media') ?? []) if (row.state === 'ready') {
@@ -113,7 +117,7 @@ export async function readableExport(c: Context) {
   files.push([path, data])
   inventory.push({path, table: 'tt_record_media', id: row.id, attachmentId: row.attachment_id, version: row.version, size: data.length, sha256: row.sha256})
  }
- const summary = { format: 'terrace-readable-export', version: 1, exportedAt: manifest.exportedAt, sourceIdentity: manifest.sourceIdentity, archiveContentHash: closing.contentHash, tables: manifest.tables.map(t => ({ name: t.name, rows: t.count, columns: t.columns.map(col => col.name), file: `tables/${t.name}.csv` })), files: inventory, excludedTables: manifest.excludedTables, excludedColumns: manifest.excludedColumns, reconnect: RECONNECT }
+ const summary = { format: 'terrace-readable-export', version: 1, exportedAt: manifest.exportedAt, sourceIdentity: manifest.sourceIdentity, archiveContentHash: closing.contentHash, tables: manifest.tables.map(t => ({ name: t.name, rows: t.count, columns: t.columns.map(col => col.name), file: `tables/${t.name}.csv` })), files: inventory, excludedTables: manifest.excludedTables, excludedColumns: manifest.excludedColumns, redactions, reconnect: RECONNECT }
  const readme = `# Terrace readable export\n\nRestricted document metadata is redacted in this readable copy. Original files keep their exact bytes and checksums; the private backup retains complete custody for restore.\n\nExported ${manifest.exportedAt}. This is a readable copy of the same records as your Terrace backup (.rer), which is the file to restore from.\n\n- tables/<table>.csv: one CSV per table (RFC 4180, UTF-8, header row). Money columns ending _cents are whole cents in the row's currency column; dates are ISO 8601 (YYYY-MM-DD); timestamps are UTC.\n- files/: original bytes and SHA-256 checksums. Import originals are assembled into complete files with their original names in the manifest. Where a CSV cell references a file, it reads file:<path> sha256:<hex>.\n- manifest.json: tables, row counts, columns, file checksums, and tables or columns left out (secrets and platform bookkeeping).\n\n## Reconnect after a restore\n\n${RECONNECT.map(x => `- ${x}`).join('\n')}\n`
  files.unshift(['README.md', readme], ['manifest.json', JSON.stringify(summary, null, 1)])
  return new Response(zip(files), { headers: { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="terrace-readable-export.zip"', 'cache-control': 'no-store' } })

@@ -4881,7 +4881,7 @@
       "executable": false
     },
     "src/terrace/readable-export.ts": {
-      "sha256": "7711cd9cb939d915150efb32c85b720ea8744f27098b8cbc08497d16854a1634",
+      "sha256": "8283e839dbe37126200f0c192425e982ecd102576302b2eb3bd1dfa2e0b88fd1",
       "executable": false
     },
     "src/terrace/reconcile-commands.ts": {
@@ -4997,7 +4997,7 @@
       "executable": false
     },
     "src/terrace/roles.ts": {
-      "sha256": "799d5f94a05cc77f15ef205a77705eb9e2b7998f12ee15316014e8d470c9fd38",
+      "sha256": "b20c726373a05ff224f6c1453b3161ada713ed36ea1651b2da81104c7e679cd2",
       "executable": false
     },
     "src/terrace/rule-jurisdictions.ts": {
@@ -5389,7 +5389,7 @@
       "executable": false
     },
     "tests/documents.mjs": {
-      "sha256": "b9e3d948770b8234cc6aaac92d938eb5f3b06161d4e8442432ef4af18629683d",
+      "sha256": "602e8ca684d07b30f3d4cf20b77e45635e18f83bc2b6bddca2235a419b0c86b2",
       "executable": false
     },
     "tests/email-link.mjs": {
@@ -5725,7 +5725,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "509e6f54a32bf5858617ffdeb9712664f81bd76c8c2ad113de7fd2b50605a313",
+      "sha256": "af98b7f33e487f7a7cb74bc674fcfa4efc45327f314d813478d431deb0372899",
       "executable": false
     },
     "tests/trust-browser.mjs": {

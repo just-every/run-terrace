@@ -598,22 +598,27 @@ async function readableEntries(app) {
  }
  return entries
 }
-test('SAFE-005: readable export reconstructs a complete Move in original',async()=>{
- const source=await installation()
+test('SAFE-005: readable export reconstructs a complete Move in original before and after restore',async()=>{
+ const source=await installation(),restored=await installation({bufferedTransport:true})
  try {
   const csv=await readFile('fixtures/terrace-tenancies.csv','utf8'),namespace='readable-original'
   const preview=await source.command('import.preview',{csv,namespace})
   const imported=await source.command('import.apply',{csv,namespace,fingerprint:preview.fingerprint})
-  const entries=await readableEntries(source)
-  const manifest=JSON.parse(entries.get('manifest.json'))
-  const files=manifest.files.filter(f=>f.table==='ik_originals'&&f.jobId===imported.job.id)
-  assert.equal(files.length,1,'a retained Move in import has one complete original')
-  const [original]=files
-  assert.match(original.name,/\.csv$/)
-  assert.deepEqual(entries.get(original.path),Buffer.from(csv))
-  assert.equal(original.sha256,createHash('sha256').update(csv).digest('hex'))
-  assert.ok(entries.get('tables/ik_originals.csv').toString().includes(`file:${original.path} sha256:${original.sha256}`))
- } finally {await source.close()}
+  const archive=await source.request('/api/backup')
+  assert.equal(archive.status,200)
+  await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([await archive.text()],'move-in.rer')})
+  for(const app of [source,restored]){
+   const entries=await readableEntries(app)
+   const manifest=JSON.parse(entries.get('manifest.json'))
+   const files=manifest.files.filter(f=>f.table==='ik_originals'&&f.jobId===imported.job.id)
+   assert.equal(files.length,1,'a retained Move in import has one complete original')
+   const [original]=files
+   assert.match(original.name,/\.csv$/)
+   assert.deepEqual(entries.get(original.path),Buffer.from(csv))
+   assert.equal(original.sha256,createHash('sha256').update(csv).digest('hex'))
+   assert.ok(entries.get('tables/ik_originals.csv').toString().includes(`file:${original.path} sha256:${original.sha256}`))
+  }
+ } finally {await restored.close();await source.close()}
 })
 test('complete backup restores into a fresh owner installation, preserving photos and import undo',async()=>{
  // Buffer the refused archive before checking the restored session through the real Worker.
