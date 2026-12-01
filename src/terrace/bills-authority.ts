@@ -76,7 +76,7 @@ export async function billAuthority(c: Context, b: Row) {
    if(limit.budget_cents && projected>limit.budget_cents) reasons.push(`${prop!.name}: above ${terms.day.slice(0,4)} maintenance budget`)
   } else guards.push(guard(c,'NOT EXISTS(SELECT 1 FROM tt_work_limits WHERE scope=?)','property:'+a.propertyId))
   if(a.jobId) {
-   const j=await one(c,'SELECT j.* FROM tt_maintenance_jobs j JOIN tt_tenancies t ON t.id=j.tenancy_id JOIN tt_units u ON u.id=t.unit_id WHERE j.id=? AND u.property_id=?',a.jobId,a.propertyId)
+   const j=await one(c,'SELECT j.* FROM tt_maintenance_jobs j JOIN tt_tenancies t ON t.id=j.tenancy_id JOIN tt_units u ON u.id=t.unit_id WHERE j.id=? AND u.property_id=? AND t.erased_at IS NULL',a.jobId,a.propertyId)
    if(!j) { blockers.push(`${prop!.name}: linked work evidence has been retired`); properties.push({...a,name:prop!.name,set,agreement,spentCents:spent,projectedCents:projected}); continue }
    if(!['approved','sent'].includes(j.state)) blockers.push(`${prop!.name}: linked work is awaiting approval`)
    if(j.vendor_id!==terms.vendorId) blockers.push(`${prop!.name}: supplier differs from the approved work`)

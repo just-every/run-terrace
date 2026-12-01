@@ -90,6 +90,8 @@ export async function journey() {
   const workDate='2024-06-20'
   const work=await selectRepairQuote(h,await h.command('maintenance.prepare',{tenancyId:tenancy.id,title:'Garden work',vendorId:vendor.id,trade:'landscaping',dueDate:'2024-09-01',estimate:'40'}),{vendorId:vendor.id,scope:'Garden work; Return visit',day:'2024-06-09',amount:'40'})
   const repairLine={description:'Garden work',code:'landscaping',amount:'25',tax:'0',invoiceLocation:'Page 1, row 1',workSource:'quote'}
+  await h.command('bill.create',{...base,date:workDate,invoiceNumber:'WRONG-PROPERTY',lines:[repairLine],allocations:[{propertyId:b.id,amount:'25',jobId:work.id}],original:pdf('wrong-property')},{status:404})
+  assert.ok(!(await read()).bills.some(x=>x.invoice_number==='WRONG-PROPERTY'))
   const workBill=await h.command('bill.create',{...base,date:workDate,invoiceNumber:'WORK-LINK',lines:[repairLine,{...repairLine,description:'Disposal surcharge',amount:'5',invoiceLocation:'Page 1, row 2'}],allocations:[{propertyId:a.id,amount:'30',jobId:work.id}],original:pdf('work-link')})
   assert.equal((await h.command('bill.approve',{billId:workBill.id,version:1},{as:manager,status:409})).error,'bill_held')
   const approvedWork=await h.command('maintenance.approve',{jobId:work.id,version:work.version},{as:manager})

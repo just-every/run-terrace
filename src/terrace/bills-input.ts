@@ -46,10 +46,6 @@ export async function input(c: Context, p: Row, template = false) {
  insist(new Set(allocations.map(a => a.propertyId)).size===allocations.length && allocations.reduce((s,a) => s+a.amountCents,0)===totalCents,'allocation_total','Each property appears once and allocated amounts must total the invoice including tax.')
  const terms: Row = {vendorId:v.id,supplier:v.name,invoiceNumber:text(p.invoiceNumber,'Invoice number or recurring reference prefix',100),day:date(p.date ?? p.starts,'Invoice date'),lines,allocations,totalCents,currency:'USD'}
  await scopes(c,terms)
- for(const a of allocations)if(a.jobId){
-  const job=await one(c,'SELECT j.id FROM tt_maintenance_jobs j JOIN tt_tenancies t ON t.id=j.tenancy_id JOIN tt_units u ON u.id=t.unit_id WHERE j.id=? AND u.property_id=?',a.jobId,a.propertyId)
-  insist(job,'not_found','Work order not found for this property.',404)
- }
  if(!template&&allocations.some(a=>a.jobId))terms.lines=lines.map((l,i)=>({...l,match:lineMatch(sourceLines[i],allocations)}))
  for(const a of allocations)if(a.assetId){
   const asset=await one(c,'SELECT a.id FROM tt_assets a JOIN tt_units u ON u.id=a.unit_id WHERE a.id=? AND u.property_id=?',a.assetId,a.propertyId)

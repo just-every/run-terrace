@@ -12,7 +12,7 @@ const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.fro
 const SENTINELS=['SOUTH-SENTINEL','southres@example.test','Other Owner Sentinel','LANDLORD-SENTINEL','SCREEN-SENTINEL','LEASE-DOC-SENTINEL','987654321','Oakland Bank Sentinel']
 export async function journey({inspect,revokeDelegate,assets=false}={}){
  await residentRequests()
- const clock='2026-10-25T16:00:00.000Z',r=await installation({assets,now:clock})
+ const clock='2026-10-25T16:00:00.000Z',r=await installation({assets,now:clock,bufferedTransport:true})
  try{
   const zone='America/Los_Angeles',vendorFields={name:'River Plumbing',email:'river-contact@example.test',phone:'510-555-0190',specialties:'plumbing',serviceAreas:'Oakland',w9:'received',insuranceExpires:'2036-12-31',licenseNumber:'PL-240',licenseExpires:'2036-12-31',availability:'Weekdays',rate:'95',standing:'approved'}
   const nf=await r.command('portfolio.add',{name:'North'}),sf=await r.command('portfolio.add',{name:'South'})
@@ -163,7 +163,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const invoiceOriginal=pdf('VENDOR-PORTAL-1')
   const submitInvoice=(k,fields={},opts={})=>{const f=new FormData();for(const [key,value]of Object.entries({...invoiceFields,...fields}))f.set(key,value);f.set('original',new File([Buffer.from(invoiceOriginal.base64,'base64')],invoiceOriginal.name,{type:invoiceOriginal.type}));return r.request('/portal/api/invoice',{method:'POST',as:cookies[k]??'',form:f,...opts})}
   for(const k of ['resident','delegate','owner1','vendor2'])assert.equal((await submitInvoice(k)).status,404)
-  assert.equal((await r.request('/portal/api/invoice',{method:'POST',as:cookies.vendor1,originHeader:'https://elsewhere.test',form:new URLSearchParams(invoiceFields)})).status,403)
+  assert.equal((await submitInvoice('vendor1',{}, {originHeader:'https://elsewhere.test'})).status,403)
   assert.equal((await submitInvoice('vendor1',{consent:'no'})).status,400)
   assert.equal((await submitInvoice('vendor1',{version:'99'})).status,409)
   assert.equal((await submitInvoice('vendor1',{amount:'-1'})).status,400)
