@@ -1,5 +1,6 @@
 // LEASE-005 screen: prospects in the viewer's portfolios, duplicate review, stages and the staff-recorded history.
 import { escape as e, money, type Row } from './core'
+import { showingPanel } from './showing-view'
 import { CHANNELS, LOST, RECORDED, SOURCES, STAGES } from './prospects'
 
 const hidden = (name: string, value: unknown) => `<input type="hidden" name="${e(name)}" value="${e(value)}">`
@@ -23,7 +24,8 @@ function card(x: Row, d: Row, may: (a: string) => boolean, who: (id: string) => 
  }
  if (may('prospect.consent')) actions += `<details><summary>Record consent</summary>${form('prospect.consent', `${select('Channel', 'channel', channels)}${select('Consent', 'state', [['granted', 'granted'], ['refused', 'refused'], ['unknown', 'unknown']])}${field('Consent source', 'reference', 'maxlength="500" required')}<button type="submit">Save consent</button>`, f)}</details>`
  if(may('application.open')&&open&&x.review!=='possible_duplicate')actions+=`<details><summary>Prepare online application</summary>${form('application.open',`${field('Adult name','adultName','maxlength="200" required')}${field('Adult email','adultEmail','type="email" required')}${field('Co-applicant name (optional)','coName')}${field('Co-applicant email (optional)','coEmail','type="email"')}${field('Household fee in USD','fee','inputmode="decimal" required')}${field('Reviewed invitation and fee authority','reference','maxlength="1000" required')}<label><input type="checkbox" name="consent" value="PREPARE APPLICATION" required> I reviewed the adult roster, disclosure pack and one household fee.</label><button>Prepare application</button>`,f)}</details>`
- const history = x.history.map((h: Row) => `<li>${e(h.recorded_at)} · ${e(who(h.recorded_by))} · ${e(label(h.kind))}${h.kind === 'stage' ? ' → ' + e(label(h.detail.to)) : h.kind === 'email' ? ' → ' + e(h.detail.to) + ': ' + e(h.detail.subject) : ''}<br>${e(h.reference)}<br><span class="muted">${e(h.label)}</span></li>`).join('')
+ if (d.showings?.[x.id]) actions += showingPanel(d.showings[x.id], x)
+ const history = x.history.map((h: Row) => `<li>${e(h.recorded_at)} · ${e(h.recorded_by === 'prospect:showing' ? 'Prospect' : who(h.recorded_by))} · ${e(label(h.kind))}${h.kind === 'stage' ? ' → ' + e(label(h.detail.to)) : h.kind === 'email' ? ' → ' + e(h.detail.to) + ': ' + e(h.detail.subject) : ''}<br>${e(h.reference)}<br><span class="muted">${e(h.label)}</span></li>`).join('')
  return `<article class="card"><h3>${e(x.name)} <span class="pill${x.review === 'possible_duplicate' ? ' overdue' : x.stage === 'lost' ? '' : ' pending'}">${e(x.review === 'possible_duplicate' ? 'possible duplicate' : label(x.stage))}</span></h3><p>${e(x.property)} · ${e([x.email, x.phone].filter(Boolean).join(' · '))}</p><p>Source: ${x.sources.map((s: string) => e(sourceName(s))).join(', then ')} · Assigned: ${x.assigned_to ? e(who(x.assigned_to)) : 'nobody'}</p>${prefs ? `<p>${e(prefs)}</p>` : ''}<p>Consent: ${CHANNELS.map(ch => `${ch} ${e(x.consent[ch].state)}`).join(' · ')}</p>${x.stage === 'lost' ? `<p>Lost: ${e(label(x.lost_reason))}${x.lost_note ? ' · ' + e(x.lost_note) : ''}</p>` : ''}<p class="muted">Kept through ${e(x.retainedThrough)}.</p>${actions}${history ? `<details><summary>History</summary><ol>${history}</ol></details>` : ''}</article>`
 }
 

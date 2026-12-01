@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import {installation} from './api/harness.mjs'
+import {installation,tenancyInput} from './api/harness.mjs'
 
-/** LEASE-005, invoked inside the leasing integration test: await journey(). No new test count. */
+/** LEASE-005 and LEASE-006, invoked inside the leasing integration test: await journey(). No new test count. */
 export async function journey() {
- const h=await installation();try {
+ const h=await installation({now:'2026-10-27T16:00:00.000Z'});try {
  const place=async(name,n)=>{const f=await h.command('portfolio.add',{name}),p=await h.command('property.add',{portfolioId:f.id,name:name+' Flats',address:`${n} ${name} Road, Oakland, CA 94607`,kind:'multifamily',timeZone:'America/Los_Angeles'});return {f,p}}
  const north=await place('North','10'),west=await place('West','30')
  await h.stepUp()
@@ -66,9 +66,115 @@ export async function journey() {
  assert.equal(p5.duplicateOf,p4.id);await h.command('prospect.review',{prospectId:p5.id,version:1,decision:'separate',reference:'Different person, same family phone'},as('leasing'))
  assert.equal((await get(p5.id)).review,'kept_separate')
  assert.ok(!/routing|bank|\bein\b/i.test(JSON.stringify(await list('leasing'))));await h.command('account.add',{},{...as('leasing'),status:403})
+ await vacancyShowings(h,north.p,west.p,[p4,p5],as,get)
  // SAFE-004: the owner erases a prospect on request; history keeps an opaque alias.
  await h.command('prospect.erase',{prospectId:p3.id,version:2,reason:'Erasure request email 2026-10-22'},{...as('leasing'),status:403})
  await h.command('prospect.erase',{prospectId:p3.id,version:2,reason:'Erasure request email 2026-10-22'})
  assert.equal(await get(p3.id),undefined);const rows=(await(await h.request('/api/history?action=prospect.erase')).json()).rows;assert.equal(rows[0].subject,'prospect-'+p3.id);assert.ok(!JSON.stringify(rows).includes('Lee Park'))
  } finally {await h.close()}
+}
+
+async function vacancyShowings(h,property,otherProperty,prospects,as,get) {
+ const unit=(identifier,at=property)=>h.command('unit.add',{propertyId:at.id,identifier,bedrooms:2,bathrooms:1})
+ const vacant=await unit('2B'),occupied=await unit('4C'),laterOccupied=await unit('8A'),outside=await unit('1A',otherProperty)
+ const occupy=u=>h.command('tenancy.create',{...tenancyInput,unitId:u.id,tenantName:'Private Resident',startDate:'2026-10-20',endDate:'2026-11-10'})
+ await occupy(occupied)
+ const command='prospect.showing.offer',day='2026-10-29',staff=as('leasing')
+ const input=(p,u,start,end)=>({prospectId:p.id,unitId:u.id,day,start,end})
+ const base=input(prospects[0],vacant,'09:00','10:00')
+ await h.command(command,base,{...as('reader'),status:403})
+ await h.command(command,base,{...as('westlease'),status:404})
+ await h.command(command,{...base,unitId:outside.id},{...staff,status:404})
+ assert.equal((await h.command(command,{...base,unitId:occupied.id},{...staff,status:409})).error,'unit_occupied')
+ await h.command(command,{...base,day:'2026-11-01',start:'01:15',end:'02:00'},{...staff,status:400})
+ // Use the actual staff form door for the first offer and the command door for the additional windows.
+ const offered=await h.request('/app/command',{...staff,method:'POST',form:new URLSearchParams({...base,command,tab:'prospects'})})
+ assert.equal(offered.status,303)
+ const linkFrom=(html,name)=>{
+  const cards=[...html.matchAll(/<article class="card"><h3>(Sam Park(?: Jr)?) <span[\s\S]*?<\/article>/g)]
+  const card=cards.find(match=>match[1]===name)?.[0]??''
+  const link=card.match(/name="showingLink" type="url" readonly value="([^"]+)"/)?.[1]
+  assert.ok(link,'leasing can copy the private link from the right prospect card')
+  const parsed=new URL(link)
+  return {card,path:parsed.pathname+parsed.search}
+ }
+ const staffPage=async()=>await(await h.request('/app?tab=prospects',staff)).text()
+ const earlyLink=linkFrom(await staffPage(),'Sam Park')
+ const cases=[]
+ for (const [index,prospect] of prospects.entries()) {
+  const offer=(u,start,end)=>h.command(command,input(prospect,u,start,end),staff)
+  const exact=index ? await offer(vacant,'09:00','10:00') : null
+  const overlap=await offer(vacant,'09:30','10:30'),alternate=await offer(vacant,'11:00','12:00')
+  const invalidated=await offer(laterOccupied,'13:00','14:00')
+  cases.push({prospect,exact:exact?.id,overlap:overlap.id,alternate:alternate.id,invalidated:invalidated.id})
+ }
+ await occupy(laterOccupied)
+ const staffHtml=await staffPage()
+ const readerHtml=await(await h.request('/app?tab=prospects',as('reader'))).text()
+ const otherHtml=await(await h.request('/app?tab=prospects',as('westlease'))).text()
+ assert.ok(!readerHtml.includes('name="showingLink"')&&!otherHtml.includes('name="showingLink"'))
+ for (const [index,c] of cases.entries()) {
+  const {card,path}=linkFrom(staffHtml,index ? 'Sam Park Jr' : 'Sam Park')
+  assert.ok(card.includes('Offer showing slot'))
+  assert.ok(!card.includes('>Unit 4C</option>')&&!card.includes('>Unit 8A</option>'))
+  c.path=path
+ }
+ const read=c=>h.request(c.path,{as:''})
+ const submit=(c,action,offerId='',currentId='',opts={})=>h.request(c.path,{
+  as:'',method:'POST',form:new URLSearchParams({action,offerId,currentId}),...opts,
+ })
+ const bookingId=html=>{
+  const value=html.match(/name="currentId" value="([^"]+)"/)?.[1]
+  assert.ok(value,'the page identifies the current reservation for safe changes')
+  return value
+ }
+ const [first,second]=cases
+ assert.equal((await read(earlyLink)).status,200)
+ assert.equal((await submit(earlyLink,'book',first.alternate)).status,409,'a link cannot book times beyond its expiry')
+ const response=await read(first)
+ assert.equal(response.status,200)
+ assert.equal(response.headers.get('cache-control'),'private, no-store')
+ assert.equal(response.headers.get('referrer-policy'),'strict-origin')
+ const page=await response.text()
+ assert.match(page,/Thursday, October 29, 2026, 9:00 AM PDT/)
+ assert.ok(!/Sam Park|Private Resident|4C|8A/.test(page),'the private page projects only bookable times on this record')
+ first.exact=[...page.matchAll(/<option value="([^"]+)">Unit 2B · [^<]*9:00 AM PDT/g)][0]?.[1]
+ assert.ok(first.exact)
+ assert.equal((await read({path:first.path.slice(0,-1)+(first.path.endsWith('0')?'1':'0')})).status,404)
+ assert.equal((await h.request('/showing',{as:''})).status,404)
+ assert.equal((await submit(first,'book',first.exact,'',{originHeader:'https://other.example.test'})).status,403)
+ assert.equal((await submit(first,'book',second.exact)).status,409,'a valid invitation cannot claim another prospect’s offer')
+ assert.equal((await submit(first,'book',first.invalidated)).status,409,'recheck occupancy after an offer was issued')
+ const race=await h.atOnce(cases.map(c=>[c.path,{as:'',method:'POST',form:new URLSearchParams({action:'book',offerId:c.exact,currentId:''})}]))
+ assert.deepEqual(race.map(r=>r.status).sort(),[303,409],'exactly one of two competing prospects can claim the unit')
+ const winner=race[0].status===303?first:second,loser=winner===first?second:first
+ const booked=await(await read(winner)).text(),oldId=bookingId(booked)
+ assert.match(booked,/Booked: Unit 2B/)
+ assert.equal((await get(winner.prospect.id)).stage,'showing_scheduled')
+ assert.equal((await submit(loser,'book',loser.overlap)).status,409,'partial overlaps also conflict')
+ assert.equal((await submit(winner,'book',winner.alternate,oldId)).status,303)
+ assert.equal((await submit(winner,'cancel','',oldId)).status,409,'a stale form cannot cancel the new booking')
+ const newId=bookingId(await(await read(winner)).text())
+ assert.equal((await submit(loser,'book',loser.exact)).status,303,'rescheduling releases the previous window')
+ assert.equal((await submit(winner,'book',winner.overlap,newId)).status,409,'failed reschedule preserves the current reservation')
+ assert.equal(bookingId(await(await read(winner)).text()),newId)
+ assert.equal((await submit(winner,'cancel','',newId)).status,303)
+ const loserId=bookingId(await(await read(loser)).text())
+ assert.equal((await submit(loser,'book',loser.alternate,loserId)).status,303,'cancellation releases the time')
+ const staffAfter=await staffPage()
+ assert.ok(staffAfter.includes(' · rescheduled')&&staffAfter.includes(' · cancelled')&&staffAfter.includes(' · booked'))
+ const winnerRecord=await get(winner.prospect.id)
+ assert.deepEqual(winnerRecord.history.filter(e=>e.kind.startsWith('showing_')&&e.recorded_by==='prospect:showing').map(e=>e.kind),
+  ['showing_booked','showing_rescheduled','showing_cancelled'])
+ await h.setTime('2026-10-29T17:01:00.000Z')
+ assert.equal((await read(earlyLink)).status,404,'the old invitation expires with its last offered window')
+ assert.equal((await read(first)).status,200,'the replacement invitation is still current')
+ await h.setTime('2026-10-27T16:00:00.000Z')
+ const loserRecord=await get(loser.prospect.id)
+ await h.command('prospect.stage',{prospectId:loser.prospect.id,version:loserRecord.version,stage:'lost',lostReason:'price',on:'2026-10-27',reference:'Prospect closed'},staff)
+ assert.equal((await read(loser)).status,404,'closing a prospect ends their link')
+ assert.equal((await submit(winner,'book',winner.alternate)).status,303,'closing a prospect releases their booking')
+ const latest=await get(winner.prospect.id)
+ await h.command('prospect.erase',{prospectId:winner.prospect.id,version:latest.version,reason:'Prospect requested erasure'})
+ assert.equal((await read(winner)).status,404,'erasing a prospect ends their link')
 }

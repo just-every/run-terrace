@@ -1,9 +1,10 @@
+import { closeBookings } from './showing-repository'
 import { workflowSendClaim } from './workflow-mail'
 // LEASE-005. Prospect records on a property, recorded by the owner, portfolio managers and leasing staff in that
 // portfolio. A lead whose email or phone matches an open prospect in the same portfolio is held as a possible
 // duplicate until a person merges it or keeps it separate; nothing merges by itself. First-contact source is fixed;
 // later sources are added to the history. Terrace sends nothing to a prospect: each response is recorded by staff.
-// Showings and applications are staff-recorded stages until LEASE-006 and LEASE-007 carry them. Staff email a prospect
+// Native vacancy bookings record the showing-scheduled stage. Staff can still record external stages and email a prospect
 // from the record through the installation's mail provider only with email consent granted (ct ruling 19:01Z);
 // phone and text stay staff-recorded until PORTAL-005.
 import { all, allow, cents, commit, date, email, guard, id, insist, one, reachesPortfolio, sql, text, type Context, type Row } from './core'
@@ -122,11 +123,11 @@ export async function prospectCommand(c: Context, command: string, p: Row): Prom
   const reason = String(p.lostReason)
   insist(LOST.some(x => x[0] === reason), 'invalid_input', 'Choose why the prospect was lost.')
   const note = reason === 'other' ? text(p.note, 'Lost note', 500) : (p.note ? text(p.note, 'Lost note', 500) : null)
-  await commit(c, [versionGuard(c, r), touch(c, r, "stage='lost',lost_reason=?,lost_note=?", reason, note), event(c, r.id, 'stage', { from: r.stage, to: 'lost', on, reason, note }, reference)], command, r.id)
+  await commit(c, [versionGuard(c, r), touch(c, r, "stage='lost',lost_reason=?,lost_note=?", reason, note), closeBookings(c, r.id), event(c, r.id, 'stage', { from: r.stage, to: 'lost', on, reason, note }, reference)], command, r.id)
   return { id: r.id, version: version + 1, tab: 'prospects', notice: 'Marked lost.' }
  }
  insist(STAGES.indexOf(stage) > STAGES.indexOf(r.stage), 'invalid_stage', 'Move the prospect forward: showing scheduled, shown, applied, offer or leased.')
- await commit(c, [versionGuard(c, r), touch(c, r, 'stage=?', stage), event(c, r.id, 'stage', { from: r.stage, to: stage, on }, reference)], command, r.id)
+ await commit(c, [versionGuard(c, r), touch(c, r, 'stage=?', stage), ...(stage === 'leased' ? [closeBookings(c, r.id)] : []), event(c, r.id, 'stage', { from: r.stage, to: stage, on }, reference)], command, r.id)
  return { id: r.id, version: version + 1, tab: 'prospects', notice: `Stage: ${stage.replace('_', ' ')}.` }
 }
 
