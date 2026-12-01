@@ -116,6 +116,50 @@ export async function ownershipData(c: Context) {
 export const sharesOn = (data: Row | undefined, day: string) => inForce(data?.sets ?? [], day, 'effective_from')
 export const agreementOn = (data: Row | undefined, day: string) => inForce(data?.agreements ?? [], day, 'starts')
 
+/** Only the dated share sets needed to authorize and allocate this property's receipts. */
+export async function ownerPropertyShareSets(c: Context, propertyId: string, asOf: string, ownerId: string) {
+ const rows = await all(c, `SELECT s.id,s.effective_from,h.owner_id,h.share_bp
+  FROM tt_ownership_sets s JOIN tt_ownership_shares h ON h.set_id=s.id
+  WHERE s.property_id=? AND s.effective_from<=? AND EXISTS (
+   SELECT 1 FROM tt_ownership_shares mine WHERE mine.owner_id=? AND mine.set_id=(
+    SELECT id FROM tt_ownership_sets WHERE property_id=s.property_id AND effective_from<=?
+    ORDER BY effective_from DESC LIMIT 1
+   )
+  ) ORDER BY s.effective_from,h.position`, propertyId, asOf, ownerId, asOf)
+ const sets = new Map<string, { effective_from: string; shares: Row[] }>()
+ for (const row of rows) {
+  const set = sets.get(row.id)
+  if (set) set.shares.push(row)
+  else sets.set(row.id, { effective_from: row.effective_from, shares: [row] })
+ }
+ return { sets: [...sets.values()] }
+}
+
+export const recordedPropertyReceipts = (c: Context, propertyId: string, from: string, to: string) =>
+ all(c, `SELECT u.id AS unit_id,r.amount_cents,r.received_date,r.reference,x.id AS refund_id,
+  COALESCE(original.received_date,r.received_date) AS allocation_date,t.address,t.currency,t.currency_confirmed
+  FROM tt_net_receipts r LEFT JOIN tt_receipts original ON original.id=r.reversal_of
+  LEFT JOIN tt_financial_recordings x ON x.id=r.id AND x.receipt_id=r.reversal_of
+  JOIN tt_charges q ON q.id=r.charge_id JOIN tt_tenancies t ON t.id=q.tenancy_id JOIN tt_units u ON u.id=t.unit_id
+  WHERE u.property_id=? AND r.received_date BETWEEN ? AND ? AND q.tax_rule_id IS NULL ORDER BY r.received_date,r.created_at`, propertyId, from, to)
+
+/** Received housing authority allocations and partial refunds already have exact beneficiary cash lines. */
+export function ownerJournalUnitCollections(c: Context, ownerId: string, propertyId: string, from: string, to: string) {
+ return all<{ unit_id: string; cents: number }>(c, `SELECT u.id AS unit_id,SUM(l.debit_cents-l.credit_cents) AS cents
+  FROM tt_journal_lines l JOIN tt_tenancies t ON t.id=l.tenancy_id
+  JOIN tt_units u ON u.id=t.unit_id AND u.property_id=l.property_id
+  WHERE l.owner_key=? AND l.property_id=? AND l.day BETWEEN ? AND ? AND l.account='cash'
+   AND (l.source_kind='hap_receipt' OR (l.source_kind='refund' AND EXISTS (
+    SELECT 1 FROM tt_financial_recordings x JOIN tt_receipts r ON r.id=x.receipt_id
+    JOIN tt_charges q ON q.id=r.charge_id WHERE x.id=l.source_id AND q.tax_rule_id IS NULL
+   ))) GROUP BY u.id`, ownerId, propertyId, from, to)
+}
+
+export function ownerReceiptShare(data: Row | undefined, receipt: Row, ownerId: string) {
+ const set = sharesOn(data, receipt.allocation_date)
+ return set && split(receipt.amount_cents, set.shares).find(s => s.ownerId === ownerId)
+}
+
 /** One owner's allocated receipts from..to (inclusive, property-local received dates) on properties the viewer reaches. */
 export async function ownerStatement(c: Context, ownerId: unknown, fromValue: unknown, toValue: unknown, propertyId?: string) {
  allow(c, 'reports.read')
@@ -126,12 +170,11 @@ export async function ownerStatement(c: Context, ownerId: unknown, fromValue: un
  const data = await ownershipData(c), rows: Row[] = [], reserves: Row[] = []
  for (const p of props) {
   const d = data.byProperty[p.id]
-  const receipts = await all(c, 'SELECT r.amount_cents,r.received_date,r.reference,original.received_date AS allocation_date,t.address,t.currency,t.currency_confirmed FROM tt_net_receipts r LEFT JOIN tt_receipts original ON original.id=r.reversal_of JOIN tt_charges q ON q.id=r.charge_id JOIN tt_tenancies t ON t.id=q.tenancy_id JOIN tt_units u ON u.id=t.unit_id WHERE u.property_id=? AND r.received_date BETWEEN ? AND ? AND q.tax_rule_id IS NULL ORDER BY r.received_date,r.created_at', p.id, from, to)
+  const receipts = await recordedPropertyReceipts(c, p.id, from, to)
   for (const r of receipts) {
-   const allocationDay=r.allocation_date??r.received_date
-   const set = sharesOn(d, allocationDay), mine = set ? split(r.amount_cents, set.shares).find(s => s.ownerId === o.id) : undefined
+   const mine = ownerReceiptShare(d, r, o.id)
    if (!mine) continue
-   const a = agreementOn(d, allocationDay), feeCents = a ? fee(mine.cents, a.fee_bp) : 0
+   const a = agreementOn(d, r.allocation_date), feeCents = a ? fee(mine.cents, a.fee_bp) : 0
    rows.push({ date: r.received_date, property: p.name, address: r.address, reference: r.reference, currency: shown(r), receiptCents: r.amount_cents, shareBp: mine.bp, allocatedCents: mine.cents, feeBp: a?.fee_bp ?? 0, feeCents, netCents: mine.cents - feeCents, agreementReference: a?.reference ?? null })
   }
   // The reserve requirement is split like income: per stretch of the period with one share set and one agreement in force.

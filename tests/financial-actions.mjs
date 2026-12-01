@@ -83,6 +83,18 @@ async function roundingJourney(){
   const journal=await(await h.request('/api/journal?tenancyId='+t.id)).json(),entries=journal.entries.filter(j=>j.source_kind==='refund'),totals=new Map()
   for(const j of entries)totals.set(j.owner_key,(totals.get(j.owner_key)??0)+j.lines.find(l=>l.account==='cash').credit)
   assert.deepEqual([...totals].sort(),[[owners[0].id,4],[owners[1].id,1],[owners[2].id,1]].sort(),'repeated small refunds exhaust each original owner allocation exactly, never overdraw it')
+  await h.stepUp()
+  for(const [i,n] of ['A','B','C'].entries()){
+   const email='rounding-'+n.toLowerCase()+'@example.test'
+   await h.command('portal.invite',{kind:'owner',ownerId:owners[i].id,email,displayName:'Rounding '+n,source:'Refund review'})
+   const cookie=await h.portalSignIn(email),snapshot=async asOf=>{
+    const response=await h.request('/portal/api/owner-occupancy?'+new URLSearchParams({propertyId:p.id,asOf}),{as:cookie})
+    assert.equal(response.status,200)
+    return (await response.json()).units[0].collections
+   }
+   assert.deepEqual(await snapshot('2026-10-09'),[{currency:'USD',cents:[4,1,1][i]}])
+   assert.deepEqual(await snapshot('2026-10-10'),[{currency:'USD',cents:0}],'the portal nets each owner’s exact recorded refund share')
+  }
   assert.equal((await h.state(t.id)).ledger.balanceCents,6)
   const large=await h.command('rent.charge',{tenancyId:t.id,dueDate:'2026-10-01',amount:'999999.99',description:'Large exact-cent receipt',reference:'synthetic-terrace-129'}),largeReceipt=await h.command('rent.receipt',{chargeId:large.id,amount:'999999.99',receivedDate:'2026-10-02',method:'card',reference:'synthetic-terrace-130'})
   for(const[i,amount]of ['999999.98','0.01'].entries()){

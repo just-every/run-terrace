@@ -7,7 +7,7 @@ import { fontHead } from '../base/font-head'
 import { escape as e, money, type Row } from './core'
 import { usDate } from './format'
 import {monthlyStatementDetails,publicationVersions} from './owner-publication-view'
-import type { ownerRepairUpdates } from './portal-data'
+import type { ownerOccupancy, ownerRepairUpdates } from './portal-data'
 
 type RepairUpdate = Awaited<ReturnType<typeof ownerRepairUpdates>>[number]
 
@@ -49,10 +49,29 @@ export function depositReceiptPage(person:Row,receipt:Row) {
   <dt>Amount received</dt><dd>${money(receipt.amountCents,'USD')}</dd>
  </dl><p>This acknowledges the security deposit installment recorded by management as received outside Terrace.</p></section>`,person)
 }
-export function ownerPage(person: Row, d: Row, from: string, to: string, publications:Row[]) {
+type OwnerOccupancy = Awaited<ReturnType<typeof ownerOccupancy>>
+
+function occupancySection(properties: Row[], publications: Row[], occupancy: OwnerOccupancy) {
+ if (!properties.length) return ''
+ const options = properties.map(p => `<option value="${e(p.id)}"${p.id === occupancy?.propertyId ? ' selected' : ''}>${e(p.name)} · ${e(p.address)}</option>`).join('')
+ const filters = `<form method="get" action="/portal/owner"><label><span id="occupancy-property-label">Property</span><select name="propertyId" aria-labelledby="occupancy-property-label" required>${options}</select></label><label>As of date<input type="date" name="asOf" value="${e(occupancy?.asOf)}" required></label><button type="submit">View occupancy and rent</button></form>`
+ if (!occupancy) return `<section><h2>Occupancy and rent</h2><p>Choose a date within one of your ownership periods above.</p>${filters}</section>`
+ const rows = occupancy.units.map(u => {
+  const state = u.state === 'occupied' ? 'Occupied' : 'Vacant'
+  const rent = u.contractRentCents === null || u.currency === null ? '—' : `${money(u.contractRentCents, u.currency)} · ${e(u.cadence)}`
+  const collections = u.collections.map(x => money(x.cents, x.currency)).join(' · ') || '—'
+  return `<tr><th scope="row">${e(u.unit)}</th><td>${state}</td><td>${rent}</td><td>${collections}</td></tr>`
+ }).join('')
+ const property = properties.find(p => p.id === occupancy.propertyId)
+ const period = `${usDate(occupancy.collectionFrom)} through ${usDate(occupancy.asOf)}`
+ const table = rows ? `<div class="table-scroll" tabindex="0" aria-label="Unit occupancy and rent" style="overflow-x:auto"><table><thead><tr><th scope="col">Unit</th><th scope="col">Occupancy</th><th scope="col">Contracted rent</th><th scope="col">Your share of recorded collections</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No units are recorded for this property.</p>'
+ return `<section><h2>Occupancy and rent</h2>${filters}<h3>${e(property?.name)} · ${usDate(occupancy.asOf)}</h3><p>Your share on this date is ${(occupancy.shareBp / 100).toFixed(2)}%. Collections cover ${period} and include amounts allocated to you. Recorded collections do not confirm bank settlement.</p>${table}</section>`
+}
+
+export function ownerPage(person: Row, d: Row, from: string, to: string, publications: Row[], occupancy: OwnerOccupancy) {
  const props = d.properties.map((p: Row) => `<article><h3>${e(p.name)}</h3><p>${e(p.address)}</p><ul>${p.periods.map((x: Row) => `<li>${usDate(x.from)} to ${x.to ? usDate(x.to) : 'now'} · ${(x.shareBp / 100).toFixed(2)}% share</li>`).join('')}</ul>${p.payerBalances?`<h4>Separate payer balances</h4><p>Your resident receivable: ${money(p.payerBalances.residentCents,'USD')}; your PHA receivable: ${money(p.payerBalances.phaCents,'USD')}; combined: ${money(p.payerBalances.totalCents,'USD')}.</p><p>${e(p.payerBalances.boundary)}</p>`:''}</article>`).join('')
  const repairs = d.repairUpdates.map((r: RepairUpdate) => `<li><a href="${e(r.url)}">${e(r.property)} · Unit ${e(r.unit)} · ${e(r.title)}</a> · ${money(r.approvedCostCents,'USD')}</li>`).join('')
- return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section>
+ return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section>${occupancySection(d.properties, occupancy)}
  <section><h2>Repair updates</h2>${repairs ? `<ul>${repairs}</ul>` : '<p>No completed repairs with approved invoices.</p>'}</section>
  <section><h2>Published monthly statements</h2>${publications.length?publicationVersions(publications):'<p>No monthly statements have been published for you.</p>'}</section>
  <section><h2>Allocation statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)

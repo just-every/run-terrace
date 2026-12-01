@@ -147,7 +147,24 @@ try{
    }
    await context.close()
   }
-  if(phase==='portal-people')for(const [name,cookie,path] of [['resident',cookies.resident,'/portal/lease?tenancy='+north.id],['delegate',cookies.delegate,'/portal/lease?tenancy='+north.id],['owner',cookies.owner1,'/portal/owner'],['sold-owner',cookies.owner2,'/portal/owner'],['sold-owner-statement',cookies.owner2,'/portal/owner-statement?from=2026-10-01&to=2026-12-31'],['owner-statement',cookies.owner1,'/portal/owner-statement?from=2026-01-01&to=2026-12-31'],['vendor',cookies.vendor2,'/portal/work'],['home',cookies.resident,'/portal']]){const {context,page}=await open(r.origin,cookie);await page.goto(r.origin+path);await page.getByRole('heading',{level:1}).waitFor();if(name==='delegate')assert.equal(await page.getByRole('heading',{name:'Recorded payments'}).count(),0);await shoot(page,'portal-'+name);await context.close()}
+  if(phase==='portal-people'){
+   for(const [name,cookie,path] of [['resident',cookies.resident,'/portal/lease?tenancy='+north.id],['delegate',cookies.delegate,'/portal/lease?tenancy='+north.id],['owner',cookies.owner1,'/portal/owner'],['sold-owner',cookies.owner2,'/portal/owner'],['sold-owner-statement',cookies.owner2,'/portal/owner-statement?from=2026-10-01&to=2026-12-31'],['owner-statement',cookies.owner1,'/portal/owner-statement?from=2026-01-01&to=2026-12-31'],['vendor',cookies.vendor2,'/portal/work'],['home',cookies.resident,'/portal']]){const {context,page}=await open(r.origin,cookie);await page.goto(r.origin+path);await page.getByRole('heading',{level:1}).waitFor();if(name==='delegate')assert.equal(await page.getByRole('heading',{name:'Recorded payments'}).count(),0);await shoot(page,'portal-'+name);await context.close()}
+   const {context,page}=await open(r.origin,cookies.owner2)
+   for(const [width,height] of [[1440,900],[390,844]]){
+    await page.setViewportSize({width,height})
+    await page.goto(r.origin+'/portal/owner')
+    const property=page.getByLabel('Property',{exact:true})
+    assert.equal(await property.locator('option').count(),1)
+    await property.selectOption({label:'North House · 1 North Road, Oakland, CA 94607'})
+    await page.getByLabel('As of date').fill('2026-09-30')
+    await page.getByRole('button',{name:'View occupancy and rent'}).click()
+    const table=page.getByRole('table').filter({has:page.getByRole('columnheader',{name:'Contracted rent'})})
+    await table.getByRole('row').filter({hasText:'4B'}).getByRole('cell',{name:'$500.00',exact:true}).waitFor()
+    await table.getByRole('row').filter({hasText:'4C'}).getByRole('cell',{name:'Vacant',exact:true}).waitFor()
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'owner occupancy fits '+width)
+   }
+   await context.close()
+  }
   if(phase==='portal-revoked'){const {context,page}=await open(r.origin,cookies.resident);await page.goto(r.origin+'/portal/lease?tenancy='+north.id);assert.equal(new URL(page.url()).pathname,'/portal/signin');await shoot(page,'portal-access-ended');await context.close()}
  }})
 }finally{await browser.close()}

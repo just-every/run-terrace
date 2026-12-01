@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b5dcbb5472412d86b1cafbd4099545cd7dd86f675ce95380ecc949c445b5a5ab",
+      "sha256": "a1ab2cf006e60a4cc330f966894ee52612f66fa22ba3fe7d9f1f0b99a549b381",
       "executable": false
     },
     "agent-surface.json": {
@@ -113,7 +113,7 @@
       "executable": false
     },
     "API.md": {
-      "sha256": "7fc54735f902d1f4144f3c08c9b21299bfe1bef9c70a17d4666f2233f921af8e",
+      "sha256": "d375885c52f4caa2b1356289fc6cb90b6b3d70a21c7abe8b6d6b70fd69021192",
       "executable": false
     },
     "base-copies.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "82eda1f5ef6ccbae5c7437030a5db140a07791e81167d58ad6cff7e81cd78be0",
+      "sha256": "6cb43aa96a774f51d15fca6b6e3c0cebb50325f729dfab4d9a2de9f84a464a8e",
       "executable": false
     },
     "DEMO.md": {
@@ -465,7 +465,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "49829a20b324919d2639ed586063a5340547435e1c029b10a1fda9ab6f047766",
+      "sha256": "d5cd7063d3b2880630e0223542cd5731f321c74ff1d1a82a8e92f657e67c6b0b",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -1353,7 +1353,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "c93580a86ee7422c1fe10f00370e38410e85406a3bcc81f124a6a825567fc252",
+      "sha256": "248ef6a8b5e046b55cc3045e8e8018a70812302725ed03f455d92a382e13c3e2",
       "executable": false
     },
     "rer-project.json": {
@@ -1377,7 +1377,7 @@
       "executable": false
     },
     "scripts/contract-docs.mjs": {
-      "sha256": "3b3bc900cff0f65a4953231a3979831de97f3f7b293ac91f568dcbe90ad9953a",
+      "sha256": "d17e9227b4f92eb3ace82c650df50ee2a66a177381e8762b29d124ad769f1d05",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
@@ -4873,7 +4873,7 @@
       "executable": false
     },
     "src/terrace/owners.ts": {
-      "sha256": "b605510f4e85c3b9b445c7575b0b7b0eec4775e301ddcf1a9f222ec6a64029d4",
+      "sha256": "1fb652d10e2546777bcb87a335c22589f61dc81d620062a860a6cb6b70a5438a",
       "executable": false
     },
     "src/terrace/payment-admission.ts": {
@@ -4913,11 +4913,11 @@
       "executable": false
     },
     "src/terrace/portal-data.ts": {
-      "sha256": "667308ed71f770102a942aecd3d4bf21d0d6ffd3167e74e9cc382ad73859a1fa",
+      "sha256": "89be684481a1c4ffac928940e5a66365a4dec2aa772ea3c1556ebfcbe3e0f6f7",
       "executable": false
     },
     "src/terrace/portal-http.ts": {
-      "sha256": "55bf650149dddf35d2592b0ef7bf03557f0831056d47c52f400d228388507cb0",
+      "sha256": "31cc08f06adedc46acdd40507a36ff7c2da5286cd8791eb648738359adc74230",
       "executable": false
     },
     "src/terrace/portal-request-view.ts": {
@@ -4961,7 +4961,7 @@
       "executable": false
     },
     "src/terrace/portal-view.ts": {
-      "sha256": "78cbe1b574590972b86d2e40686945cdcb38d908e0074cb40279e9fcc31f3a3c",
+      "sha256": "500db6885c7f8e1393d2e00d9d3b7ddd9390df55f5fbc01bdc06d36cb60526ef",
       "executable": false
     },
     "src/terrace/portal.ts": {
@@ -5069,7 +5069,7 @@
       "executable": false
     },
     "src/terrace/rent-roll.ts": {
-      "sha256": "3d258b7a9dcebe9b3591ab3c8f7748b06c0d095c3b1a7f05b9d7e3718e4fa9ad",
+      "sha256": "f24418f33b5ceb066ad64513a37653832baf8dedb14edc869c978d61433d0a91",
       "executable": false
     },
     "src/terrace/repair-mail-events.ts": {
@@ -5577,7 +5577,7 @@
       "executable": false
     },
     "tests/documents-browser.mjs": {
-      "sha256": "257f59be1a7093686e46686c18eb2ad09138a236f229fb75210188ff49089fa3",
+      "sha256": "41830e7b7de704db078bffc3cdb3aada278e85dad1c9bbd5f0562c0102a1ac63",
       "executable": false
     },
     "tests/documents.mjs": {
@@ -5609,7 +5609,7 @@
       "executable": false
     },
     "tests/financial-actions.mjs": {
-      "sha256": "f1d0e275c3aa661db3feeef87d3f52966c3806904cf520e2ce3c4b1775001daa",
+      "sha256": "330b668dececd0a5ddf03e28f1cb839e62d3af1b5a53deae57db6ff5ad52f555",
       "executable": false
     },
     "tests/financial-reports-browser.mjs": {
@@ -5641,7 +5641,7 @@
       "executable": false
     },
     "tests/hap-portals.mjs": {
-      "sha256": "33c1e611c1315b4703872a36506b868d9f3f49c6f15786016c011bee4b888b07",
+      "sha256": "8337a97db66cfe04d78a9a0f2630a82652b8b451cc20b5e9821dbf68e27ac979",
       "executable": false
     },
     "tests/hap-remittances.mjs": {
@@ -5797,7 +5797,7 @@
       "executable": false
     },
     "tests/portal.mjs": {
-      "sha256": "d9b03e1e6d22bfdbe4bc29deaddb84b9f48b91db979a24b6d277a0dd4a07b647",
+      "sha256": "11510c8938c6a0f91784d97772c190732f7075b5148e75f7fb22eeb89635bab8",
       "executable": false
     },
     "tests/professional-referrals-browser.mjs": {

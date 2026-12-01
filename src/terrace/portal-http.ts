@@ -30,7 +30,7 @@ import { Fault, audit, guard, insist, recordRead, sql, type Context, type Row } 
 import type { Bindings } from '../auth.server'
 import { csv } from './exports'
 import { ownerStatementTable } from './owners'
-import { invoiceFile, ownerData, ownerPeriodStatement, ownerRepairPhoto, ownerRepairUpdates, residentCsv, residentData, vendorData } from './portal-data'
+import { invoiceFile, ownerData, ownerOccupancy, ownerPeriodStatement, ownerRepairPhoto, ownerRepairUpdates, residentCsv, residentData, vendorData } from './portal-data'
 import { COOKIE, current, portalContext, redeem, hash, linkExpiry, secret, type Portal } from './portal-session'
 import { acceptPage, depositReceiptPage, failurePage, homePage, leasePage, monthlyOwnerStatementPage, ownerPage, ownerRepairPage, shell, signinPage, statementPage, workPage } from './portal-view'
 
@@ -227,7 +227,7 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
    await recordRead(c,'portal.read:owner-invoice',f.id)
    return new Response(new Uint8Array(f.bytes),{headers:headers({'content-type':f.type,'content-disposition':'attachment; filename="'+String(f.name).replace(/[^a-zA-Z0-9._-]/g,'_')+'"','content-security-policy':"default-src 'none'; sandbox"})})
   }
-  if (['/portal/owner', '/portal/api/owner', '/portal/api/owner-invoices', '/portal/owner-statement'].includes(path)) {
+  if (['/portal/owner', '/portal/api/owner', '/portal/api/owner-occupancy', '/portal/api/owner-invoices', '/portal/owner-statement'].includes(path)) {
    if (!ownerGrant) return missing(api)
    if(path==='/portal/owner-statement'&&url.searchParams.has('month')){
     const statement=await publishedOwnerStatement(c,ownerGrant.owner_id,url.searchParams.get('month'),url.searchParams.get('version'))
@@ -238,10 +238,18 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
     })})
     return format==='json'?json(statement):html(monthlyOwnerStatementPage(portal.identity,statement))
    }
+   const propertyId = url.searchParams.get('propertyId'), asOf = url.searchParams.get('asOf')
+   let occupancy = null
+   if (path === '/portal/api/owner-occupancy' || (path === '/portal/owner' && (propertyId !== null || asOf !== null))) {
+    occupancy = await ownerOccupancy(c, ownerGrant.owner_id, propertyId, asOf)
+    if (!occupancy) return missing(api)
+    await recordRead(c, 'portal.read:owner-occupancy', `${occupancy.propertyId} ${occupancy.asOf}`)
+    if (api) return json(occupancy)
+   }
    const d = await ownerData(c, ownerGrant.owner_id), today = now.slice(0, 10), first = d.properties.flatMap(p => p.periods.map(x => x.from)).sort()[0] ?? today
    if (path === '/portal/api/owner' || path === '/portal/owner') {
     const data = {...d, repairUpdates: await ownerRepairUpdates(c, ownerGrant.owner_id)}
-    return path === '/portal/api/owner' ? json(data) : html(ownerPage(portal.identity, data, first, today, await ownerPublicationHistory(c,ownerGrant.owner_id)))
+    return path === '/portal/api/owner' ? json(data) : html(ownerPage(portal.identity, data, first, today, await ownerPublicationHistory(c,ownerGrant.owner_id), occupancy))
    }
    const from = url.searchParams.get('from') ?? first, to = url.searchParams.get('to') ?? today, base = await ownerPeriodStatement(c, ownerGrant.owner_id, from, to), s = {...base,invoices:await ownerInvoices(c,ownerGrant.owner_id,base.expenses)}, format = url.searchParams.get('format') ?? 'html'
    if(path==='/portal/api/owner-invoices'){await recordRead(c,'portal.read:owner-invoices',ownerGrant.owner_id);return json({invoices:s.invoices})}

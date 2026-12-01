@@ -3,6 +3,7 @@ import {journey as residentRequests} from './portal-requests.mjs'
 // assignments, ownership dates and revocation apply on the next request and end the sessions they touch; invitations work
 // once and expire within 7 days; the resident revokes their delegated contact; a restore carries no portal person.
 // PORT-007: a vendor and an unrelated resident are denied every document door.
+// PORTAL-002: joint and former owners read dated occupancy, rent and their own recorded collections.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {crc32} from 'node:zlib'
@@ -10,6 +11,7 @@ import {installation,tenancyInput} from './api/harness.mjs'
 import {selectRepairQuote,completeRepair} from './work-budgets.mjs'
 import {upload} from './record-media.mjs'
 import {storedZipEntries} from './record-media.mjs'
+import {leaseFields} from './leases.mjs'
 const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+n+'\n%%EOF').toString('base64')})
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
 function pngOriginal(note){
@@ -26,8 +28,10 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const nf=await r.command('portfolio.add',{name:'North'}),sf=await r.command('portfolio.add',{name:'South'})
   const np=await r.command('property.add',{portfolioId:nf.id,name:'North House',address:'1 North Road, Oakland, CA 94607',kind:'duplex',timeZone:zone}),sp=await r.command('property.add',{portfolioId:sf.id,name:'South House',address:'2 South Road, Oakland, CA 94607',kind:'duplex',timeZone:zone})
   const nu=await r.command('unit.add',{propertyId:np.id,identifier:'4B',bedrooms:2,bathrooms:1}),su=await r.command('unit.add',{propertyId:sp.id,identifier:'9Z',bedrooms:2,bathrooms:1})
+  const nextUnit=await r.command('unit.add',{propertyId:np.id,identifier:'4C',bedrooms:1,bathrooms:1})
   const north=await r.command('tenancy.create',{...tenancyInput,address:'Unit 4B, North Road, Oakland, CA',unitId:nu.id,tenantName:'North Resident',tenantEmail:'northres@example.test',ownerName:'LANDLORD-SENTINEL',ownerEmail:'landlord-sentinel@example.test',startDate:'2026-08-01',endDate:'2027-07-31',rent:'1000.00',cadence:'monthly'})
   const south=await r.command('tenancy.create',{...tenancyInput,address:'Unit 9Z, SOUTH-SENTINEL Road, Oakland, CA',unitId:su.id,tenantName:'South Person',tenantEmail:'southres@example.test',startDate:'2026-08-01',endDate:'2027-07-31',rent:'900.00',cadence:'monthly'})
+  const next=await r.command('tenancy.create',{...tenancyInput,unitId:nextUnit.id,tenantName:'Future Resident',tenantEmail:'future@example.test',startDate:'2026-10-02',endDate:'2027-09-30',rent:'825.00',cadence:'monthly'})
   const owner=(name,email)=>r.command('owner.add',{kind:'individual',legalName:name,email,mailingAddress:'Owner mailing address'})
   const o1=await owner('Rowan Ellis','rowan@example.test'),o2=await owner('Sam Oakes','sam@example.test'),o3=await owner('Other Owner Sentinel','other-owner@example.test')
   await r.command('ownership.set',{propertyId:np.id,effectiveFrom:'2026-01-01',reason:'Original ownership',shares:[{ownerId:o1.id,percent:'50'},{ownerId:o2.id,percent:'50'}]})
@@ -108,13 +112,46 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   assert.equal((await r.request('/portal/api/me')).status,401)
   // Joint owners see their own ownership periods; a dated transfer changes what each sees on the next request.
   const stmt=async(k)=>(await data(k,'/portal/owner-statement?from=2026-01-01&to=2026-12-31&format=json'))
+  const occupancyPath=(asOf,propertyId=np.id,path='/portal/api/owner-occupancy')=>path+'?'+new URLSearchParams({propertyId,asOf})
+  const beforeTransfer=occupancyPath('2026-09-30'),transferDay=occupancyPath('2026-10-01'),afterTransfer=occupancyPath('2026-10-02')
+  const jointSnapshot={propertyId:np.id,asOf:'2026-09-30',shareBp:5000,collectionFrom:'2026-09-01',units:[
+   {unit:'4B',state:'occupied',contractRentCents:100000,currency:'USD',cadence:'monthly',collections:[{currency:'USD',cents:50000}]},
+   {unit:'4C',state:'vacant',contractRentCents:null,currency:null,cadence:null,collections:[]},
+  ]}
+  const picker=await body('owner1','/portal/owner')
+  assert.match(picker,/<form method="get" action="\/portal\/owner"><label><span id="occupancy-property-label">Property<\/span><select name="propertyId" aria-labelledby="occupancy-property-label" required>/)
+  assert.match(picker,/<input type="date" name="asOf"/)
+  assert.ok(picker.includes(np.id)&&!picker.includes(sp.id),'the property picker lists only owned properties')
+  const snapshotPage=await body('owner2',occupancyPath('2026-09-30',np.id,'/portal/owner'))
+  assert.match(snapshotPage,/<th scope="row">4B<\/th><td>Occupied<\/td><td>\$1,000\.00 · monthly<\/td><td>\$500\.00<\/td>/)
+  assert.match(snapshotPage,/<th scope="row">4C<\/th><td>Vacant<\/td>/)
+  assert.doesNotMatch(snapshotPage,/North Resident|northres@example\.test|Future Resident|Rowan Ellis|NORTH-RCPT|South House/)
+  assert.deepEqual(await data('owner1',beforeTransfer),jointSnapshot)
+  assert.deepEqual(await data('owner2',beforeTransfer),jointSnapshot)
+  assert.equal((await get('resident',beforeTransfer)).status,404)
+  assert.equal((await get('',beforeTransfer)).status,401)
+  assert.equal((await get('owner1',occupancyPath('2026-02-30'))).status,400)
+  assert.equal((await get('owner1',occupancyPath('2026-09-30',sp.id,'/portal/owner'))).status,404)
+  const unrelated=await get('owner1',occupancyPath('2026-09-30',sp.id))
+  assert.equal(unrelated.status,404)
+  assert.deepEqual(await unrelated.json(),{error:'not_found',message:'Not found.'})
   assert.deepEqual((await data('owner2','/portal/api/owner')).properties[0].periods,[{from:'2026-01-01',to:null,shareBp:5000}])
   assert.deepEqual((await stmt('owner2')).rows.map(x=>x.allocatedCents),[50000,50000]);assert.deepEqual((await stmt('owner1')).rows.map(x=>x.allocatedCents),[50000,50000])
   await r.command('ownership.set',{propertyId:np.id,effectiveFrom:'2026-10-01',reason:'Sam sold to Rowan',shares:[{ownerId:o1.id,percent:'100'}]})
   // The dated change ends both owners' sessions on their next request; nobody else is signed out. Signed in again, each sees it.
   for(const k of ['owner1','owner2'])assert.equal((await get(k,'/portal/api/owner')).status,401,k+' session ended by the ownership change')
+  assert.equal((await get('owner2',beforeTransfer)).status,401)
   for(const k of ['resident','delegate','vendor1','south'])assert.equal((await get(k,'/portal/api/me')).status,200,k+' stays signed in')
   await again('owner1','rowan@example.test');await again('owner2','sam@example.test')
+  assert.deepEqual(await data('owner2',beforeTransfer),jointSnapshot,'the former owner can still see the day they owned')
+  assert.equal((await get('owner2',transferDay)).status,404,'the sale date belongs to the new ownership set')
+  assert.equal((await get('owner2',occupancyPath('2026-10-02',np.id,'/portal/owner'))).status,404)
+  const onTransfer=await data('owner1',transferDay)
+  assert.deepEqual([onTransfer.shareBp,onTransfer.collectionFrom,onTransfer.units[0].collections],[10000,'2026-10-01',[]],'the new owner cannot see receipts beyond the selected date')
+  const later=await data('owner1',afterTransfer)
+  assert.deepEqual(later.units[0],{...jointSnapshot.units[0],collections:[{currency:'USD',cents:100000}]})
+  assert.equal(onTransfer.units[1].state,'vacant')
+  assert.deepEqual(later.units[1],{unit:'4C',state:'occupied',contractRentCents:82500,currency:'USD',cadence:'monthly',collections:[]},'occupancy and rent change on the move-in date')
   assert.deepEqual((await data('owner2','/portal/api/owner')).properties[0].periods,[{from:'2026-01-01',to:'2026-09-30',shareBp:5000}])
   assert.deepEqual((await stmt('owner2')).rows.map(x=>[x.date,x.allocatedCents]),[['2026-09-02',50000]],'the former owner loses October at once')
   assert.deepEqual((await data('owner1','/portal/api/owner')).properties[0].periods,[{from:'2026-01-01',to:'2026-09-30',shareBp:5000},{from:'2026-10-01',to:null,shareBp:10000}])
@@ -122,6 +159,22 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const sold=await data('owner2','/portal/owner-statement?from=2026-10-01&to=2026-12-31&format=json');assert.deepEqual([sold.rows,sold.expenses],[[],[]],'after the sale the former owner reads the periods they owned and nothing after')
   assert.ok((await body('owner1','/portal/owner-statement?from=2026-01-01&to=2026-12-31&format=csv')).includes('Terrace owner allocation statement'))
   assert.equal((await get('owner1','/portal/owner-statement?from=bad&to=2026-12-31')).status,400)
+  const amendment=leaseFields(next.id,'2026-10-15','875','0','0','Dated rent amendment')
+  amendment.terms=amendment.terms.filter(term=>term.kind==='rent')
+  const prepared=await r.command('lease.prepare',amendment)
+  const amended=occupancyPath('2026-10-15')
+  assert.equal((await data('owner1',amended)).units[1].contractRentCents,82500,'a draft does not change contracted rent')
+  const preview=await r.command('lease.preview',{leaseId:prepared.leaseId,month:'2026-10'})
+  await r.command('lease.approve',{leaseId:prepared.leaseId,month:'2026-10',fingerprint:preview.fingerprint},{as:staff.approver})
+  assert.equal((await data('owner1',occupancyPath('2026-10-14'))).units[1].contractRentCents,82500)
+  assert.equal((await data('owner1',amended)).units[1].contractRentCents,87500,'approved rent applies on its effective day')
+  const renewal=await r.command('renewal.prepare',{tenancyId:next.id,endDate:'2028-09-30',rent:'900',source:'Renewal letter'})
+  await r.command('proposal.approve',{proposalId:renewal.id},{as:staff.approver})
+  assert.equal((await data('owner1',occupancyPath('2027-09-30'))).units[1].contractRentCents,87500)
+  assert.equal((await data('owner1',occupancyPath('2027-10-01'))).units[1].contractRentCents,90000,'an open-ended signed term stops at the following renewal')
+  const original=(await r.state(north.id)).ledger.receipts.find(x=>x.reference==='NORTH-RCPT-2026-09-02')
+  await r.command('rent.reverse-receipt',{receiptId:original.id,day:'2026-10-10',reference:'NORTH-REVERSAL',reason:'Correction of September receipt'})
+  assert.deepEqual((await data('owner1',occupancyPath('2026-10-10'))).units[0].collections,[{currency:'USD',cents:50000}],'a reversal uses the original joint share, even after the transfer')
   // PORTAL-003: one exact, affirmative vendor response; it changes no approval or dispatch state.
   const responseVersion=String((await r.state(north.id)).work.jobs.find(j=>j.id===job.id).version)
   const respond=(k,fields={},opts={})=>r.request('/portal/api/work-response',{method:'POST',as:cookies[k]??'',form:new URLSearchParams({jobId:job.id,version:responseVersion,outcome:'accepted',consent:'yes',...fields}),...opts})
@@ -435,6 +488,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   // The crawl again after revocation: every page, download and API the revoked people reached before is closed to them,
   // and the people still holding access see only their own records.
   for(const k of ['resident','owner2','vendor1'])for(const path of pages[k].keys()){const res=await get(k,path),s=res.status;assert.ok(s===401||(s===303&&res.headers.get('location')==='/portal/signin'),`${k} ${path} after revocation was ${s}`)}
+  assert.equal((await get('owner2',beforeTransfer)).status,401,'revocation closes even previously authorized occupancy dates')
   await private_('owner1',['Sam Oakes','North Resident'])(await crawl('owner1'));await private_('vendor2',['RIVER-1','North Resident','Sam Oakes','Rowan Ellis'])(await crawl('vendor2'))
   assert.equal((await r.request('/portal/accept',{method:'POST',as:'',form:new URLSearchParams({token:lateToken})})).status,400,'a revoked person’s unused invitation link is dead')
   assert.equal((await r.request('/portal/signin',{method:'POST',as:'',form:new URLSearchParams({email:'northres@example.test'})})).status,202);assert.equal((await r.request('/portal/signin',{method:'POST',as:'',form:new URLSearchParams({email:'nobody@example.test'})})).status,202)
@@ -449,7 +503,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const restoreToken=r.portalToken('restore@example.test')
   // Every change and every portal read is in the operating history.
   const history=(await(await r.request('/api/history?limit=3000')).json()).rows
-  for(const action of ['portal.invite','portal.revoke','portal.invite.email','portal.read:statement','portal.read:owner-statement','portal.read:invoice'])assert.ok(history.some(x=>x.action===action),action+' is recorded')
+  for(const action of ['portal.invite','portal.revoke','portal.invite.email','portal.read:statement','portal.read:owner-statement','portal.read:owner-occupancy','portal.read:invoice'])assert.ok(history.some(x=>x.action===action),action+' is recorded')
   assert.ok(history.some(x=>x.action==='portal.revoke'&&x.subject===delegateId&&x.actor.startsWith('portal:')&&x.tenancyId===north.id),'the resident’s revocation is recorded as theirs')
   await inspect?.({phase:'portal-revoked',r,north,cookies});
   const archive=await(await r.request('/api/backup')).text(),manifest=JSON.parse(archive.split('\n')[0]);assert.ok(!manifest.tables.some(x=>x.name.startsWith('tt_portal_')),'portal people, links and sessions are never archived');assert.ok(!archive.includes('river@example.test'))
