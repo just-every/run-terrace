@@ -22,6 +22,12 @@ Pending records reserve exact charge allocations atomically but reduce no receiv
 
 `payment.settle` and `payment.fail` take paymentId, reviewed version, on and an external outcome reference. Settlement turns the original reserved allocation into receipts once; failure releases the reservation. Both retain the original policy/source snapshot. A settlement cannot replay after restart or restore. Every existing receipt/reduction door, including concessions and month-close corrections, respects reservations through database guards. A lease that enables policy records funds through the split-payment door instead of bypassing it through a single-charge receipt.
 
+## Record a bank-confirmed ACH return
+
+In **Rent & arrears**, choose a settled ACH under **Split payments and pending funds**, open **Record bank-confirmed ACH return**, and enter the bank's return date and reference. The owner, portfolio managers and bookkeepers can do this within their portfolio scope. Use the date supplied by the bank on or after the settlement, through today at the property.
+
+The return reverses each allocated receipt on that date and removes any unapplied amount from settled credit. The original receipts and settlement remain in the payment history. **Delinquency** shows the bank reference, returned amount, dated reversal sources and current balance for the selected report date. The same date and reference replay safely.
+
 Policy configuration is owner-only. Recording and outcomes preserve existing TER-004/ROLE-001 rent.receipt authority (owner, scoped portfolio manager/bookkeeper). API credentials cannot post. Full policy, payer and source details are restricted to those recording roles; other ledger readers receive aggregate pending/credit figures. These conservative configuration/disclosure defaults await ct approval.
 
 ## Late-fee schedules

@@ -19,7 +19,7 @@ export async function hapActuals(c: Context, t: Row, from: string, to: string) {
   all(c, 'SELECT * FROM tt_hap_changes WHERE tenancy_id=? AND approved_at IS NOT NULL', t.id),
   all(c, 'SELECT * FROM tt_hap_effects WHERE tenancy_id=? ORDER BY posting_day,id', t.id),
   all(c, 'SELECT * FROM tt_payments WHERE tenancy_id=? ORDER BY received_date,id', t.id),
-  all(c, 'SELECT e.* FROM tt_payment_events e JOIN tt_payments p ON p.id=e.payment_id WHERE p.tenancy_id=? ORDER BY e.on_day,e.recorded_at,CASE e.state WHEN \'pending\' THEN 0 ELSE 1 END,e.id', t.id),
+  all(c, "SELECT e.* FROM tt_payment_events e JOIN tt_payments p ON p.id=e.payment_id WHERE p.tenancy_id=? ORDER BY e.on_day,CASE e.state WHEN 'returned' THEN 2 WHEN 'pending' THEN 0 ELSE 1 END,e.recorded_at,e.id", t.id),
   all(c, 'SELECT DISTINCT r.* FROM tt_hap_remittances r LEFT JOIN tt_hap_allocations a ON a.remittance_id=r.id LEFT JOIN tt_hap_charges q ON q.id=a.charge_id WHERE r.source_tenancy_id=? OR q.tenancy_id=? ORDER BY r.received_date,r.id', t.id, t.id),
   all(c, 'SELECT a.*,q.tenancy_id FROM tt_hap_allocations a JOIN tt_hap_charges q ON q.id=a.charge_id WHERE a.remittance_id IN (SELECT id FROM tt_hap_remittances WHERE source_tenancy_id=? UNION SELECT a.remittance_id FROM tt_hap_allocations a JOIN tt_hap_charges q ON q.id=a.charge_id WHERE q.tenancy_id=?)', t.id, t.id),
   all(c, 'SELECT id,unit_id,erased_at FROM tt_tenancies'),

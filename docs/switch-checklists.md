@@ -2086,7 +2086,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** No passed same-capability replacement acceptance establishes this documented workflow. Related native clauses remain context only; their current statuses and gaps do not qualify incumbent replacement.
 
-**Related replacements:** [PAY-008](#clause-pay-008) (missing)
+**Related replacements:** [PAY-008](#clause-pay-008) (partial)
 
 **Official source:** [af-resident](https://www.appfolio.com/help/online-portal), captured 2026-11-05; section “FolioSpace resident and applicant help”, [capture](switch-checklist-sources/af-resident.txt) line 59.
 
@@ -2842,7 +2842,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Same-capability replacement acceptance is unqualified for returned-payment fees and notices. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [PAY-008](#clause-pay-008) (missing); [PAY-011](#clause-pay-011) (partial)
+**Related replacements:** [PAY-008](#clause-pay-008) (partial); [PAY-011](#clause-pay-011) (partial)
 
 **Official source:** [bu-automation](https://www.buildium.com/features/property-management-automation-software/), captured 2026-11-05; section “Returned Payment Automation”, [capture](switch-checklist-sources/bu-automation.txt) line 84.
 
@@ -8537,13 +8537,13 @@ Acceptance source SHA-256: `cf32ec18db5fde3d83cb1e9d3515a31ff9cc62210cbcc260a668
 
 ### Clause PAY-008
 
-**Resolve failed payments returns and disputes — missing.**
+**Resolve failed payments returns and disputes — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `migrations/core/0119_ach_returns.sql`; `src/terrace/payments.ts`; `src/terrace/delinquency-report.ts`; `tests/ach-returns.mjs`
 
-**Remaining clause gap:** Provider failures, returns, disputes and retry controls are absent.
+**Remaining clause gap:** Processor failure and canceled-attempt handling, NSF fees, card disputes and chargebacks, evidence submission, resident communication and mandate-aware retries remain.
 
-Acceptance source SHA-256: `709186ca245b585fea4205d10c99ef1da30321ba4ee4de205b3d22c66cece658`.
+Acceptance source SHA-256: `4fcf6c9647ffab6bf28cb254c2346460ec6628298cdaf891d5a8708d9fbcefef`.
 
 ### Clause PAY-010
 
@@ -8793,7 +8793,7 @@ Acceptance source SHA-256: `1b06c59b9a915e3691b418ef723a275364feef3a98c172ac34bf
 
 **Remaining clause gap:** None in the clause; same-capability checklist qualification still required.
 
-Acceptance source SHA-256: `b8faa96b7202645003dad131df16770b68cea779f6ef217cc4a3e11dec55631c`.
+Acceptance source SHA-256: `54ec39c7475ec3ea44f32f0ba43178448adaff19289e0cd8e43d6e112200d0ab`.
 
 ### Clause SAFE-003
 

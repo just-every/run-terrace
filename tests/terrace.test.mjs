@@ -3,6 +3,7 @@ import {journey as integrationHealthJourney} from './integration-health.mjs'
 import {journey as applicationJourney} from './applications.mjs'
 import {journey as messageJourney} from './messages.mjs'
 import {journey as cardJourney} from './card-payments.mjs'
+import {journey as achReturnJourney} from './ach-returns.mjs'
 import {journey as actionRequestJourney} from './action-requests.mjs'
 import {journey as statementJourney} from './statements.mjs'
 import {journey as reconcileJourney} from './reconcile.mjs'
@@ -50,6 +51,7 @@ test(operatingRiskName,operatingRiskJourney)
 test('OPS-004: owner-only metadata, redacted provider diagnostics, durable counts and inert restore',integrationHealthJourney)
 test('PORTAL-005: approved repair communication, signed replies, arrival confirmation and opt-out survive restore',messageJourney)
 test('PAY-003 and SAFE-006: hosted consent, provider receipts and durable interrupted-payment recovery',cardJourney)
+test('PAY-008: a bank-confirmed ACH return reopens two rent charges exactly once on the return date',achReturnJourney)
 test('PORT-006: sourced handover checklist revisions and linked make-ready tasks preserve separate leases',async()=>{await moveOutJourney();await moveChecklistJourney();await roommateJourney()})
 test('WORK-006: approved email dispatch, technician progress, parts hold, missed visit and reassignment; WORK-007 staff-recorded field evidence bound to approved scope',async()=>{await dispatchJourney({inspect:async c=>{if(c.phase==='replacement-complete')await fieldEvidenceJourney(c)}});await failedDispatchJourney()})
 test('OPS-003: persistent workflow templates run across restarts, escalate to a person and complete only on evidence',async()=>{await workflowJourney();await scheduledJourney()})

@@ -2,6 +2,9 @@
 import {all,allow,can,cents,commit,date,everywhere,guard,id,insist,one,reaches,reachesPortfolio,shown,sql,tenancy,text,type Context,type Row} from './core'
 import {localDate} from './zones'
 export const JOURNAL_COMMANDS=['chart.add','journal.post','journal.reverse','rent.reverse-receipt']
+export function receiptReversal(c:Context,key:string,receiptId:string,day:string,reference:string,reason:string){
+ return sql(c,'INSERT INTO tt_receipt_reversals(id,receipt_id,day,reference,reason,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?)',key,receiptId,day,reference,reason,c.actor.id,c.now)
+}
 export async function journalProperty(c:Context,value:unknown){
  const p=await one(c,'SELECT * FROM tt_properties WHERE id=?',text(value,'Property',100))
  insist(p&&reachesPortfolio(c,p.portfolio_id),'not_found','Property not found.',404);return p
@@ -33,7 +36,7 @@ export async function journalCommand(c:Context,command:string,p:Row):Promise<Row
   const day=date(p.day),reference=text(p.reference,'Reversal reference',500),reason=text(p.reason,'Reversal reason',1000),key=id()
   insist(day>=r.received_date&&day<=localDate(c.now,t.time_zone),'invalid_date','Reverse on or after receipt and no later than today at the property.')
   insist(!await one(c,'SELECT 1 FROM tt_receipt_reversals WHERE receipt_id=?',r.id),'already_reversed','This receipt was already reversed.',409)
-  await commit(c,[sql(c,'INSERT INTO tt_receipt_reversals(id,receipt_id,day,reference,reason,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?)',key,r.id,day,reference,reason,c.actor.id,c.now)],command,r.id)
+  await commit(c,[receiptReversal(c,key,r.id,day,reference,reason)],command,r.id)
   return{id:key,tenancyId:t.id,notice:'Receipt reversed in the resident, property and owner ledgers. The original remains unchanged.'}
  }
  const key=id(),day=date(p.day),reference=text(p.reference,'Source reference',500)
