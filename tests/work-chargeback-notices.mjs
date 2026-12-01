@@ -138,6 +138,11 @@ export async function journey(){
   assert.equal((await h.state(t.id)).work.chargebacks.notices[primary.id].followups.length,2)
   assert.deepEqual((await journal()).entries,originalJournal,'publication, dispute and decision leave the entire property journal unchanged')
   assert.equal(h.messages.length,workflowMailCount)
+  const history=(await (await h.request('/api/history?tenancyId='+t.id)).json()).rows
+  assert.ok(history.some(row=>row.action==='read:chargeback-notices'&&row.subject===t.id&&row.outcome==='read'))
+  const portalReads=history.filter(row=>row.action==='portal.read:chargebacks')
+  assert.ok(portalReads.some(row=>row.subject===primary.id&&row.outcome==='read'))
+  assert.ok(portalReads.every(row=>row.actor==='portal:'+resident.grant.identityId&&row.source===null))
 
   const memberNotice=await prepare(co.id,'5')
   const memberApproval={chargebackId:memberNotice.id,sha256:memberNotice.sha256}

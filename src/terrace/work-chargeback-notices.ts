@@ -1,4 +1,4 @@
-import {audit,cents,commit,Fault,insist,tenancy,text,type Context,type Row} from './core'
+import {audit,cents,commit,Fault,insist,recordRead,tenancy,text,type Context,type Row} from './core'
 import type {Portal} from './portal-session'
 import {
  chargebackAllocation,chargebackNotice,chargebackNotices,namedResidentGrant,namedResidentGuard,
@@ -62,6 +62,7 @@ export async function chargebackNoticeCommand(c:Context,command:string,p:Row):Pr
 export async function staffChargebackNotices(c:Context,tenancyId:string){
  if(c.actor.credential)return {}
  const notices=await chargebackNotices(c,tenancyId),followups=await noticeFollowups(c,tenancyId)
+ if(notices.length)await recordRead({...c,tenancyId},'read:chargeback-notices',tenancyId)
  return Object.fromEntries(notices.map(n=>[n.chargeback_id,{
   items:JSON.parse(n.items),publishedBy:n.published_by,publishedAt:n.published_at,status:status(n),
   disputeReason:n.dispute_reason,disputedAt:n.disputed_at,decisionReason:n.decision_reason,decidedAt:n.decided_at,
@@ -85,7 +86,10 @@ async function visibleNotices(c:Context,portal:Portal,key?:string){
 
 export async function residentChargebackNotices(c:Context,portal:Portal,key?:string){
  missing(portal.grants.some(g=>g.access==='resident'))
- return (await visibleNotices(c,portal,key)).map(({notice,t,terms})=>({
+ const visible=await visibleNotices(c,portal,key)
+ for(const tenancyId of new Set(visible.map(({t})=>t.id)))
+  await recordRead({...c,tenancyId},'portal.read:chargebacks',key??tenancyId)
+ return visible.map(({notice,t,terms})=>({
   id:notice.chargeback_id,address:t.address,recipient:terms.recipientName,allocationDate:notice.day,
   items:JSON.parse(notice.items),amountCents:notice.amount_cents,publishedAt:notice.published_at,status:status(notice),
   disputeReason:notice.dispute_reason,disputedAt:notice.disputed_at,decisionReason:notice.decision_reason,decidedAt:notice.decided_at

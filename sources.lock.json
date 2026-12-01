@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "05fde784796ecca3ca4b86602c6b07d54063b04532b4613793b4be72c6075d8e",
+      "sha256": "06308c7ac7b8789218bba80a000b5abe77e283e8018ad22a8015dc00f42ff4e8",
       "executable": false
     },
     "agent-surface.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "75b92a1e881e4c1b5fb4d07346ee1ebf54285ccc854e3623655f744f1a950e53",
+      "sha256": "d4041d9c1ab12aa354176efccd97f0492ec0b9a9f7642fbdb6c7610ab6bd71fe",
       "executable": false
     },
     "DEMO.md": {
@@ -465,7 +465,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "a05991e4ecfabccf53b1d04507b147851e7177982415113a60bd00b7cb2148dc",
+      "sha256": "faa4db1aeb94b74dbc6da38288c6751973efa70a4692c1822d96e7b424930812",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -5161,7 +5161,7 @@
       "executable": false
     },
     "src/terrace/work-chargeback-notices.ts": {
-      "sha256": "399adf0545046fbf15ce27d10b2cd305f5410eaa9fc0d01cac48815454a81aa4",
+      "sha256": "fa480a0b612a8e1068b2c0d3fe6b62bb8a59d531d777f1d85d8a9adec2be865d",
       "executable": false
     },
     "src/terrace/work-chargeback-view.ts": {
@@ -5745,7 +5745,7 @@
       "executable": false
     },
     "tests/work-chargeback-notices.mjs": {
-      "sha256": "ca107b770bbda99abaa4a7a9d3707733f5ba62fc1c097b8d000ea7ef2517636d",
+      "sha256": "4067f57adbcee318c44b49d862b0b8cf2aba518928f33560a96189cfbd7fec5b",
       "executable": false
     },
     "tests/workflow-cadence.mjs": {
