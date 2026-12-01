@@ -165,7 +165,7 @@
       "executable": false
     },
     "docs/bank-reconciliation.md": {
-      "sha256": "021ad2fd70be357deb0757838aa9e65d570c70f0b1afa3992b7370c58d9aeec7",
+      "sha256": "9a8aa6f4e2757bcec8010aee1e33c1e62050dee53e02a345c52f45e1b06fe69e",
       "executable": false
     },
     "docs/card-payments.md": {
@@ -497,7 +497,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "d7bae92a906f358a5c527bdca6e2c0fe35db4ba369835882dfc955a585a29bf8",
+      "sha256": "e2565c809472f560e278e25c7d9d5da6eaec761adac95560e3fbdf9fdfea2520",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -1261,7 +1261,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "abd4f0994c4411478629d3df0626111008a781725716b6bd01bd4b5c6c844582",
+      "sha256": "cd1123c91013421722f09fd9c05b5d62c0541b2708972ea196cb54b5a9e6fb1f",
       "executable": false
     },
     "release-history/0.1.0.json": {
@@ -1297,7 +1297,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "b033e118ce0220ad78f78f5a98bb7111dc45ee0afe1bf9e5325297d5bfc2be22",
+      "sha256": "88c39e212ca9d76162e857a414f391680b162d8b805d3d0ffb9d3eb3375f058d",
       "executable": false
     },
     "rer-project.json": {
@@ -4185,7 +4185,7 @@
       "executable": false
     },
     "src/terrace/api.ts": {
-      "sha256": "dedf9ec7fe08ea004471c182b2ad4da45c35a4155dce8eff55175b912722b3fd",
+      "sha256": "fd6a7a5073ad615a6d934957644583604aca21db7e335c0eff575ca391a663ce",
       "executable": false
     },
     "src/terrace/application-access.ts": {
@@ -4441,7 +4441,7 @@
       "executable": false
     },
     "src/terrace/erasure.ts": {
-      "sha256": "0f6c490ea541704747c519ddf9a6f540715645178d4205f4cf48c5ac5df58718",
+      "sha256": "1d61ccabe679ed27fcf26048812665121ef7846f49e17c0da9a27bcad59fd688",
       "executable": false
     },
     "src/terrace/exports.ts": {
@@ -5533,7 +5533,7 @@
       "executable": false
     },
     "tests/offline-deposits.mjs": {
-      "sha256": "0bf87aa6e95c4229d2090c786d35ef3ca1d5c21917087c77523aa7e48e613c65",
+      "sha256": "5580323260d625e69574aa747f3cf6f1037334c9a1444faba61a85f63e86e7d9",
       "executable": false
     },
     "tests/open-installation.mjs": {

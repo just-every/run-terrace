@@ -66,6 +66,10 @@ The original receipts and both bank matches remain available. A bank line
 can be used only once, and closed months must be reopened before posting.
 Trust and refund safeguards continue to apply.
 
+When accounting identity is eligible for erasure, Terrace masks staff-entered
+deposit review references in the match and signed reconciliation copies. The
+imported bank statement, posting amounts, dates and evidence links are retained.
+
 Staff allocation-statement downloads also contain a cash draft derived from
 actual dated beneficiary postings: opening cash, inflows, outflows, closing cash,
 liabilities, reserve requirements, separate deposit funds and bank-review status.

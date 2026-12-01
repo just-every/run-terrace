@@ -398,7 +398,14 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
   // an uncertain attempt must never become runnable again, including after a Worker restart.
   const x=error as any,conflict=String(x.message).includes('UNIQUE constraint'),known=error instanceof Fault,status=conflict?409:(x.status??400),message=conflict?'That reference already exists. Use the existing record or a distinct reference.':known?redactSensitive(x.message):'The operation failed. Try again or ask the owner to review it.',code=conflict?'duplicate':known?x.code:'operation_failed'
   if(isApi)return json({ok:false,error:code,message,...(x.report?{report:redactErrorReport(x.report)}:{})},status)
-  if(c) {const dest=new URL('/app',url);dest.searchParams.set('tab',String(p.tab??url.searchParams.get('tab')??'tenancy'));dest.searchParams.set('tenancy',String(p.tenancyId??url.searchParams.get('tenancy')??''));try{return await render(c,dest,message,{},status,request,env)}catch{return page(c,'Unable to continue','<p><a href="/app">Back to tenancies</a></p>',message,status)}}
+  if(c) {
+   const dest=new URL('/app',url),tab=String(p.tab??url.searchParams.get('tab')??'tenancy')
+   dest.searchParams.set('tab',tab);dest.searchParams.set('tenancy',String(p.tenancyId??url.searchParams.get('tenancy')??''))
+   const statementId=p.statementId??url.searchParams.get('statementId')
+   if(tab==='reconcile'&&typeof statementId==='string'&&statementId)dest.searchParams.set('statementId',statementId)
+   c.source=null
+   try{return await render(c,dest,message,{},status,request,env)}catch{return page(c,'Unable to continue','<p><a href="/app">Back to tenancies</a></p>',message,status)}
+  }
   return new Response(message,{status})
  }
 }

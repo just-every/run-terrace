@@ -49,6 +49,8 @@ export async function eraseTenancy(c:Context,p:Row){
    sql(c,'UPDATE tt_journal SET reference=id WHERE tenancy_id=?',t.id),
    sql(c,"UPDATE tt_payments SET payer_name='Retained resident',payer_id=NULL,reference=id WHERE tenancy_id=?",t.id),
    sql(c,"UPDATE tt_offline_deposits SET instrument_number=payment_id WHERE payment_id IN (SELECT id FROM tt_payments WHERE tenancy_id=?)",t.id),
+   sql(c,'UPDATE tt_reconcile_matches SET reference=id WHERE id IN (SELECT match_id FROM tt_erasing_deposit_matches)'),
+   sql(c,'UPDATE tt_reconcile_signoffs SET snapshot=e.snapshot FROM tt_erasing_deposit_signoffs e WHERE tt_reconcile_signoffs.id=e.id'),
    sql(c,"UPDATE tt_payment_policies SET reference=id WHERE tenancy_id=?",t.id),
    sql(c,"UPDATE tt_late_fee_policies SET reference=id WHERE tenancy_id=?",t.id),
    sql(c,"UPDATE tt_financial_revisions SET payload=json_set(payload,'$.payee','Retained resident','$.forwardingAddress',NULL,'$.reason','Retained accounting record','$.reference',action_id) WHERE action_id IN (SELECT id FROM tt_financial_actions WHERE tenancy_id=?)",t.id),

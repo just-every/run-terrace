@@ -1,11 +1,12 @@
 {
   "version": "0.1.7",
-  "publicReleaseNotes": "An outside agent deploys Terrace with mail.sender's answer in an env file and edits nothing: RER 0.2.153 binds MAIL_PROVIDER, MAIL_FROM, MAIL_RELAY_URL, TEXT_RELAY_URL and MAIL_API_KEY as given, so relay sign-in mail works instead of answering mail_unavailable. OPERATIONS.md and AGENTS.md say where mail settings go. PAY-007 adds pending checks and money orders, reviewed statement clearance, and full returns with the original receipts retained. The payer-accounting journey covers the resident balance, reconciliation and archive restore.",
+  "publicReleaseNotes": "An outside agent deploys Terrace with mail.sender's answer in an env file and edits nothing: RER 0.2.153 binds MAIL_PROVIDER, MAIL_FROM, MAIL_RELAY_URL, TEXT_RELAY_URL and MAIL_API_KEY as given, so relay sign-in mail works instead of answering mail_unavailable. OPERATIONS.md and AGENTS.md say where mail settings go. PAY-007 adds pending checks and money orders, reviewed statement clearance, and full returns with the original receipts retained. The payer-accounting journey covers the resident balance, reconciliation, archive restore and SAFE-004 erasure of review references.",
   "migrations": [
     "migrations/core/0119_offline_deposits.sql",
-    "migrations/core/0120_offline_deposit_outcomes.sql"
+    "migrations/core/0120_offline_deposit_outcomes.sql",
+    "migrations/core/0121_offline_deposit_retention.sql"
   ],
   "breaking": false,
-  "agentUpdateInstructions": "Back up first. Install the frozen dependencies with RER CLI 0.2.153 and run the normal deployment update; apply the two PAY-007 migrations and configure a primary rent trust account before matching paper deposits. Mail settings (mail.sender's answer or your own provider) go in an owned mode-0600 --env-file passed to rer deploy, never in deploy.json; if an earlier agent wrote MAIL_PROVIDER or MAIL_RELAY_URL into deploy.json, remove them and give them in the env file. A Worker that already holds mail keeps it; change it with rer deploy --env-file FILE --set-secret and the names that change.",
+  "agentUpdateInstructions": "Back up first. Install the frozen dependencies with RER CLI 0.2.153 and run the normal deployment update; apply the listed migrations and configure a primary rent trust account before matching paper deposits. Mail settings (mail.sender's answer or your own provider) go in an owned mode-0600 --env-file passed to rer deploy, never in deploy.json; if an earlier agent wrote MAIL_PROVIDER or MAIL_RELAY_URL into deploy.json, remove them and give them in the env file. A Worker that already holds mail keeps it; change it with rer deploy --env-file FILE --set-secret and the names that change.",
   "previousVersion": "0.1.6"
 }

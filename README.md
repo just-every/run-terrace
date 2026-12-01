@@ -4,7 +4,9 @@
 
 Residential property management for an independent manager or landlord. Keep tenancies, recorded rent, photographed inspections, reviewed maintenance and owner statements in your own Cloudflare account. MIT licensed.
 
-Terrace records charges and money received elsewhere. It does not yet collect rent, hold or move funds, reconcile a trust account, hold security deposits, screen applicants or publish listings. See [ACCEPTANCE.md](ACCEPTANCE.md) for the first release.
+Terrace records charges, money received elsewhere and reconciliation against imported bank statements. Staff can track checks and money orders from pending intake through clearance and return. [Paper rent deposits](docs/bank-reconciliation.md#paper-rent-deposits)
+
+Funds stay with your existing payment and banking services. Applicant screening and listing publication are outside the first release. [ACCEPTANCE.md](ACCEPTANCE.md)
 
 ## Clone and run
 

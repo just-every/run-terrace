@@ -3,6 +3,9 @@ import {installation,tenancyInput} from './api/harness.mjs'
 import {syntheticPack} from './rule-packs.mjs'
 import {editArchive} from './archive-edit.mjs'
 
+const archiveRows=archive=>archive.trim().split('\n').map(JSON.parse)
+ .filter(record=>record.kind==='part').flatMap(part=>part.items).filter(item=>item.kind==='row')
+
 export async function journey(){
  const h=await installation({now:'2026-10-26T12:00:00.000Z'})
  try{
@@ -28,6 +31,12 @@ export async function journey(){
   await h.command('payment.settle',{paymentId:check.id,version:1,on:day,reference:'Unverified settlement'},{status:409})
   const page=await h.request('/app?tab=ledger&tenancy='+t.id)
   assert.equal(page.status,200);assert.match(await page.text(),/Record pending deposit/)
+  const nativeForm=(html,command,paymentId)=>{
+   const form=html.match(/<form[^>]*>(?:(?!<\/form>)[\s\S])*?<\/form>/g)
+    .find(form=>form.includes('value="'+command+'"')&&form.includes('value="'+paymentId+'"'))
+   assert.ok(form)
+   return new URLSearchParams([...form.matchAll(/name="([^"]+)" value="([^"]*)"/g)].map(m=>[m[1],m[2]]))
+  }
 
   await h.command('company.save',{name:'Synthetic Paper Rent',timeZone:'America/Los_Angeles',officeEmail:'paper-office@example.test',officePhone:'510-555-0101',officeAddress:'1 Alder Lane'})
   await h.stepUp()
@@ -59,19 +68,23 @@ export async function journey(){
    'check-in,2026-10-04,600.00,Check deposit,0041,\norder-in,2026-10-05,400.00,Money order deposit,,MO42\n')
   const clears={statementId,bankKey:'check-in',paymentId:check.id,version:1,reference:'Exact statement check match'}
   await h.command('reconcile.deposit.clear',clears,{as:scoped,status:404})
+  assert.equal((await h.request('/api/reconcile?statementId='+statementId,{as:scoped})).status,404)
   await h.command('reconcile.deposit.clear',{...clears,bankKey:'order-in'},{status:409})
   await h.command('reconcile.deposit.return',clears,{status:409})
   const bankPage=id=>h.request('/app?tab=reconcile&statementId='+id)
   const clearancePage=await (await bankPage(statementId)).text()
   assert.match(clearancePage,/Clear deposit · October check intake/)
   // Submit the actual native form, then replay the same bank line through the JSON door.
-  const clearForm=clearancePage.match(/<form[^>]*>(?:(?!<\/form>)[\s\S])*?<\/form>/g)
-   .find(form=>form.includes('value="reconcile.deposit.clear"')&&form.includes('value="'+check.id+'"'))
-  assert.ok(clearForm)
-  const fields=new URLSearchParams([...clearForm.matchAll(/name="([^"]+)" value="([^"]*)"/g)].map(m=>[m[1],m[2]]))
+  const fields=nativeForm(clearancePage,'reconcile.deposit.clear',check.id)
   fields.set('reference',clears.reference)
   const posted=await h.request('/app/command',{method:'POST',form:fields})
   assert.equal(posted.status,303,await posted.text())
+  const stale=await h.request('/app/command',{method:'POST',form:fields})
+  assert.equal(stale.status,409)
+  const stalePage=await stale.text()
+  assert.match(stalePage,/Choose an unmatched bank line/)
+  assert.match(stalePage,/Matched · Paper deposit cleared/)
+  assert.match(stalePage,/Clear deposit · October money order intake/)
   await h.command('reconcile.deposit.clear',clears,{status:409})
   d=await ledger()
   assert.deepEqual([d.balanceCents,d.payments.pendingCents,d.receipts.length],[40000,40000,2])
@@ -96,10 +109,14 @@ export async function journey(){
   const returned=await importBank('2026-10-11','2026-10-20','1000','400',
    'check-back,2026-10-14,-600.00,Returned check,0041,\n')
   const returns={statementId:returned.statementId,bankKey:'check-back',paymentId:check.id,version:2,reference:'Bank returned check 0041'}
-  assert.match(await (await bankPage(returns.statementId)).text(),/Record deposit return · October check intake/)
+  const returnPage=await (await bankPage(returns.statementId)).text()
+  assert.match(returnPage,/Record deposit return · October check intake/)
   await h.command('reconcile.deposit.return',{...returns,version:1},{status:409})
   await h.command('reconcile.deposit.return',{...returns,paymentId:order.id},{status:409})
-  await h.command('reconcile.deposit.return',returns,{as:bookkeeper})
+  const returnFields=nativeForm(returnPage,'reconcile.deposit.return',check.id)
+  returnFields.set('reference',returns.reference)
+  const returnedFromForm=await h.request('/app/command',{method:'POST',form:returnFields,as:bookkeeper})
+  assert.equal(returnedFromForm.status,303,await returnedFromForm.text())
   await h.command('reconcile.deposit.return',returns,{status:409})
   d=await ledger()
   assert.deepEqual([d.balanceCents,d.payments.pendingCents,d.receipts.length],[60000,0,5])
@@ -122,6 +139,7 @@ export async function journey(){
    ['reconcile.deposit.return','Bank returned check 0041'],
   ])
   assert.equal(history.rows.find(row=>row.action==='reconcile.deposit.return').policy,'bookkeeper v1')
+  for(const id of [statementId,returns.statementId])await h.command('reconcile.signoff',{statementId:id})
   const clearanceEvidence=await reconciliation(statementId),returnEvidence=await reconciliation(returns.statementId)
   const archive=await (await h.request('/api/backup')).text(),fresh=await installation()
   try{
@@ -142,6 +160,39 @@ export async function journey(){
    assert.deepEqual(restored.receipts.sort(byId),d.receipts.sort(byId))
    assert.deepEqual(await reconciliation(statementId,fresh),clearanceEvidence)
    assert.deepEqual(await reconciliation(returns.statementId,fresh),returnEvidence)
+   const tables=new Set(['tt_offline_deposits','tt_offline_deposit_outcomes','tt_reconcile_matches',
+    'tt_reconcile_sources','tt_reconcile_statements','tt_reconcile_signoffs'])
+   const paperRows=backup=>archiveRows(backup).filter(item=>tables.has(item.table)).map(item=>JSON.stringify(item.row)).sort()
+   assert.deepEqual(paperRows(await (await fresh.request('/api/backup')).text()),paperRows(archive))
+   for(const id of [statementId,returns.statementId]){
+    const path='/api/reconcile-original?statementId='+id
+    const [before,after]=await Promise.all([h.request(path),fresh.request(path)])
+    assert.equal(before.status,200);assert.equal(after.status,200)
+    assert.deepEqual(await after.arrayBuffer(),await before.arrayBuffer())
+   }
   }finally{await fresh.close()}
+
+  await h.setTime('2035-01-02T12:00:00.000Z')
+  const request=await h.command('privacy.request',{tenancyId:t.id,kind:'erase',source:'Reviewed resident request'})
+  const review=await h.command('privacy.review',{tenancyId:t.id,requestId:request.id})
+  assert.equal(review.review.personalRetained,false)
+  await h.command('tenancy.erase',{tenancyId:t.id,requestId:request.id,fingerprint:review.review.fingerprint,confirm:tenancyInput.tenantEmail})
+  const erased=await (await h.request('/api/backup')).text()
+  const rows=archiveRows(erased)
+  for(const reference of [clears.reference,'Exact statement money order match',returns.reference]){
+   assert.ok(archive.includes(reference),'The original archive retains the reviewer reference')
+   assert.deepEqual(rows.filter(item=>JSON.stringify(item.row).includes(reference)).map(item=>item.table),[],
+    'Erasure masks the reviewer reference in every copy')
+  }
+  const erasedReturn=await reconciliation(returns.statementId)
+  assert.equal(erasedReturn.lines[0].match.id,returnEvidence.lines[0].match.id)
+  assert.equal(erasedReturn.bookCents,returnEvidence.bookCents)
+  assert.deepEqual(erasedReturn.signoffs,returnEvidence.signoffs)
+  const redactedRestore=await installation()
+  try{
+   await redactedRestore.formCommand('data.restore',{confirm:'RESTORE',backup:new File([erased],'redacted-paper-rent.rer')})
+   assert.equal((await redactedRestore.request('/api/state?tenancy='+t.id)).status,404)
+   assert.deepEqual(await reconciliation(returns.statementId,redactedRestore),erasedReturn)
+  }finally{await redactedRestore.close()}
  }finally{await h.close()}
 }
