@@ -176,7 +176,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [PAY-002](#clause-pay-002) (missing); [PAY-003](#clause-pay-003) (partial); [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [PAY-002](#clause-pay-002) (missing); [PAY-003](#clause-pay-003) (partial); [ACCT-008](#clause-acct-008) (partial); [ACCT-010](#clause-acct-010) (missing)
 
 **Official source:** [af-accounting](https://www.appfolio.com/property-manager/accounting-reporting), captured 2026-11-05; section “Online Payments”, [capture](switch-checklist-sources/af-accounting.txt) line 66.
 
@@ -496,7 +496,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-008](#clause-acct-008) (missing)
+**Related replacements:** [ACCT-008](#clause-acct-008) (partial)
 
 **Official source:** [af-vendor](https://www.appfolio.com/help/vendor-portal), captured 2026-11-05; section “Setting Up Instant Pay”, [capture](switch-checklist-sources/af-vendor.txt) line 52.
 
@@ -2426,7 +2426,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** No passed same-capability replacement acceptance establishes this documented workflow. Related native clauses remain context only; their current statuses and gaps do not qualify incumbent replacement.
 
-**Related replacements:** [ACCT-007](#clause-acct-007) (done); [ACCT-008](#clause-acct-008) (missing)
+**Related replacements:** [ACCT-007](#clause-acct-007) (done); [ACCT-008](#clause-acct-008) (partial)
 
 **Official source:** [af-accounting](https://www.appfolio.com/property-manager/accounting-reporting), captured 2026-11-05; section “Accounting and reporting”, [capture](switch-checklist-sources/af-accounting.txt) line 53.
 
@@ -3712,7 +3712,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-008](#clause-acct-008) (missing)
+**Related replacements:** [ACCT-008](#clause-acct-008) (partial)
 
 **Official source:** [bu-payments](https://www.buildium.com/features/online-rent-payments/), captured 2026-11-05; section “Online payment processing”, [capture](switch-checklist-sources/bu-payments.txt) line 87.
 
@@ -4142,7 +4142,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Online company bill payment has no qualified replacement; staff-recorded invoices do not execute payment.
 
-**Related replacements:** [ACCT-008](#clause-acct-008) (missing)
+**Related replacements:** [ACCT-008](#clause-acct-008) (partial)
 
 **Official source:** [bu-company](https://www.buildium.com/features/company-financials/), captured 2026-11-05; section “Company financials”, [capture](switch-checklist-sources/bu-company.txt) line 74.
 
@@ -4278,7 +4278,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-007](#clause-acct-007) (done); [ACCT-008](#clause-acct-008) (missing)
+**Related replacements:** [ACCT-007](#clause-acct-007) (done); [ACCT-008](#clause-acct-008) (partial)
 
 **Official source:** [rm-accounting](https://www.rentmanager.com/accounting/), captured 2026-11-05; section “Accounts Payable”, [capture](switch-checklist-sources/rm-accounting.txt) line 122.
 
@@ -4328,7 +4328,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (missing); [PAY-002](#clause-pay-002) (missing)
+**Related replacements:** [ACCT-008](#clause-acct-008) (partial); [ACCT-010](#clause-acct-010) (missing); [PAY-002](#clause-pay-002) (missing)
 
 **Official source:** [rm-accounting](https://www.rentmanager.com/accounting/), captured 2026-11-05; section “Payments”, [capture](switch-checklist-sources/rm-accounting.txt) line 132.
 
@@ -4368,7 +4368,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-008](#clause-acct-008) (missing)
+**Related replacements:** [ACCT-008](#clause-acct-008) (partial)
 
 **Official source:** [rm-accounting](https://www.rentmanager.com/accounting/), captured 2026-11-05; section “Payments”, [capture](switch-checklist-sources/rm-accounting.txt) line 142.
 
@@ -5438,7 +5438,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [ACCT-008](#clause-acct-008) (partial); [ACCT-010](#clause-acct-010) (missing)
 
 **Official source:** [rm-payments](https://www.rentmanager.com/payments/), captured 2026-11-05; section “Receivable and payable processing”, [capture](switch-checklist-sources/rm-payments.txt) line 103.
 
@@ -5518,7 +5518,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-007](#clause-acct-007) (done); [ACCT-008](#clause-acct-008) (missing)
+**Related replacements:** [ACCT-007](#clause-acct-007) (done); [ACCT-008](#clause-acct-008) (partial)
 
 **Official source:** [rm-payments](https://www.rentmanager.com/payments/), captured 2026-11-05; section “Receivable and payable processing”, [capture](switch-checklist-sources/rm-payments.txt) line 121.
 
@@ -8177,11 +8177,11 @@ Acceptance source SHA-256: `b058dadfc87d9ab9826f152a117ce9c78e016c999bd7fd017df7
 
 ### Clause ACCT-008
 
-**Pay vendors and reconcile payment outcomes — missing.**
+**Pay vendors and reconcile payment outcomes — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/bill-payments.mjs` via the ACCT-008 registration in `tests/terrace.test.mjs` exercises staff recording external settlements and full returns on the exact approved bill revision through Vendor bills and the command API. It checks roles and portfolio scope, stale revisions, unique bank references, concurrent replay, atomic owner postings, exact payable aging, restart and backup restore.
 
-**Remaining clause gap:** Vendor payment rails, payee controls and reconciliation are absent.
+**Remaining clause gap:** Verified payment destinations and human-approved ACH and check execution, automated bank return imports, sent/failed/void outcomes, vendor remittance and check registers remain open.
 
 Acceptance source SHA-256: `7444106fa79e254beb22ad805cc4f602de7812d04d30914530db5572a0beee71`.
 

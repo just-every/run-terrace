@@ -1,5 +1,6 @@
 import { all, allow, date, insist, one, tenancy, text, type Context, type Row } from './core'
 import { hapActuals } from './hap-actuals'
+import { ACTIVE_BILL_SETTLEMENT } from './bill-payments'
 
 const DAY = 86400000
 const addDays = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10)
@@ -80,7 +81,7 @@ export async function scenarioReport(c: Context, q: Row): Promise<Row> {
  insist(property, 'scenario_property', 'A property-linked tenancy is required to source current payables and the dated reserve agreement.', 409)
  const [agreements, bills, payerActuals] = await Promise.all([
   all(c, 'SELECT id,starts,reserve_cents,reference FROM tt_management_agreements WHERE property_id=? AND starts<=? ORDER BY starts', property.id, to),
-  all(c, "SELECT b.id,b.version,b.invoice_number,b.day,r.terms FROM tt_bills b JOIN tt_bill_revisions r ON r.bill_id=b.id AND r.version=b.version WHERE b.state='payable' ORDER BY b.day,b.id"),
+  all(c, `SELECT b.id,b.version,b.invoice_number,b.day,r.terms FROM tt_bills b JOIN tt_bill_revisions r ON r.bill_id=b.id AND r.version=b.version WHERE b.state='payable' AND NOT EXISTS(${ACTIVE_BILL_SETTLEMENT}) ORDER BY b.day,b.id`),
   hapActuals(c, { ...t, time_zone: property.time_zone }, from, to),
  ])
  const firstAgreement = agreements.filter(a => a.starts <= from).at(-1), agreement = agreements.at(-1)

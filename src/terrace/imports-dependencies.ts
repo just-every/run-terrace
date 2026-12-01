@@ -29,7 +29,7 @@ export const tenancyDependencies: [string, string][] = [
  ['tt_utility_bills','r.id IN (SELECT bill_id FROM tt_utility_allocations WHERE tenancy_id=s.id)'],
  ['tt_bills',"r.id IN (SELECT entity_id FROM tt_bill_subjects WHERE tenancy_id=s.id AND kind='bill')"],
  ['tt_bill_templates',"r.id IN (SELECT entity_id FROM tt_bill_subjects WHERE tenancy_id=s.id AND kind='template')"],
- ...['tt_bill_revisions','tt_bill_attachments','tt_bill_decisions','tt_bill_approvals','tt_bill_expenses'].map(table=>[table,"r.bill_id IN (SELECT entity_id FROM tt_bill_subjects WHERE tenancy_id=s.id AND kind='bill')"] as [string,string]),
+ ...['tt_bill_revisions','tt_bill_attachments','tt_bill_decisions','tt_bill_approvals','tt_bill_expenses','tt_bill_payment_events'].map(table=>[table,"r.bill_id IN (SELECT entity_id FROM tt_bill_subjects WHERE tenancy_id=s.id AND kind='bill')"] as [string,string]),
  ...['tt_bill_template_revisions','tt_bill_template_approvals'].map(table=>[table,"r.template_id IN (SELECT entity_id FROM tt_bill_subjects WHERE tenancy_id=s.id AND kind='template')"] as [string,string]),
  ['tt_fees',"r.source='lease:'||s.id OR r.source IN (SELECT 'receipt:'||x.id FROM tt_receipts x JOIN tt_charges q ON q.id=x.charge_id WHERE q.tenancy_id=s.id) OR r.source IN (SELECT 'renewal:'||id FROM tt_proposals WHERE tenancy_id=s.id)"],
 ]

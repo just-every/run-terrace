@@ -2,9 +2,10 @@ import { all, cents, commit, date, Fault, guard, id, insist, one, sql, text, typ
 import { billGuard } from './bills-input'
 import { localDate } from './zones'
 
-const active = `SELECT 1 FROM tt_bill_payment_events s
- WHERE s.bill_id=? AND s.version=? AND s.settlement_id IS NULL
+export const ACTIVE_BILL_SETTLEMENT = `SELECT 1 FROM tt_bill_payment_events s
+ WHERE s.bill_id=b.id AND s.version=b.version AND s.settlement_id IS NULL
  AND NOT EXISTS(SELECT 1 FROM tt_bill_payment_events r WHERE r.settlement_id=s.id)`
+const active = `SELECT 1 FROM tt_bills b WHERE b.id=? AND b.version=? AND EXISTS(${ACTIVE_BILL_SETTLEMENT})`
 
 export async function requireOpenPayable(c: Context,b: Row) {
  insist(!await one(c,active,b.id,b.version),'bill_settled','Record a return before revising a settled bill.',409)
@@ -14,7 +15,8 @@ export async function requireOpenPayable(c: Context,b: Row) {
 export function paymentStatus(events: Row[]) {
  const returned=new Set(events.map(e=>e.settlement_id))
  const settlement=events.find(e=>!e.settlement_id&&!returned.has(e.id))
- return {state:settlement?'settled':events.length?'returned':'open',settlementId:settlement?.id??null}
+ const state=settlement?'settled':events.length?'returned':'open'
+ return {state,settlementId:settlement?.id??null}
 }
 
 const journalColumns='id,day,property_id,owner_key,vendor_id,fund,source_kind,source_id,reference,lines'
@@ -53,7 +55,11 @@ export async function recordBillPayment(c: Context,command: string,b: Row,p: Row
   const original=await one(c,'SELECT day FROM tt_bill_payment_events WHERE id=? AND bill_id=? AND version=? AND settlement_id IS NULL',settlementId,b.id,b.version)
   insist(original,'not_found','Settlement not found for this bill revision.',404)
   insist(day>=original.day,'invalid_date','Use a return date on or after the original settlement.')
-  insist(!await one(c,'SELECT 1 FROM tt_bill_payment_events WHERE settlement_id=?',settlementId),'bill_already_returned','This settlement already has a return.',409)
+  if(await one(c,'SELECT 1 FROM tt_bill_payment_events WHERE settlement_id=?',settlementId)){
+   const recorded=await replay()
+   if(recorded)return recorded
+   insist(false,'bill_already_returned','This settlement already has a return.',409)
+  }
   writes.unshift(guard(c,'NOT EXISTS(SELECT 1 FROM tt_bill_payment_events WHERE settlement_id=?)',settlementId))
   writes.push(sql(c,`INSERT INTO tt_journal(${journalColumns},reversal_of,recorded_by,recorded_at)
    SELECT ?||':'||x.id,?,j.property_id,j.owner_key,j.vendor_id,j.fund,'bill_return',?||':'||x.id,?,
@@ -62,7 +68,11 @@ export async function recordBillPayment(c: Context,command: string,b: Row,p: Row
    FROM tt_bill_expenses x JOIN tt_journal j ON j.id=?||':'||x.id AND j.source_kind='bill_settlement'
    WHERE x.bill_id=? AND x.version=?`,key,day,key,b.id,c.actor.id,c.now,settlementId,b.id,b.version))
  }else{
-  insist(!await one(c,active,b.id,b.version),'bill_settled','This bill already has an outstanding settlement.',409)
+  if(await one(c,active,b.id,b.version)){
+   const recorded=await replay()
+   if(recorded)return recorded
+   insist(false,'bill_settled','This bill already has an outstanding settlement.',409)
+  }
   const latest=await one(c,'SELECT MAX(day) AS day FROM tt_bill_payment_events WHERE bill_id=? AND version=?',b.id,b.version)
   insist(!latest?.day||day>=latest.day,'invalid_date','Use a settlement date on or after the last return.')
   writes.unshift(guard(c,`NOT EXISTS(${active}) AND NOT EXISTS(SELECT 1 FROM tt_bill_payment_events WHERE bill_id=? AND version=? AND day>?)`,b.id,b.version,b.id,b.version,day))

@@ -20,10 +20,15 @@ export async function journey(){
    allocations:[{propertyId:properties[0],amount:'60.00'},{propertyId:properties[1],amount:'40.00'}],
    original:{name:'invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+label+'\n%%EOF').toString('base64')}
   })
-  const first=await h.command('bill.create',invoice('Vendor invoice A'))
+  const first=await h.command('bill.create',{...invoice('Vendor invoice A'),date:'2024-05-01'})
   const second=await h.command('bill.create',invoice('Vendor invoice B'))
   const read=async (as=h.cookie)=>(await (await h.request('/api/bills',{as})).json()).bills
   const postings=async kind=>(await (await h.request('/api/journal')).json()).entries.filter(j=>j.source_kind===kind)
+  const aging=async to=>{
+   const report=await h.request('/api/financial-reports?from=2024-05-01&to='+to)
+   assert.equal(report.status,200)
+   return (await report.json()).payables.filter(row=>row.account==='payable')
+  }
   const approved={billId:second.id,version:2}
   const payment={...approved,day:'2024-05-10',bankReference:'OUT-1042',amount:'100.00'}
   await h.command('bill.settle',{...payment,version:1},{status:409})
@@ -73,6 +78,12 @@ export async function journey(){
    [properties[0],owner.id,[{account:'payable',debit:6000,credit:0},{account:'cash',debit:0,credit:6000}]],
    [properties[1],owner.id,[{account:'payable',debit:4000,credit:0},{account:'cash',debit:0,credit:4000}]]
   ].sort())
+  const openAtSettlement=await aging('2024-05-10')
+  assert.equal(openAtSettlement.reduce((sum,row)=>sum+row.amountCents,0),10000)
+  assert.ok(openAtSettlement.every(row=>row.reference===first.id),'settlement clears the exact bill, even when this vendor has an older open bill')
+  await h.command('bill.settle',{...payment,billId:first.id,version:1,bankReference:'OUT-INSUFFICIENT'},{status:409})
+  assert.deepEqual(await postings('bill_settlement'),posted,'a ledger refusal rolls back every property posting')
+  assert.deepEqual((await read()).find(b=>b.id===first.id).paymentEvents,[])
   await h.command('journal.reverse',{entryId:posted[0].id,day:'2024-05-12',reference:'Use source door'},{status:409})
   const returned={...approved,settlementId,day:'2024-05-12',bankReference:'IN-2631',amount:'100.00'}
   await h.command('bill.return',{...returned,day:'2024-05-09'},{status:400})
@@ -89,5 +100,29 @@ export async function journey(){
   assert.equal((await postings('bill')).length,4,'the original payable postings remain in the ledger')
   assert.equal((await read(accountant)).find(b=>b.id===second.id).payable.state,'returned')
   assert.doesNotMatch(await (await h.request('/app?tab=bills',{as:accountant})).text(),/name="command" value="bill\.(settle|return)"/)
+  assert.deepEqual((await aging('2024-05-12')).filter(row=>row.reference===second.id).map(row=>[row.day,row.amountCents]).sort(),[['2024-05-02',4000],['2024-05-02',6000]])
+  await h.command('bill.settle',{...payment,billId:first.id,version:1},{status:409})
+
+  const replacement={...payment,day:'2024-05-13',bankReference:'OUT-1043'}
+  const [one,two]=await Promise.all([h.command('bill.settle',replacement),h.command('bill.settle',replacement)])
+  assert.equal(one.id,two.id)
+  assert.equal((await postings('bill_settlement')).length,4)
+  await h.command('bill.return',{...returned,bankReference:'IN-STALE'},{status:409})
+  await h.restart()
+  const expected=(await read()).find(b=>b.id===second.id)
+  assert.deepEqual(expected.payable,{state:'settled',settlementId:one.id})
+  assert.equal(expected.paymentEvents.length,3)
+
+  const archive=await (await h.request('/api/backup')).text(),fresh=await installation()
+  try{
+   await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'bill-payments.rer')})
+   const restored=(await (await fresh.request('/api/bills')).json()).bills.find(b=>b.id===second.id)
+   assert.deepEqual(restored.paymentEvents,expected.paymentEvents)
+   assert.deepEqual(restored.payable,expected.payable)
+   assert.equal((await fresh.command('bill.settle',replacement)).replayed,true)
+   await fresh.command('bill.return',{...returned,settlementId:one.id,day:'2024-05-14',bankReference:'IN-2632'})
+   const reopened=(await (await fresh.request('/api/bills')).json()).bills.find(b=>b.id===second.id)
+   assert.equal(reopened.payable.state,'returned')
+  }finally{await fresh.close()}
  }finally{await h.close()}
 }

@@ -35,18 +35,36 @@ export async function financialReport(c:Context,q:Row){
  const balanceSheet={assets,liabilities,equity,assetsCents:sum(assets),liabilitiesCents:sum(liabilities),equityCents:sum(equity),retainedEarningsCents:sum(allIncome)-sum(allExpenses),retainedEarnings:{name:'Retained earnings',amountCents:sum(allIncome)-sum(allExpenses),sources:[...allIncome,...allExpenses].flatMap(r=>r.sources)}}
  const raw=entries.flatMap(j=>j.lines.map((l:Row)=>line(j,l)))
  const trialBalance=data.accounts.map(a=>{const sources=raw.filter(l=>l.account===a.code),balance=sources.reduce((n,l)=>n+l.debit-l.credit,0);return{...a,debitCents:Math.max(balance,0),creditCents:Math.max(-balance,0),sources}})
+ // Apply source-linked payments and returns to the original payable before aging other credits oldest first.
+ const entriesById=new Map(entries.map(j=>[j.id,j]))
+ const payableTarget=(l:Row)=>{
+  if(l.account!=='payable')return
+  if(l.sourceKind==='bill_settlement'||l.sourceKind==='bill_return')return l.sourceId.slice(l.sourceId.indexOf(':')+1)
+  if(l.sourceKind==='bill_reversal')return entriesById.get(l.sourceId)?.source_id
+ }
  const aging=(accounts:string[])=>{
   const groups=new Map<string,Row[]>()
   for(const l of raw.filter(l=>accounts.includes(l.account))){const key=JSON.stringify([l.account,l.propertyId,l.ownerId,l.tenancyId,l.vendorId]);groups.set(key,[...(groups.get(key)||[]),l])}
   return [...groups.values()].flatMap(sources=>{
    const debitNormal=byCode.get(sources[0].account)!.kind==='asset',value=(l:Row)=>debitNormal?l.debit-l.credit:l.credit-l.debit
-   let credits=-sources.filter(l=>value(l)<0).reduce((n,l)=>n+value(l),0)
-   const items=sources.filter(l=>value(l)>0).map(l=>{const paid=Math.min(credits,value(l));credits-=paid;const amountCents=value(l)-paid,days=Math.floor((Date.parse(to)-Date.parse(l.day))/86400000);return{...l,amountCents,days,bucket:days<=30?'0–30':days<=60?'31–60':days<=90?'61–90':'91+',sources}}).filter(l=>l.amountCents)
+   const effects=new Map<string,number>(),unlinked:Row[]=[]
+   for(const l of sources){
+    const target=payableTarget(l)
+    if(target)effects.set(target,(effects.get(target)??0)+value(l))
+    else unlinked.push(l)
+   }
+   let credits=-unlinked.filter(l=>value(l)<0).reduce((n,l)=>n+value(l),0)
+   const items=unlinked.filter(l=>value(l)>0).map(l=>{
+    const remaining=value(l)+(l.sourceKind==='bill'?effects.get(l.sourceId)??0:0)
+    const paid=Math.min(credits,remaining);credits-=paid
+    const amountCents=remaining-paid,days=Math.floor((Date.parse(to)-Date.parse(l.day))/86400000)
+    return{...l,amountCents,days,bucket:days<=30?'0–30':days<=60?'31–60':days<=90?'61–90':'91+',sources}
+   }).filter(l=>l.amountCents)
    if(credits)items.push({...sources[0],amountCents:-credits,days:0,bucket:'credit',sources})
    return items
   })
  }
  const cashSources=raw.filter(l=>byCode.get(l.account)?.cash),openingCents=cashSources.filter(l=>l.day<from).reduce((n,l)=>n+l.debit-l.credit,0),movements=cashSources.filter(l=>l.day>=from)
  await recordRead(c,'read:financial-report',from+' through '+to+' '+basis)
- return{version:1,currency:'USD',basis,from,to,filters:{propertyId:q.propertyId||'',ownerId:q.ownerId||'',entityId:q.entityId||''},properties:data.properties,owners:data.owners,entities:[...new Map(entities.map(e=>[e.entity_id,{id:e.entity_id,name:e.legal_name}])).values()],incomeStatement,balanceSheet,trialBalance,generalLedger:entries,receivables:aging(['receivable']),payables:aging(['payable','fee_payable']),cashFlow:{openingCents,openingSources:cashSources.filter(l=>l.day<from),movements,netCents:movements.reduce((n,l)=>n+l.debit-l.credit,0),closingCents:cashSources.reduce((n,l)=>n+l.debit-l.credit,0)},semantics:'Inclusive recorded posting dates; balances through the end day, income and cash movement inside the window. Cash basis reclassifies trade receivables to income timing and vendor or management payables to expense timing; opening balances reclassify to opening equity. Tax receivables reclassify to tax liability. Aging uses posting date and oldest-first credits within each account, property, beneficiary, resident and vendor. Entity attribution uses authorized property bank mappings; unmapped entries remain unassigned. Trial balance shows net account balances through the end day. General ledger and aging retain original accrual postings. No bank verification, money movement or tax certification.'}
+ return{version:1,currency:'USD',basis,from,to,filters:{propertyId:q.propertyId||'',ownerId:q.ownerId||'',entityId:q.entityId||''},properties:data.properties,owners:data.owners,entities:[...new Map(entities.map(e=>[e.entity_id,{id:e.entity_id,name:e.legal_name}])).values()],incomeStatement,balanceSheet,trialBalance,generalLedger:entries,receivables:aging(['receivable']),payables:aging(['payable','fee_payable']),cashFlow:{openingCents,openingSources:cashSources.filter(l=>l.day<from),movements,netCents:movements.reduce((n,l)=>n+l.debit-l.credit,0),closingCents:cashSources.reduce((n,l)=>n+l.debit-l.credit,0)},semantics:'Inclusive recorded posting dates; balances through the end day, income and cash movement inside the window. Cash basis reclassifies trade receivables to income timing and vendor or management payables to expense timing; opening balances reclassify to opening equity. Tax receivables reclassify to tax liability. Aging applies linked bill settlements and returns to the original payable and applies other credits oldest first within each account, property, beneficiary, resident and vendor. Entity attribution uses authorized property bank mappings; unmapped entries remain unassigned. Trial balance shows net account balances through the end day. General ledger and aging retain original accrual postings. No bank verification, money movement or tax certification.'}
 }
