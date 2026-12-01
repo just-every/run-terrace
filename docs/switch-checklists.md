@@ -116,7 +116,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-007](#clause-acct-007) (done); [ACCT-011](#clause-acct-011) (done); [AGENT-002](#clause-agent-002) (missing)
+**Related replacements:** [ACCT-007](#clause-acct-007) (done); [ACCT-011](#clause-acct-011) (done); [AGENT-002](#clause-agent-002) (partial)
 
 **Official source:** [af-accounting](https://www.appfolio.com/property-manager/accounting-reporting), captured 2026-11-05; section “Realm-X Accounting Performer”, [capture](switch-checklist-sources/af-accounting.txt) line 37.
 
@@ -2396,7 +2396,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** No passed same-capability replacement acceptance establishes this documented workflow. Related native clauses remain context only; their current statuses and gaps do not qualify incumbent replacement.
 
-**Related replacements:** [ACCT-013](#clause-acct-013) (done); [AGENT-002](#clause-agent-002) (missing)
+**Related replacements:** [ACCT-013](#clause-acct-013) (done); [AGENT-002](#clause-agent-002) (partial)
 
 **Official source:** [af-accounting](https://www.appfolio.com/property-manager/accounting-reporting), captured 2026-11-05; section “Accounting and reporting”, [capture](switch-checklist-sources/af-accounting.txt) line 37.
 
@@ -8277,11 +8277,11 @@ Acceptance source SHA-256: `b37fbc5b2a5e28fabfc028175081c40a252e46c757871cec8c0f
 
 ### Clause AGENT-002
 
-**Plan vacancy recovery with cash trade-offs — missing.**
+**Plan vacancy recovery with cash trade-offs — partial.**
 
-**Evidence:** `src/terrace/scenarios.ts`; `src/terrace/scenario-view.ts`; `tests/scenarios.mjs`; `tests/terrace.test.mjs`
+**Evidence:** `src/terrace/scenarios.ts`; `src/terrace/turnovers.ts`; `src/terrace/vacancy-plans.ts`; `tests/scenarios.mjs` via `tests/terrace.test.mjs`
 
-**Remaining clause gap:** Read-only repair-versus-marketing cash and vacancy comparison with sourced assumptions and recalculation ships. A continuing agent joining turnover dependencies and lead funnel, approved-plan execution, delayed-vendor reforecast, applicant/signature/move-in and forecast-versus-actual follow-through is absent. The read-only comparison does not satisfy continuing agent execution; status remains missing.
+**Remaining clause gap:** A manager can compare board-linked repair-first and early-listing plans, save and approve a baseline, and see revised ready dates, projected cash and the next postponed task after a vendor delay. The baseline keeps the reviewed terms and task sources. Remaining work includes agent-led condition and lead-funnel analysis, applicant approval, executed lease and move-in follow-through, and comparison with actual vacancy and cash.
 
 Acceptance source SHA-256: `5820ca4cecd3e7ec456fdcabb5aca17d06595762253a31b26bb451384e01947a`.
 

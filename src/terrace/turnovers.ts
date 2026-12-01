@@ -4,9 +4,10 @@
 // days run from the day after move-out to the ready date. Anyone may submit a task; only an owner or admin checks
 // it, and only once its dependencies are checked. A board is published, setting the unit's available date, only
 // when every task is checked: available from the later of the planned ready date and the day after the last check.
-import { all, cents, commit, date, guard, id, insist, allow, one, sql, text, reaches, type Context, type Row } from './core'
+import { all, can, cents, commit, date, guard, id, insist, allow, one, sql, text, reaches, type Context, type Row } from './core'
 import { localDate } from './zones'
 import { turnoverWrites } from './turnover-writes'
+import { vacancyPlanCommand, vacancyPlanForecast, vacancyPlanRows, vacancyTenancy } from './vacancy-plans'
 
 const DAY = 86400000
 const shift = (d: string, n: number) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10)
@@ -32,7 +33,24 @@ async function task(c: Context, v: unknown) {
  return row
 }
 
+async function turnoverBoard(c: Context, value: unknown) {
+ const board = await one<Row & { move_out: string }>(c, 'SELECT * FROM tt_turnovers WHERE id=?', text(value, 'Board', 100))
+ insist(board && reaches(c, board.unit_id), 'not_found', 'Make-ready board not found.', 404)
+ const tasks = await all(c, 'SELECT * FROM tt_turnover_tasks WHERE turnover_id=?', board.id)
+ return { ...board, ...plan(board, tasks), firstVacantDay: shift(board.move_out, 1) }
+}
+
+export async function scenarioBoard(c: Context, turnoverId: unknown, tenancyId: unknown) {
+ const board = await turnoverBoard(c, turnoverId)
+ await vacancyTenancy(c, tenancyId, board)
+ return board
+}
+
 export async function turnoverCommand(c: Context, command: string, p: Row): Promise<Row | undefined> {
+ if (command === 'turnover.plan.save' || command === 'turnover.plan.approve') {
+  allow(c, command)
+  return vacancyPlanCommand(c, command, p, await turnoverBoard(c, p.turnoverId))
+ }
  if (command === 'turnover.open') {
   allow(c, command)
   const unit = await one(c, 'SELECT id FROM tt_units WHERE id=?', text(p.unitId, 'Unit', 100))
@@ -84,7 +102,16 @@ export async function turnoverCommand(c: Context, command: string, p: Row): Prom
  }
 }
 
-export async function turnoverData(c: Context) {
- const [boards, tasks] = await Promise.all([all(c, 'SELECT * FROM tt_turnovers ORDER BY created_at DESC').then(rows => rows.filter(b => reaches(c, b.unit_id))), all(c, 'SELECT * FROM tt_turnover_tasks ORDER BY position')])
- return boards.map(b => ({ ...b, ...plan(b, tasks.filter(t => t.turnover_id === b.id)) }))
+export async function turnoverData(c: Context, includeVacancyPlans = false) {
+ const [boards, tasks, plans] = await Promise.all([
+  all(c, 'SELECT * FROM tt_turnovers ORDER BY created_at DESC').then(rows => rows.filter(b => reaches(c, b.unit_id))),
+  all(c, 'SELECT * FROM tt_turnover_tasks ORDER BY position'),
+  includeVacancyPlans && can(c, 'reports.read') ? vacancyPlanRows(c) : [],
+ ])
+ const byBoard = new Map(plans.map(row => [row.turnover_id, row]))
+ return boards.map(b => {
+  const board = { ...b, ...plan(b, tasks.filter(t => t.turnover_id === b.id)) }
+  const saved = byBoard.get(b.id)
+  return saved ? { ...board, vacancyPlan: vacancyPlanForecast(saved, board) } : board
+ })
 }

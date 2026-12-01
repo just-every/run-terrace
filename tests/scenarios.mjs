@@ -92,6 +92,98 @@ export async function journey({inspect,assets=false}={}) {
   assert.equal(incompatible.status,409);assert.equal((await incompatible.json()).error,'scenario_currency')
   const unchanged=(await h.state()).tenancies.find(t=>t.id===imported.id)
   assert.equal(unchanged.currency,'AUD');assert.equal(unchanged.rent_cents,185000,'comparison rejection never converts source currency')
+  // AGENT-002: use the native comparison and approval forms, then record a vendor slip.
+  const ended=await h.command('tenancy.end',{tenancyId:home.t.id,moveOut:'2026-12-31',reason:'Keys returned'})
+  const otherEnd=await h.command('tenancy.end',{tenancyId:outside.t.id,moveOut:'2026-12-31',reason:'Keys returned'})
+  const turnoverId=ended.turnoverId
+  const readBoard=async()=>(await h.state()).turnovers.find(board=>board.id===turnoverId)
+  const properties=async(as)=>(await h.request('/app?tab=properties',{as})).text()
+  const post=async(command,fields,as)=>{
+   const r=await h.request('/app/command',{method:'POST',form:new URLSearchParams({command,tab:'properties',...fields}),as})
+   assert.equal(r.status,303,await r.text())
+   const dest=new URL(r.headers.get('location'),h.origin)
+   assert.equal(dest.searchParams.get('tab'),'properties');assert.equal(dest.hash,'#turnover-'+turnoverId)
+  }
+  const manager=await h.invite('admin','scenario-manager@example.test')
+  const managerId=(await(await h.request('/auth/operators')).json()).find(row=>row.email==='scenario-manager@example.test').id
+  await h.stepUp();await h.command('operator.role',{operatorId:managerId,role:'portfolio_manager',portfolioIds:[portfolio.id]})
+  const initial=await readBoard()
+  const repairTask=initial.tasks.find(task=>task.kind==='repair')
+  const cleaning=initial.tasks.find(task=>task.kind==='cleaning')
+  await h.command('turnover.task.update',{taskId:repairTask.id,assignee:'Make-ready Works',quote:'300'})
+  const linked={...q,turnoverId}
+  delete linked.repairMakeReadyDays;delete linked.marketMakeReadyDays
+  assert.match(await properties(manager),new RegExp('turnoverId='+turnoverId+'#cash-scenario'))
+  const comparison=await h.request('/app?tab=tenancy&tenancy='+home.t.id+'&scenario=1&'+new URLSearchParams(linked),{as:manager})
+  assert.equal(comparison.status,200)
+  const comparisonHtml=await comparison.text()
+  assert.match(comparisonHtml,/Save repair-first plan/);assert.match(comparisonHtml,/Save early-listing plan/)
+  const boardPlans=(await read(linked,{as:manager})).plans
+  assert.equal(boardPlans[0].workReadyDate,'2027-01-07')
+  assert.equal(boardPlans[0].readyDate,'2027-01-14')
+  assert.equal(boardPlans[1].marketingDate,'2027-01-01')
+  assert.equal(boardPlans[1].readyDate,'2027-01-07')
+  await h.command('turnover.plan.save',{...linked,plan:'repair',turnoverId:otherEnd.turnoverId},{as:manager,status:404})
+  await h.command('turnover.plan.save',{...linked,plan:'repair',tenancyId:outside.t.id},{status:404})
+  await h.command('turnover.plan.save',{...linked,plan:'repair',from:'2027-01-02'},{as:manager,status:400})
+  await h.command('turnover.plan.save',{...linked,plan:'repair'},{as:accountant,status:403})
+  const early=await h.command('turnover.plan.save',{...linked,plan:'market'},{as:manager})
+  assert.deepEqual((await readBoard()).vacancyPlan.baseline.plan,boardPlans[1])
+  const utility=initial.tasks.find(task=>task.kind==='utility')
+  await h.command('turnover.task.update',{taskId:utility.id,delayDays:'1'},{as:manager})
+  assert.equal((await readBoard()).vacancyPlan.needsReview,true)
+  await h.command('turnover.plan.approve',{turnoverId,planId:early.id},{as:manager,status:409})
+
+  await post('turnover.plan.save',{...linked,plan:'repair'},manager)
+  const draft=(await readBoard()).vacancyPlan
+  assert.equal(draft.approvedAt,null);assert.equal(draft.baseline.plan.key,'repair')
+  assert.equal(draft.baseline.tasks.find(task=>task.id===repairTask.id).quoteCents,30000)
+  assert.match(await properties(manager),/Approve vacancy plan/)
+  assert.doesNotMatch(await properties(accountant),/Approve vacancy plan/)
+  await h.command('turnover.plan.approve',{turnoverId,planId:early.id},{as:manager,status:409})
+  await h.command('turnover.plan.approve',{turnoverId,planId:draft.id},{as:accountant,status:403})
+  await post('turnover.plan.approve',{turnoverId,planId:draft.id},manager)
+  const approved=(await readBoard()).vacancyPlan
+  assert.ok(approved.approvedAt);assert.equal(approved.approvedBy,managerId)
+  assert.deepEqual(approved.baseline,draft.baseline)
+  assert.deepEqual(approved.current,approved.baseline.plan)
+  assert.equal(approved.nextTask,null)
+  await h.command('turnover.plan.save',{...linked,plan:'market'},{as:manager,status:409})
+  await h.command('turnover.plan.approve',{turnoverId,planId:draft.id},{as:manager,status:409})
+
+  const beforeDelay=(await h.state(home.t.id)).ledger
+  await h.command('turnover.task.update',{taskId:repairTask.id,delayDays:'3'},{as:manager})
+  await h.restart()
+  const revised=(await readBoard()).vacancyPlan
+  assert.deepEqual(revised.baseline,approved.baseline)
+  assert.equal(revised.current.workReadyDate,'2027-01-10')
+  assert.equal(revised.baseline.plan.readyDate,'2027-01-14')
+  assert.equal(revised.current.readyDate,'2027-01-17')
+  assert.equal(revised.current.vacantDaysInHorizon,16)
+  assert.equal(revised.baseline.plan.afterDistributionsCents,228000)
+  assert.equal(revised.current.afterDistributionsCents,204000)
+  assert.deepEqual(revised.nextTask,{id:cleaning.id,title:cleaning.title,previousStart:'2027-01-05',start:'2027-01-08'})
+  const revisedPage=await properties(manager)
+  for(const entry of ['Approved baseline','Current forecast','Jan 14, 2027','Jan 17, 2027','$2,280.00','$2,040.00','Next task affected:</strong> Make-ready cleaning']) assert.ok(revisedPage.includes(entry),entry)
+  const memberState=await(await h.request('/api/state',{as:member})).json()
+  assert.equal(memberState.turnovers.find(board=>board.id===turnoverId).vacancyPlan,undefined)
+  assert.doesNotMatch(await properties(member),/Approved baseline/)
+  assert.deepEqual((await h.state(home.t.id)).ledger,beforeDelay)
+  assert.deepEqual(await(await h.request('/api/bills')).json(),beforeBills)
+  // An independently approved early listing keeps its marketing start when repairs slip.
+  await h.command('agreement.set',{propertyId:outside.property.id,starts:'2024-01-01',feePercent:'0',reserve:'0',reference:'Outside reserve agreement'})
+  const other={...linked,tenancyId:outside.t.id,turnoverId:otherEnd.turnoverId,plan:'market'}
+  const earlyDraft=await h.command('turnover.plan.save',other)
+  await h.command('turnover.plan.approve',{turnoverId:other.turnoverId,planId:earlyDraft.id})
+  const otherBoard=(await h.state()).turnovers.find(board=>board.id===other.turnoverId)
+  await h.command('turnover.task.update',{taskId:otherBoard.tasks.find(task=>task.kind==='repair').id,delayDays:'2'})
+  const earlyForecast=(await h.state()).turnovers.find(board=>board.id===other.turnoverId).vacancyPlan
+  assert.equal(earlyForecast.baseline.plan.key,'market')
+  assert.equal(earlyForecast.current.marketingDate,'2027-01-01')
+  assert.equal(earlyForecast.current.readyDate,'2027-01-09')
+  assert.equal(earlyForecast.baseline.plan.afterDistributionsCents-earlyForecast.current.afterDistributionsCents,16000)
+  const scoped=await(await h.request('/api/state',{as:manager})).json()
+  assert.ok(!scoped.turnovers.some(board=>board.id===other.turnoverId))
   if(inspect)await inspect({h,home,q})
   return {tenancyId:home.t.id,billId:bill.id,comparison:q}
  } finally { await h.close() }
