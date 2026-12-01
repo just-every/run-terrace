@@ -45,6 +45,11 @@ with exit 3 and a message naming the field.
   If the calling command is killed the launch carries on; run `rer dev` again to
   reattach or to finish an install or setup that stopped. A second `rer dev`
   reprints the ready lines.
+- **Minimal Linux containers.** If the launch claims the owner and then
+  fails while cleaning up its temporary Worker, check whether the container
+  init reaps exited children. With Tini installed, run
+  `tini -s -- rer dev --foreground` and stop it with Ctrl-C. The supervisor
+  stays alive to reap the processes from this launch.
 - **Server limit.** Up to 10 dev or preview servers run on one computer. Set
   `RER_SERVER_LIMIT=N` to change it.
 - **Idle timeout.** A server stops after 12 hours (43200 seconds) without

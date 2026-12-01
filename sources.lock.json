@@ -993,7 +993,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "562210ca4919ca1c439c83ca050ee8841a7b41ee3867abea1054bdb45b15f7b5",
+      "sha256": "0bf04b7b9f62156420327e9550b9ac5d45ff1014490f42d7622ad5036decb522",
       "executable": false
     },
     "packaging.json": {
@@ -1001,7 +1001,7 @@
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "79342d410420c1cbaa599912f817016af07a97f17fdbe3a10fea015f0ed96b9d",
+      "sha256": "f55cde9f37bb0d196ac4d858d72b36ce11ba6853c1090fb997e4e33cfad6b9ea",
       "executable": false
     },
     "public/app/content.css": {
@@ -1333,7 +1333,7 @@
       "executable": false
     },
     "RUN-LOCALLY.md": {
-      "sha256": "91b7c4d4cfb62f7c9e89eba03bbc484850c81e766aa8439cd686cb6b03f314ec",
+      "sha256": "72246c6533bc1292732a3f55019697ca6b08a5dc1f82bd9b47cb8a56ab2fcaf8",
       "executable": false
     },
     "scripts/build-deployment-spec.mjs": {
@@ -5773,7 +5773,7 @@
       "executable": false
     },
     "VERIFY-WORKFLOW.md": {
-      "sha256": "7d9e29a787387ce643e96f74e4b1764332b94733ceea1541c84e4633be1cf85e",
+      "sha256": "4803e918ba5db8bea3e5691da193acbfef2afd4719335b9e024899a1daeb1a0c",
       "executable": false
     },
     "vite.config.ts": {
