@@ -1,4 +1,5 @@
 // PORT-009: all record reach and role checks run again at each upload/read door.
+import {Buffer} from 'node:buffer'
 import {all,allow,can,reaches,commit,date,guard,id,insist,one,recordRead,sha256,sql,tenancy,text,type Context,type Row} from './core'
 import {bill,billGuard} from './bills-input'
 import {scan} from './document-scan'
@@ -53,9 +54,16 @@ export async function prepareCompletionPhoto(file:FormDataEntryValue|null,c:Cont
  const key=id(),name=text(file.name,'Filename',255),digest=await sha256(bytes)
  const statements=[guard(c,'NOT EXISTS(SELECT 1 FROM tt_erased_media_files WHERE sha256=?)',digest),
   sql(c,"INSERT INTO tt_record_media(id,attachment_id,version,job_id,name,media_type,size,sha256,source,captured_at,uploaded_by,uploaded_at,state) VALUES(?,?,1,?,?,?,?,?,?,?,?,?,'ready')",key,key,jobId,name,file.type,bytes.length,digest,`Vendor portal completion photo (${stage}); date recorded at submission`,recordedDate,c.actor.id,c.now)]
- for(let offset=0,position=0;offset<bytes.length;offset+=CHUNK,position++) {
-  const chunk=bytes.slice(offset,offset+CHUNK)
-  statements.push(sql(c,'INSERT INTO tt_record_media_chunks(id,media_id,position,sha256,bytes) VALUES(?,?,?,?,?)',id(),key,position,await sha256(chunk),chunk))
+ // Keep the two-photo transaction under D1's statement limit and avoid serializing each BLOB as an array of numbers.
+ const chunkCount=Math.ceil(bytes.length/CHUNK)
+ for(let first=0;first<chunkCount;first+=4) {
+  const values=[],slots=[]
+  for(let position=first;position<Math.min(first+4,chunkCount);position++) {
+   const chunk=bytes.subarray(position*CHUNK,(position+1)*CHUNK)
+   values.push(id(),key,position,await sha256(chunk),Buffer.from(chunk).toString('hex'))
+   slots.push('(?,?,?,?,unhex(?))')
+  }
+  statements.push(sql(c,`INSERT INTO tt_record_media_chunks(id,media_id,position,sha256,bytes) VALUES ${slots.join(',')}`,...values))
  }
  return {id:key,name,sha256:digest,statements}
 }

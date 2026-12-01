@@ -76,7 +76,7 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
    insist(request.method==='POST','method','Method not allowed.',405)
    if(!portal.grants.some(g=>g.access==='vendor'))return missing(api)
    const submission=await submitCompletionPhotos(c,portal,await completionPhotoForm(request))
-   return api?json(submission):new Response(null,{status:303,headers:headers({location:'/portal/work'})})
+   return api?json(submission):new Response(null,{status:303,headers:headers({location:'/portal/work#completion-photos-'+encodeURIComponent(submission.jobId)})})
   }
   if(['/portal/settings','/portal/api/preferences','/portal/lease-document','/portal/receipt'].includes(path)){
    const tenancyId=request.method==='POST'?String(form.get('tenancyId')??''):url.searchParams.get('tenancyId')

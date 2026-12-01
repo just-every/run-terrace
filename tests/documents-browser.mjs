@@ -103,7 +103,7 @@ try{
    const pending=page.waitForEvent('download')
    await page.getByRole('link',{name:'Download before photo',exact:true}).click()
    const download=await pending
-   assert.deepEqual(await readFile(await download.path()),photoFiles.before.buffer)
+   assert.ok((await readFile(await download.path())).equals(photoFiles.before.buffer),'staff downloads the exact before original')
    await context.close()
   }
   if(phase==='vendor-estimate'){
