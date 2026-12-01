@@ -77,7 +77,7 @@ An offline old archive cannot know that a tenancy was erased later. Supplying th
 
 ## Readable export
 
-**Download readable export (.zip)** under **Backup and restore** gives the same records in a form you can open without Terrace: one CSV per table, every photograph as its original file (its SHA-256 is in the CSV cell and in manifest.json), and a README listing what to reconnect after a restore (mail delivery, people and their roles, authenticators, any identity provider). Sessions, operator accounts and sign-in secrets are never exported. Restore from the .rer backup, not from the readable export.
+**Download readable export (.zip)** under **Backup and restore** gives the same records in a form you can open without Terrace: one CSV per table, every photograph as its original file (its SHA-256 is in the CSV cell and in manifest.json), and a README listing what to reconnect after a restore (mail delivery, people and their roles, authenticators, any identity provider). The ZIP manifest lists excluded tables and columns, and the readable copy redacts restricted document metadata. Use the private `.rer` backup for restore and complete portable records.
 
 Use **Export CSV** on a saved custom report for a business-facing extract with subject labels, filters and source lineage. For a custody check, open the ZIP's `manifest.json` and inspect `tables/tt_custom_fields.csv`, `tables/tt_custom_values.csv`, `tables/tt_custom_definitions.csv` and `tables/tt_workflow_templates.csv`. The ZIP contains internal IDs and version history, so keep it private like the backup.
 
