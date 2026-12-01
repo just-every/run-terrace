@@ -97,9 +97,9 @@ export async function billAuthority(c: Context, b: Row) {
     for(const {line,index} of allocated){
      const problem=lineProblem(line,original,evidence,laborLeft)
      if(problem){blockers.push(`Line ${index}: ${problem}`);continue}
-     const {source,minutes,invoiceLocation}=line.match
+     const {source,minutes}=line.match
      if(source==='labor')laborLeft-=minutes
-     matches.push({line:index,propertyId:a.propertyId,jobId:j.id,approvalId:approval!.id,approvalSha256:approval!.sha256,completionId:completion!.id,source,quoteId:source==='quote'?quote.id:null,minutes,invoiceLocation,attachmentId:original!.id})
+     matches.push({line:index,propertyId:a.propertyId,jobId:j.id,approvalId:approval!.id,approvalSha256:approval!.sha256,completionId:completion!.id,source,quoteId:source==='quote'?quote.id:null,minutes,attachmentId:original!.id})
     }
    }
   }

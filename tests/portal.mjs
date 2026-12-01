@@ -6,6 +6,7 @@ import {journey as residentRequests} from './portal-requests.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {installation,tenancyInput} from './api/harness.mjs'
+import {selectRepairQuote,completeRepair} from './work-budgets.mjs'
 const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+n+'\n%%EOF').toString('base64')})
 const SENTINELS=['SOUTH-SENTINEL','southres@example.test','Other Owner Sentinel','LANDLORD-SENTINEL','SCREEN-SENTINEL','LEASE-DOC-SENTINEL','987654321','Oakland Bank Sentinel']
 export async function journey({inspect,revokeDelegate,assets=false}={}){
@@ -154,26 +155,32 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   await r.restart();assert.equal((await(await propose('vendor1')).json()).id,proposed.id)
   assert.equal((await r.request('/app?tab=work&tenancy='+north.id,{as:staff.southmanager})).status,404)
   await inspect?.({phase:'vendor-proposal-recorded',r,north,cookies})
-  const invoiceFields={jobId:job.id,version:responseVersion,invoiceNumber:'INV-VENDOR-PORTAL-1',date:'2026-10-25',description:'Kitchen valve diagnosis',amount:'60.00',tax:'6.00',consent:'yes'}
+  const invoiceDay='2026-10-25',invoiceWork='Kitchen valve diagnosis'
+  const invoiceJob=await selectRepairQuote(r,await r.command('maintenance.prepare',{tenancyId:north.id,title:invoiceWork,vendorId:river.id,trade:'plumbing',dueDate:invoiceDay,estimate:'66'}),{vendorId:river.id,scope:invoiceWork,day:invoiceDay,amount:'60',tax:'6'})
+  const approvedInvoiceJob=await r.command('maintenance.approve',{jobId:invoiceJob.id,version:invoiceJob.version},{as:staff.approver})
+  const invoiceFields={jobId:invoiceJob.id,version:String(approvedInvoiceJob.version),invoiceNumber:'INV-VENDOR-PORTAL-1',date:invoiceDay,description:invoiceWork,amount:'60.00',tax:'6.00',consent:'yes'}
   const invoiceOriginal=pdf('VENDOR-PORTAL-1')
   const submitInvoice=(k,fields={},opts={})=>{const f=new FormData();for(const [key,value]of Object.entries({...invoiceFields,...fields}))f.set(key,value);f.set('original',new File([Buffer.from(invoiceOriginal.base64,'base64')],invoiceOriginal.name,{type:invoiceOriginal.type}));return r.request('/portal/api/invoice',{method:'POST',as:cookies[k]??'',form:f,...opts})}
   for(const k of ['resident','delegate','owner1','vendor2'])assert.equal((await submitInvoice(k)).status,404)
-  assert.equal((await submitInvoice('vendor1',{}, {originHeader:'https://elsewhere.test'})).status,403)
+  assert.equal((await r.request('/portal/api/invoice',{method:'POST',as:cookies.vendor1,originHeader:'https://elsewhere.test',form:new URLSearchParams(invoiceFields)})).status,403)
   assert.equal((await submitInvoice('vendor1',{consent:'no'})).status,400)
   assert.equal((await submitInvoice('vendor1',{version:'99'})).status,409)
   assert.equal((await submitInvoice('vendor1',{amount:'-1'})).status,400)
   assert.equal((await submitInvoice('vendor1',{invoiceNumber:'INV-RIVER-1'})).status,409,'duplicate supplier invoice is refused across staff and portal doors')
-  await inspect?.({phase:'vendor-invoice',r,north,cookies,invoiceOriginal})
+  await inspect?.({phase:'vendor-invoice',r,north,cookies,invoiceOriginal,invoiceWork})
   const submissions=await Promise.all([submitInvoice('vendor1'),submitInvoice('vendor1')]);for(const response of submissions)assert.equal(response.status,200,await response.clone().text())
   const submitted=await submissions[0].json();assert.equal(submitted.id,(await submissions[1].json()).id);assert.equal(submitted.state,'pending')
   assert.equal((await submitInvoice('vendor1',{amount:'61.00'})).status,409,'changed duplicate invoice never silently changes the submitted amount')
   const vendorBill=(await(await r.request('/api/bills')).json()).bills.find(b=>b.id===submitted.billId)
-  assert.equal(vendorBill.state,'pending');assert.deepEqual(vendorBill.parsed.allocations.map(a=>[a.propertyId,a.jobId,a.amountCents]),[[np.id,job.id,6600]])
+  assert.equal(vendorBill.state,'pending');assert.deepEqual(vendorBill.parsed.allocations.map(a=>[a.propertyId,a.jobId,a.amountCents]),[[np.id,invoiceJob.id,6600]])
   assert.equal(vendorBill.expenses.length,0,'vendor submission grants no posting authority')
   await r.command('bill.approve',{billId:submitted.billId,version:1},{as:staff.leasing,status:403})
   await r.command('bill.approve',{billId:submitted.billId,version:1},{as:staff.southmanager,status:404})
   await inspect?.({phase:'vendor-invoice-recorded',r,north,cookies,billId:submitted.billId})
-  await r.command('bill.approve',{billId:submitted.billId,version:1})
+  assert.equal((await r.command('bill.approve',{billId:submitted.billId,version:1},{status:409})).error,'bill_held')
+  await completeRepair(r,approvedInvoiceJob,invoiceDay)
+  await r.command('bill.revise',{billId:submitted.billId,version:1,vendorId:river.id,invoiceNumber:invoiceFields.invoiceNumber,date:invoiceDay,lines:[{description:invoiceWork,code:'repairs',amount:'60',tax:'6',invoiceLocation:'Page 1, row 1',workSource:'quote'}],allocations:[{propertyId:np.id,jobId:invoiceJob.id,amount:'66'}]})
+  await r.command('bill.approve',{billId:submitted.billId,version:2},{as:staff.approver})
   const approvedVendorBill=(await(await r.request('/api/bills')).json()).bills.find(b=>b.id===submitted.billId);assert.equal(approvedVendorBill.state,'payable');assert.equal(approvedVendorBill.expenses.reduce((n,e)=>n+e.amount_cents,0),6600)
   assert.match((await data('vendor1','/portal/api/vendor')).invoices.find(b=>b.id===submitted.billId).payment,/Approved as payable/)
   await inspect?.({phase:'vendor-invoice-approved',r,north,cookies,billId:submitted.billId})
@@ -235,7 +242,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   assert.equal((await estimate('vendor1')).status,404,'pending work has no vendor estimate authority')
   await r.command('maintenance.approve',{jobId:job.id,version:selected.version},{as:staff.approver})
   // A reassignment moves the work: the first vendor loses it and the second sees it on the next request.
-  assert.deepEqual((await data('vendor1','/portal/api/vendor')).jobs.map(j=>j.id),[job.id]);assert.deepEqual((await data('vendor2','/portal/api/vendor')).jobs,[])
+  assert.deepEqual((await data('vendor1','/portal/api/vendor')).jobs.map(j=>j.id),[invoiceJob.id,job.id]);assert.deepEqual((await data('vendor2','/portal/api/vendor')).jobs,[])
   const day=n=>new Intl.DateTimeFormat('en-CA',{timeZone:zone}).format(Date.parse(clock)+n*86400000),at=(d,h)=>`${d}T${h}:00${new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'longOffset'}).formatToParts(new Date(d+'T20:00:00Z')).find(p=>p.type==='timeZoneName').value.replace('GMT','')}`
   const appt=await r.command('appointment.book',{jobId:job.id,startsAt:at(day(-1),'09'),endsAt:at(day(-1),'10'),accessStartsAt:at(day(-1),'08'),accessEndsAt:at(day(-1),'11'),permission:'granted',permissionReference:'Resident call',noticeReference:'Entry notice EN-1',noticeAt:at(day(-2),'09'),keysAccess:'PRIVATE-KEY-SENTINEL',availabilityReference:'Vendor email'})
   const appointmentReply=(k,fields={},options={})=>r.request('/portal/api/appointment-response',{method:'POST',as:cookies[k]??'',form:new URLSearchParams({appointmentId:appt.id,version:'1',outcome:'confirmed',reference:'Available for the displayed window',consent:'yes',...fields}),...options})
@@ -277,10 +284,10 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   for(const k of ['vendor1','vendor2'])assert.equal((await respond(k)).status,401,k+' cannot submit with an ended assignment session')
   for(const k of ['vendor1','vendor2'])assert.equal((await get(k,'/portal/api/vendor')).status,401,k+' session ended by the reassignment')
   assert.equal((await get('owner1','/portal/api/owner')).status,200);await again('vendor1','river@example.test');await again('vendor2','bay@example.test')
-  assert.deepEqual((await data('vendor1','/portal/api/vendor')).jobs,[],'reassignment takes the job from the first vendor before any re-approval')
+  assert.deepEqual((await data('vendor1','/portal/api/vendor')).jobs.map(j=>j.id),[invoiceJob.id],'reassignment takes the moved job from the first vendor')
   assert.deepEqual((await data('vendor2','/portal/api/vendor')).jobs,[],'and the new vendor sees it only once its exact terms are approved')
   await r.command('maintenance.approve',{jobId:job.id,version:moved.version},{as:staff.approver})
-  assert.deepEqual((await data('vendor1','/portal/api/vendor')).jobs,[],'the former vendor no longer sees the job');assert.deepEqual((await data('vendor2','/portal/api/vendor')).jobs.map(j=>j.id),[job.id])
+  assert.deepEqual((await data('vendor1','/portal/api/vendor')).jobs.map(j=>j.id),[invoiceJob.id],'the former vendor no longer sees the reassigned job');assert.deepEqual((await data('vendor2','/portal/api/vendor')).jobs.map(j=>j.id),[job.id])
   const reassignedVersion=String((await r.state(north.id)).work.jobs.find(j=>j.id===job.id).version)
   assert.equal((await respond('vendor1',{version:reassignedVersion})).status,404,'former vendor cannot answer after signing in again')
   assert.deepEqual((await data('vendor1','/portal/api/vendor')).responses,[])
@@ -288,7 +295,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   assert.deepEqual((await data('vendor1','/portal/api/vendor')).estimates,[])
   assert.deepEqual((await data('vendor1','/portal/api/vendor')).appointmentProposals,[])
   assert.equal((await propose('vendor1')).status,404)
-  assert.equal((await submitInvoice('vendor1')).status,404)
+  assert.equal((await submitInvoice('vendor1',{jobId:job.id,version:reassignedVersion})).status,404)
   assert.equal((await estimate('vendor1',{version:reassignedVersion})).status,404)
   assert.equal((await appointmentReply('vendor1',{version:'3'})).status,404)
   const declined=await respond('vendor2',{version:reassignedVersion,outcome:'declined'});assert.equal(declined.status,200,await declined.clone().text());assert.equal((await declined.json()).outcome,'declined')

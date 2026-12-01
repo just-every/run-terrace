@@ -35,7 +35,6 @@ export async function billErasureStatements(c:Context,tenancyId:string) {
    for(const r of await all(c,'SELECT * FROM tt_bill_revisions WHERE bill_id=?',key))writes.push(sql(c,'UPDATE tt_bill_revisions SET terms=? WHERE bill_id=? AND version=?',JSON.stringify(retained(JSON.parse(r.terms),key)),key,r.version))
    for(const a of await all(c,'SELECT * FROM tt_bill_approvals WHERE bill_id=?',key)) {
     const snapshot=JSON.parse(a.snapshot);snapshot.terms=retained(snapshot.terms,key);if(snapshot.decision)snapshot.decision.reference='Retained accounting record'
-    if(snapshot.workMatches)for(const m of snapshot.workMatches)m.invoiceLocation=null
     writes.push(sql(c,'UPDATE tt_bill_approvals SET snapshot=? WHERE id=?',JSON.stringify(snapshot),a.id))
    }
    writes.push(sql(c,"UPDATE tt_fees SET source_label='Retained accounting record',override_reason=NULL WHERE kind='markup' AND source LIKE ?",'bill:'+key+':v%'),sql(c,'INSERT INTO tt_erased_bill_files(sha256) SELECT sha256 FROM tt_bill_attachments WHERE bill_id=? ON CONFLICT DO NOTHING',key),sql(c,'DELETE FROM tt_bill_attachments WHERE bill_id=?',key),sql(c,"UPDATE tt_bill_decisions SET reference='Retained accounting record' WHERE bill_id=?",key),sql(c,'UPDATE tt_bills SET invoice_number=?,invoice_key=? WHERE id=?',key,key,key))

@@ -45,8 +45,11 @@ export async function billCommand(c: Context,command: string,p: Row): Promise<Ro
   await unique(c,terms,b.id)
   const version=b.version+1,corrected=p.correctedOriginal??(p.correctedInvoice instanceof File&&p.correctedInvoice.name?p.correctedInvoice:null)
   const a=command==='bill.attach'?await attachment(c,b.id,version,p.attachment??p.invoice,false):corrected?await attachment(c,b.id,version,corrected,true):null
-  if(a)terms.attachments=[...(terms.attachments??[]),{id:a.id,sha256:a.sha}]
   const previous=b.parsed.invoiceSource??(await one(c,'SELECT id,sha256 FROM tt_bill_attachments WHERE bill_id=? AND original=1 ORDER BY version DESC LIMIT 1',b.id))
+  if(a){
+   const kept=(terms.attachments??[]).filter((x:Row)=>command!=='bill.revise'||x.id!==previous?.id)
+   terms.attachments=[...kept,{id:a.id,sha256:a.sha}]
+  }
   if(command==='bill.revise'&&a)terms.invoiceSource={id:a.id,sha256:a.sha}
   else if(previous)terms.invoiceSource=previous
   const sha=await digest(terms)
