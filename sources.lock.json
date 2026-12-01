@@ -484,6 +484,10 @@
       "sha256": "bd6a0c592875e1272bfc41c51b0c91a19a55d93b1d8c895a97bd63642b52b247",
       "executable": false
     },
+    "fixtures/buildium-tenants.csv": {
+      "sha256": "aee99c59d7bef707f3fef50ce7f8261d3cc02e98bf58c133044a60a9e537ae19",
+      "executable": false
+    },
     "fixtures/terrace-tenancies.csv": {
       "sha256": "6482d2fdd8d092d7de8bef63fa9e4f866e0d121757d3404cd5326b6626082f32",
       "executable": false
@@ -4548,6 +4552,10 @@
       "sha256": "709d11c5ae811e21b648f7f1c92fe26ca18f9cd231a56d362aedf3072aae18cf",
       "executable": false
     },
+    "src/terrace/imports-buildium.ts": {
+      "sha256": "58acb3e74b80d6006477d368bcf84afb98559f0db474e0c9a72bcebbbbfab419",
+      "executable": false
+    },
     "src/terrace/imports-compensation.ts": {
       "sha256": "f3d1d59a7bd5f495d2415c31708fb006bcced175aaa71f1bf21775f0de6fa3d3",
       "executable": false
@@ -4561,7 +4569,7 @@
       "executable": false
     },
     "src/terrace/imports-source.ts": {
-      "sha256": "f76b930a6c2c2dad967d38ec80d8e56fb858eb8898c19d9152467e980a90b12d",
+      "sha256": "4e867c2322c1b34d9bf20caf03465ecd68cc5bd0f397c933800f349ecedf3150",
       "executable": false
     },
     "src/terrace/imports-target.ts": {

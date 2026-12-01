@@ -1,0 +1,19 @@
+Unit number,First name,Last name,Lease start date,Lease end date,Rent,Street Address line 1,Street Address line 2,Street Address line 3,City/Locality,State/Province/Territory,Postal code,Login email,Home phone,Work phone,Mobile
+2B,Zoë,Muñoz,12/01/2025,11/30/2026,"$ 1,650.25","74 Grove St, ""The Elms""",North Wing,,Boston,MA,02118,zoe.munoz@example.test,,,617-555-0110
+A,Linh,Phạm,01/15/2026,01/14/2027,"$ 1,825.00",11 Harbor Lane,,,Boston,MA,02118,linh.pham@example.test,,,617-555-0111
+,Avery,O’Neil,03/01/2026,02/28/2027,"$ 2,020.00",219 Field Road,,,Boston,MA,02118,avery.oneil@example.test,,,
+104,Santiago,de la Cruz,04/01/2026,03/31/2027,"$ 1,575.10",6 Fern Avenue,,,Boston,MA,02118,santiago.cruz@example.test,,,617-555-0112
+6,Noor,Haddad,05/01/2026,04/30/2027,"$ 1,350.00",88 Beacon Terrace,,,Boston,MA,02118,noor.haddad@example.test,,,
+1A,Samira,Díaz,06/01/2026,05/31/2027,"$ 1,915.00",20 Linden Street,,,Boston,MA,02118,samira.diaz@example.test,,,
+
+1B,Casey,Reed,06/01/2026,05/31/2027,1925.50,20 Linden Street,,,Boston,MA,02118,casey.reed@example.test,,,617-555-0113
+9,Martin,Schäfer,07/01/2026,06/30/2027,"$ 2,110.75",15 Park Avenue,,,Boston,MA,02118,martin.schafer@example.test,,,617-555-0114
+C,Émile,Roy,08/01/2026,07/31/2027,"$ 1,230.00",9 Orangewood Road,,,Boston,MA,02118,emile.roy@example.test,,,
+3,Sofia,Rossi,09/01/2026,08/31/2027,"$ 1,740.00",45 Pheasant Lane,,,Boston,MA,02118,sofia.rossi@example.test,,,617-555-0115
+5,Mina,Patel,10/01/2026,09/30/2027,"$ 1,825.00",480 Spruce Street,,,Boston,MA,02118,mina.patel@example.test,,,
+10,Jordan,Bell,10/01/2026,09/30/2027,"$ 1,875.00",24 Auburn Avenue,,,Boston,MA,02118,jordan.bell@example.test,,,617-555-0116
+2B,Zoë,Muñoz,12/01/2025,11/30/2026,"$ 1,650.25","74 Grove St, ""The Elms""",North Wing,,Boston,MA,02118,zoe.munoz@example.test,,,617-555-0110
+6,Ravi,Shah,11/01/2026,10/31/2027,"$ 1,680.00",60 Stone Boulevard,,,Boston,MA,02118,,,,
+D,Camille,Martin,09/01/2026,02/30/2027,"$ 1,440.00",15 Ivy Court,,,Boston,MA,02118,camille.martin@example.test,,,
+M,Robin,Morrow,03/01/2026,,"$ 1,700.00",61 Sage Court,,,Boston,MA,02118,robin.morrow@example.test,,,
+2B,Leslie,Park,12/01/2025,11/30/2026,"$ 1,650.25","74 Grove St, ""The Elms""",North Wing,,Boston,MA,02118,leslie.park@example.test,,,617-555-0117
