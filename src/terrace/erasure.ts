@@ -39,7 +39,7 @@ export async function eraseTenancy(c:Context,p:Row){
  sql(c,`DELETE FROM rer_mail_event_states AS e WHERE e.event_namespace='terrace-repair-messages'
   AND EXISTS(SELECT 1 FROM tt_owner_repair_notices n JOIN tt_maintenance_jobs j ON j.id=n.job_id
    WHERE j.tenancy_id=? AND n.provider=e.provider AND n.provider_id=e.provider_message_id AND n.recipient=e.recipient)`,t.id),
- ...['tt_resident_document_shares','tt_threads','tt_messages','tt_message_contacts','tt_action_requests','tt_move_checklists','tt_emergencies','tt_schedules','tt_maintenance_jobs','tt_inspections','tt_assets','tt_household_members','tt_renewal_events','tt_renewals','tt_workflow_events','tt_workflow_runs','tt_lease_history','tt_recovery_authorizations'].map(table=>sql(c,`DELETE FROM ${table} WHERE tenancy_id=?`,t.id)),
+ ...['tt_resident_document_shares','tt_threads','tt_messages','tt_message_contacts','tt_action_requests','tt_move_checklists','tt_vacancy_plans','tt_emergencies','tt_schedules','tt_maintenance_jobs','tt_inspections','tt_assets','tt_household_members','tt_renewal_events','tt_renewals','tt_workflow_events','tt_workflow_runs','tt_lease_history','tt_recovery_authorizations'].map(table=>sql(c,`DELETE FROM ${table} WHERE tenancy_id=?`,t.id)),
  sql(c,'DELETE FROM tt_print_batches WHERE retired_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM tt_print_items WHERE batch_id=tt_print_batches.id)'),
  ...await leaseErasureStatements(c,t.id),
  referralErasure(c,t.id),

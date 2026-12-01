@@ -4,6 +4,31 @@ import {validateHapArchive} from './hap-archive.mjs'
 import {validatePaymentArchive} from './payment-archive.mjs'
 import {validateTrustArchive} from './trust-archive.mjs'
 import {validateRentPlanArchive} from './rent-plan-archive.mjs'
+
+async function validateVacancyPlans(db, tables) {
+ const plans = tables.tt_vacancy_plans
+ if (!plans) return
+ const amounts = ['rentCents','renewalRentCents','collectionBp','vacancyDays','makeReadyDays','openingCashCents',
+  'concessionCents','payableCents','capitalCents','reserveRequirementCents','distributionsCents',
+  'depositsHeldCents','newDepositsCents','depositRefundsCents','afterDistributionsCents','vacantDaysInHorizon']
+ const invalidAmounts = amounts.map(field => `json_type(p.snapshot,'$.plan.${field}') IS NOT 'integer'`).join(' OR ')
+ const invalid = await db.prepare(`SELECT 1 FROM "${plans}" p
+  LEFT JOIN "${tables.tt_turnovers}" b ON b.id=p.turnover_id
+  LEFT JOIN "${tables.tt_tenancies}" t ON t.id=p.tenancy_id
+  WHERE b.id IS NULL OR t.id IS NULL OR t.unit_id IS NOT b.unit_id OR t.erased_at IS NOT NULL OR t.custody_retired_at IS NOT NULL
+  OR date(b.move_out,'+1 day') IS NOT json_extract(p.snapshot,'$.from')
+  OR COALESCE(julianday(json_extract(p.snapshot,'$.to'))-julianday(json_extract(p.snapshot,'$.from')),-1) NOT BETWEEN 0 AND 3659
+  OR COALESCE(json_extract(p.snapshot,'$.currency'),'')<>'USD'
+  OR COALESCE(json_extract(p.snapshot,'$.cadence'),'') NOT IN ('weekly','fortnightly','monthly')
+  OR COALESCE(json_extract(p.snapshot,'$.plan.key'),'') NOT IN ('repair','market')
+  OR json_type(p.snapshot,'$.assumptions') IS NOT 'object' OR json_type(p.snapshot,'$.agreement') IS NOT 'object'
+  OR json_type(p.snapshot,'$.payables') IS NOT 'array' OR json_type(p.snapshot,'$.tasks') IS NOT 'array'
+  OR EXISTS(SELECT 1 FROM json_each(p.snapshot,'$.payables') WHERE type<>'object')
+  OR EXISTS(SELECT 1 FROM json_each(p.snapshot,'$.tasks') WHERE type<>'object')
+  OR ${invalidAmounts} LIMIT 1`).first()
+ if (invalid) throw new ArchiveValidationError('A vacancy plan is missing its board, tenancy or reviewed forecast values.')
+}
+
 export default {
  product: 'residential/terrace',
  // Repair mail receipts and frozen send identities are portable evidence only; installation fences refuse restored callbacks.
@@ -23,6 +48,7 @@ export default {
   await validateHapArchive(db,tables);
   await validatePaymentArchive(db,tables);
   await validateRentPlanArchive(db,tables);
+  await validateVacancyPlans(db,tables);
   const q=tables.tt_charges, r=tables.tt_receipts, a=tables.tt_adjustments, reversals=tables.tt_receipt_reversals, refunds=tables.tt_financial_recordings;
   const refunded=refunds?`COALESCE((SELECT SUM(x.amount_cents) FROM "${refunds}" x JOIN "${r}" r ON r.id=x.receipt_id WHERE r.charge_id=q.id),0)`:"0";
   if(!q || !r || !a) throw new ArchiveValidationError('Terrace rent tables are required.');

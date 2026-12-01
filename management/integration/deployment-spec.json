@@ -759,6 +759,12 @@
     },
     {
       "binding": "DB",
+      "name": "0119_vacancy_plans.sql",
+      "sha256": "b4c826dd241dd4f81cc1de22d51d2914fa5d255886ad2c0508e7a7c1c24b76d9",
+      "sql": "-- AGENT-002: one reviewed vacancy baseline per make-ready board.\nCREATE TABLE tt_vacancy_plans (\n turnover_id TEXT PRIMARY KEY REFERENCES tt_turnovers(id) ON DELETE CASCADE,\n tenancy_id TEXT NOT NULL REFERENCES tt_tenancies(id),\n id TEXT NOT NULL UNIQUE,\n snapshot TEXT NOT NULL CHECK(json_valid(snapshot)),\n saved_by TEXT NOT NULL,\n saved_at TEXT NOT NULL,\n approved_by TEXT,\n approved_at TEXT,\n CHECK((approved_by IS NULL) = (approved_at IS NULL))\n);\nCREATE INDEX tt_vacancy_plans_tenancy ON tt_vacancy_plans(tenancy_id);\nINSERT INTO tt_role_actions(role,action) VALUES\n ('portfolio_manager','turnover.plan.save'),\n ('portfolio_manager','turnover.plan.approve');\n"
+    },
+    {
+      "binding": "DB",
       "name": "0119_vendor_completion_photos.sql",
       "sha256": "64f706004d88449ebcd86bc4b71505912e84660e3fa097aed1d5134de8e65678",
       "sql": "-- PORTAL-003: a review submission groups two immutable work-media originals.\nCREATE TABLE tt_vendor_completion_photos (\n id TEXT PRIMARY KEY,\n job_id TEXT NOT NULL REFERENCES tt_maintenance_jobs(id) ON DELETE CASCADE,\n vendor_id TEXT NOT NULL REFERENCES tt_vendors(id),\n job_version INTEGER NOT NULL CHECK(job_version>0),\n approval_sha256 TEXT NOT NULL,\n before_media_id TEXT NOT NULL UNIQUE REFERENCES tt_record_media(id) ON DELETE CASCADE,\n after_media_id TEXT NOT NULL UNIQUE REFERENCES tt_record_media(id) ON DELETE CASCADE,\n mailbox_hash TEXT NOT NULL,\n consent_version INTEGER NOT NULL CHECK(consent_version=1),\n declaration TEXT NOT NULL,\n recorded_by TEXT NOT NULL,\n recorded_at TEXT NOT NULL,\n CHECK(before_media_id<>after_media_id)\n);\nCREATE INDEX tt_vendor_completion_photos_job ON tt_vendor_completion_photos(job_id,recorded_at);\nCREATE TRIGGER tt_vendor_completion_photos_kept BEFORE UPDATE ON tt_vendor_completion_photos BEGIN\n SELECT RAISE(ABORT,'Vendor completion evidence is immutable');\nEND;\n"

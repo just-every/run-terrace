@@ -53,6 +53,7 @@ const totp=(key,offset=0)=>{let bits=0,v=0;const bytes=[];for(const ch of key){v
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
 before(async()=>{h=await installation();member=await h.invite('member','preparer@example.test');admin=await h.invite('admin','manager@example.test')})
 after(async()=>{await h?.close()})
+test('REPORT-007 and AGENT-002: compare, approve and reforecast board-linked vacancy plans',()=>scenarioJourney())
 test(operatingRiskName,operatingRiskJourney)
 test('MOVE-002: AppFolio Tenant Directory move-in reviews and imports once within its installation',appfolioImportJourney)
 test('LEASE-001: staged own-site publication, duplicate-safe public intake, scoped dated history and restore',vacancyJourney)
@@ -638,7 +639,7 @@ test('BOUND-004: residential only — no commercial, CAM or association-dues doo
  await siblingJourney()
  await credentialJourney()
 })
-test('PORT-001: a US company in USD, two property time zones across daylight saving and an imported AUD tenancy kept as AUD; legacy money currency unconfirmed until the owner confirms it; PAY-001 runs post each period once; PORT-002 units keep their history; WORK-013 make-ready; PORT-004 households; REPORT-001 rent roll; ACCT-009 fees; ACCT-016 recoveries; ACCT-007 vendor bills; WORK-009 repair invoice matching; REPORT-007 cash and vacancy scenarios; REPORT-003 dated leasing performance',async()=>{
+test('PORT-001: a US company in USD, two property time zones across daylight saving and an imported AUD tenancy kept as AUD; legacy money currency unconfirmed until the owner confirms it; PAY-001 runs post each period once; PORT-002 units keep their history; WORK-013 make-ready; PORT-004 households; REPORT-001 rent roll; ACCT-009 fees; ACCT-016 recoveries; ACCT-007 vendor bills; WORK-009 repair invoice matching; REPORT-003 dated leasing performance',async()=>{
  const company={name:'Alder Court Property Management',officeAddress:'1840 Alder Street, Oakland, CA 94610',officeEmail:'office@example.test',officePhone:'(510) 555-0142',timeZone:'America/Los_Angeles'}
  await h.command('company.save',{...company,timeZone:'Australia/Sydney'},{status:400})
  await h.command('company.save',company)
@@ -933,7 +934,6 @@ test('PORT-001: a US company in USD, two property time zones across daylight sav
  for(const text of ['water · EBMUD invoice EBMUD-2026-03','Oakland parking tax · parking · 10.00%','Leases authorizing recovery'])assert.ok(recoveryPage.includes(text),text)
 
  await billsJourney()
- await scenarioJourney()
  await leasingReportJourney()
 })
 
