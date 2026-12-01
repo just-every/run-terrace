@@ -13,12 +13,13 @@ function requestSection(t: Row, job: Row, data: Row) {
  const requests = (data.quoteRequests as Row[]).filter(r => r.job_id === job.id)
  const history = requests.length ? `<ul>${requests.map(r => `<li>${e(r.vendor_name)} · ${e(r.status)}<br>${e(r.scope)}</li>`).join('')}</ul>` : ''
  if (job.state !== 'pending' || !data.may?.['quote.request']) return history ? `<h4>Quote requests</h4>${history}` : ''
- const options = (data.quoteRecipients as Row[]).map(v => `<option value="${e(v.id)}">${e(v.name)}</option>`).join('')
- const requestForm = options && t.currency_confirmed ? form('quote.request', t, job,
+ const alreadyRequested = new Set(requests.filter(r => r.job_version === job.version && r.status !== 'Closed').map(r => r.vendor_id))
+ const options = (data.quoteRecipients as Row[]).filter(v => !alreadyRequested.has(v.id)).map(v => `<option value="${e(v.id)}">${e(v.name)}</option>`).join('')
+ const requestForm = !t.currency_confirmed ? '<p>Confirm the repair currency before requesting quotes.</p>' : options ? form('quote.request', t, job,
   `<label>Vendor<select name="vendorId" required><option value="">Choose a vendor</option>${options}</select></label>` +
   '<label>Scope to share with the vendor<textarea name="requestScope" maxlength="2000" required></textarea></label>' +
   '<p class="muted">Share only the work details the vendor needs to quote. Add a separate request for each vendor.</p><button type="submit">Add request to vendor portal</button>') :
-  (t.currency_confirmed ? '<p>An owner or all-portfolio manager can set up vendor portal access under <a href="/app?tab=settings">Data &amp; access</a> using the vendor’s directory email.</p>' : '<p>Confirm the repair currency before requesting quotes.</p>')
+  '<p>No additional vendors with portal access are available for this request. An owner or all-portfolio manager can set up access under <a href="/app?tab=settings">Data &amp; access</a> using a vendor’s directory email.</p>'
  return `<h4>Quote requests</h4>${history}<details><summary>Request a vendor quote</summary>${requestForm}</details>`
 }
 

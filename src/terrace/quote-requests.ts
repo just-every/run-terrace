@@ -21,7 +21,9 @@ export async function requestQuote(c: Context, j: Row, t: Row, p: Row) {
   tenancyGuard(c,t),
   guard(c, "EXISTS(SELECT 1 FROM tt_maintenance_jobs WHERE id=? AND version=? AND state='pending' AND currency=?)",j.id,version,j.currency),
   guard(c, `EXISTS(SELECT 1 ${recipients} AND g.id=? AND v.id=?)`,recipient.id,vendorId),
-  guard(c, 'NOT EXISTS(SELECT 1 FROM tt_job_quote_requests WHERE job_id=? AND job_version=? AND vendor_id=? AND grant_id=?)',j.id,version,vendorId,recipient.id),
+  // An unanswered request can be reissued after revocation. A saved quote already represents this vendor.
+  guard(c, `NOT EXISTS(SELECT 1 FROM tt_job_quote_requests
+   WHERE job_id=? AND job_version=? AND vendor_id=? AND (grant_id=? OR quote_id IS NOT NULL))`,j.id,version,vendorId,recipient.id),
   sql(c, 'INSERT INTO tt_job_quote_requests(id,job_id,job_version,vendor_id,grant_id,scope,currency,requested_by,requested_at) VALUES(?,?,?,?,?,?,?,?,?)',key,j.id,version,vendorId,recipient.id,scope,j.currency,c.actor.id,c.now),
  ], 'quote.request', key)
  return {id:key,tenancyId:t.id,notice:'Quote request added to the vendor’s portal.'}
@@ -29,7 +31,7 @@ export async function requestQuote(c: Context, j: Row, t: Row, p: Row) {
 
 export async function staffQuoteRequests(c: Context, tenancyId: string) {
  const [quoteRequests,quoteRecipients] = await Promise.all([
-  all(c, `SELECT r.id,r.job_id,r.vendor_id,r.scope,r.quote_id,v.name AS vendor_name,
+  all(c, `SELECT r.id,r.job_id,r.job_version,r.vendor_id,r.scope,r.quote_id,v.name AS vendor_name,
    CASE WHEN r.quote_id IS NOT NULL THEN 'Submitted'
     WHEN j.state='pending' AND j.version=r.job_version AND j.currency=r.currency AND EXISTS(SELECT 1 ${recipients} AND g.id=r.grant_id) THEN 'Awaiting quote'
     ELSE 'Closed' END AS status
@@ -69,8 +71,9 @@ export async function submitRequestedQuote(c: Context, p: Portal, f: FormData) {
  const scope = text(f.get('scope'),'Quoted scope',2000), available = date(f.get('availableDate'),'Available from')
  const amount = cents(f.get('amount')), tax = quoteTax(f.get('tax') ?? '')
  const replay = async (quoteId: string) => {
-  const quote = await one(c,'SELECT * FROM tt_job_quotes WHERE id=? AND job_id=? AND vendor_id=?',quoteId,request.job_id,request.vendor_id)
-  insist(quote && quote.scope === scope && quote.available_date === available && quote.amount_cents === amount && quote.tax_cents === tax,
+  const quote = await one(c, `SELECT q.* ${currentRequests} AND r.id=? AND q.id=? AND q.job_id=r.job_id AND q.vendor_id=r.vendor_id`,p.sessionHash,c.now,requestId,quoteId)
+  insist(quote,'not_found','Not found.',404)
+  insist(quote.scope === scope && quote.available_date === available && quote.amount_cents === amount && quote.tax_cents === tax,
    'quote_already_submitted','A quote has already been submitted for this request.',409)
   return submittedQuote(quote)
  }

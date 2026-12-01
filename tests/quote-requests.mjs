@@ -1,5 +1,17 @@
 import assert from 'node:assert/strict'
+import {readArchive} from '../src/modules/portability/index.mjs'
 import {installation,tenancyInput} from './api/harness.mjs'
+
+async function quoteBackup(r) {
+ const response=await r.request('/api/backup')
+ assert.equal(response.status,200)
+ const archive=await response.blob(), rows=[]
+ for await(const record of readArchive(archive.stream())) {
+  if(record.kind==='manifest') assert.ok(!record.tables.some(t=>t.name.startsWith('tt_portal_')))
+  if(record.kind==='part') rows.push(...record.items.filter(item=>item.kind==='row'&&['tt_job_quote_requests','tt_job_quotes'].includes(item.table)))
+ }
+ return {archive,rows}
+}
 
 export async function journey(){
  const r=await installation()
@@ -85,6 +97,11 @@ export async function journey(){
   assert.match(compared,/Delta Plumbing · Submitted/)
   assert.match(compared,/River Plumbing · Submitted/)
   assert.match(compared,new RegExp(`name="quoteId" value="${deltaQuote.id}"`))
+  await r.command('portal.revoke',{grantId:grants[1].grantId,reason:'Replace the vendor grant'})
+  await r.command('portal.invite',{kind:'vendor',vendorId:vendors[1].id,email:'delta-quotes@example.test',displayName:'Delta Plumbing',source:'Renewed portal access'})
+  const newDelta=await r.portalSignIn('delta-quotes@example.test')
+  assert.deepEqual((await inbox(newDelta)).quoteRequests,[],'a replacement grant does not inherit the original request')
+  await r.command('quote.request',{...params,vendorId:vendors[1].id},{as:manager,status:409})
   const selected=await r.command('quote.select',{jobId:job.id,version:job.version,quoteId:deltaQuote.id},{as:manager})
   assert.equal((await r.request('/api/maintenance/'+job.id+'/packet')).status,409)
   assert.equal((await r.command('maintenance.approve',{jobId:job.id,version:selected.version},{as:manager,status:403})).error,'preparer_cannot_approve')
@@ -103,8 +120,26 @@ export async function journey(){
   const next=await r.command('maintenance.prepare',{tenancyId:t.id,title:'Valve work',vendorId:vendors[1].id,trade:'plumbing',dueDate:'2026-12-18',estimate:'180.00'},{as:member})
   const waiting=await r.command('quote.request',{...params,jobId:next.id,version:next.version},{as:manager})
   assert.deepEqual((await inbox(a)).quoteRequests.map(q=>q.id),[waiting.id])
+
+  const {archive,rows}=await quoteBackup(r)
+  assert.equal(rows.filter(item=>item.table==='tt_job_quote_requests').length,3)
+  assert.equal(rows.filter(item=>item.table==='tt_job_quotes').length,2)
+  const restored=await installation()
+  try {
+   await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'backup.rer')})
+   assert.deepEqual((await quoteBackup(restored)).rows,rows,'restore preserves every quote and request field')
+   assert.equal((await restored.request('/portal/api/vendor',{as:a})).status,401)
+   const restoredWork=(await restored.state(t.id)).work
+   assert.equal(restoredWork.quoteRequests.find(q=>q.id===waiting.id).status,'Closed')
+  } finally {await restored.close()}
+
   await r.command('portal.revoke',{grantId:grants[0].grantId,reason:'Vendor portal access ended'})
   assert.equal((await post(a,waiting,riverTerms)).status,401)
   assert.match(await board(),/River Plumbing · Closed/)
+  await r.command('portal.invite',{kind:'vendor',vendorId:vendors[0].id,email:'river-quotes@example.test',displayName:'River Plumbing',source:'Renewed portal access'})
+  a=await r.portalSignIn('river-quotes@example.test')
+  assert.equal((await post(a,waiting,riverTerms)).status,404)
+  const replacement=await r.command('quote.request',{...params,jobId:next.id,version:next.version},{as:manager})
+  assert.deepEqual((await inbox(a)).quoteRequests.map(q=>q.id),[replacement.id],'an unanswered request can be reissued to a replacement grant')
  } finally {await r.close()}
 }

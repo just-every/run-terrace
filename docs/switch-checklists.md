@@ -8863,7 +8863,7 @@ Acceptance source SHA-256: `ee4b5206e31997b614f11108f8b239323a8750633f9ecae23e91
 
 **Remaining clause gap:** None in the clause; same-capability checklist qualification still required.
 
-Acceptance source SHA-256: `78a55510aa131c0d2eef202f7e38f09f7eba52a759ee070e206f3ad0c1dcf125`.
+Acceptance source SHA-256: `4edc6691997e70aae8e864cd0d1996f00a5cd771bcad67a5d08afe4fc03f664d`.
 
 ### Clause WORK-004
 

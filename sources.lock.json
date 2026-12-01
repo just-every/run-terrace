@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "68dbae7498d4227b50d39768149a544a9cd038aaf0cba8b408a64e9310313337",
+      "sha256": "7f6f76dfbbcea2c3340ca003a725cd47b628a96e798708dbffe8cc011774193a",
       "executable": false
     },
     "agent-surface.json": {
@@ -113,7 +113,7 @@
       "executable": false
     },
     "API.md": {
-      "sha256": "1e7d7d6fcda30a4bc5a3a3424d8f8608f888767ad6d8d6834b2439118c269fb4",
+      "sha256": "bbad192ba0dd0db9e8793e39210ebcb6d681b8836b7827cf960697324a3c3b7a",
       "executable": false
     },
     "base-copies.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "f9006fc30efb5c602f189c654654b59f59f2e7334ddbcd80a945038233e1ca38",
+      "sha256": "657645b7bed1e31c460692b84a5369b075d826edec89f924ad1bdf0450118331",
       "executable": false
     },
     "DEMO.md": {
@@ -465,7 +465,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "698b34812717dd493516203f680d7c6da607184b1e61851b66513b8f258caeb7",
+      "sha256": "877a3a47b1ec8ccf299c30de7c4f96a0382d2ed8846d3875579b3090c1a06059",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -4857,11 +4857,11 @@
       "executable": false
     },
     "src/terrace/quote-requests.ts": {
-      "sha256": "2f7060683767fa708e3045c23348b2cea3b7bb1e1dcd61fc9a575c51dac9818f",
+      "sha256": "1eff48c44ae8472e4a378884ca27700a90fb61ce78da515b6413dbbe34828804",
       "executable": false
     },
     "src/terrace/quote-view.ts": {
-      "sha256": "2bd55de6f15fcce398472acf6580e15ee8bd7d71e4783ed5349588f01d79949d",
+      "sha256": "504887ccd526a7dbf164cf72acbaa6c3b1ff602ad9aa9fcb5073c9a487a66075",
       "executable": false
     },
     "src/terrace/quotes.ts": {
@@ -5597,7 +5597,7 @@
       "executable": false
     },
     "tests/quote-requests.mjs": {
-      "sha256": "9d467338cf5f8f15de839773c60d86278494ca03a52fa89f3ee8324b34412710",
+      "sha256": "a507e222c076a9ca99cba0eea29c4fdf11b615250a0d69371731230b704203f2",
       "executable": false
     },
     "tests/reconcile-browser.mjs": {
