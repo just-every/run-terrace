@@ -23,6 +23,7 @@ export const RECONNECT = [
  'Applications: answers, originals, revisions and provider outcomes are retained. Applicant sign-in links, sessions and active Checkout destinations are installation-local. Restore never permits another collection; invite each adult again explicitly.',
  'Repair messages: archived content, frozen mail providers and recipients, verified delivery receipts and opt-outs are evidence only. Reconfigure mail verification and Twilio privately, record consent again and prepare new messages; restored callbacks and messages never authorize actions.',
  'Resident document delivery: frozen documents and delivery evidence are retained, but restored deliveries never authorize a send or a recipient. Invite the resident again and prepare a new reviewed document.',
+ 'Inkwell: restored electronic signing requests are reference copies. Configure the new installation privately and prepare a new request for any unfinished signing.',
  'Mail delivery: set MAIL_PROVIDER, MAIL_FROM and the provider key on the new installation; invitations and sign-in links use it.',
  'People: operator accounts and sessions are not in the archive. The new owner signs in, invites each person again and sets their role and portfolios (ROLE-001).',
  'Portal people: residents, owners and vendors with portal access are not in the archive. Invite each person again from Data & access (ROLE-002).',

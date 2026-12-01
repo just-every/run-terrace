@@ -23,6 +23,8 @@ export interface Bindings {
 
  REPAIR_MAIL_WEBHOOK_KEY?: string
  RESIDENT_MAIL_WEBHOOK_KEY?: string
+ INKWELL_ORIGIN?: string
+ INKWELL_PREPARE_TOKEN?: string
  STRIPE_SECRET_KEY?: string
  RER_DEMO?: string
  RER_OWNER_CLAIM_PUBLIC_KEYS?: string

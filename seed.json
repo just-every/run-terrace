@@ -30,6 +30,12 @@
         "TER-010",
         "TER-011"
       ]
+    },
+    {
+      "id": "lease-signing-handoff",
+      "clauses": [
+        "LEASE-011"
+      ]
     }
   ],
   "nonGoals": [
@@ -44,6 +50,17 @@
       "why": "Worker hosting",
       "data": [
         "HTTP requests"
+      ],
+      "adapters": []
+    },
+    {
+      "id": "inkwell",
+      "required": false,
+      "why": "Company self-hosted lease signing, invitation and completed-record verification",
+      "data": [
+        "Approved lease PDF",
+        "Ordered signer names and emails",
+        "Executed lease and certificate PDFs"
       ],
       "adapters": []
     }

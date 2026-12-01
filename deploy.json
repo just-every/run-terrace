@@ -46,6 +46,16 @@
       "environment": "MAIL_FROM",
       "optional": true,
       "verifyStandIn": "auth@example.test"
+    },
+    {
+      "binding": "INKWELL_ORIGIN",
+      "environment": "INKWELL_ORIGIN",
+      "optional": true
+    },
+    {
+      "binding": "INKWELL_PREPARE_TOKEN",
+      "environment": "INKWELL_PREPARE_TOKEN",
+      "optional": true
     }
   ],
   "platforms": [

@@ -33,6 +33,7 @@ import {journey as appointmentJourney} from './appointments.mjs'
 import {journey as emergencyJourney} from './emergencies.mjs'
 import {journey as prospectJourney} from './prospects.mjs'
 import {retentionJourney} from './retention.mjs'
+import {journey as leaseSigningJourney} from './lease-signing.mjs'
 import {journey as renewalJourney} from './renewals.mjs'
 import {journey as siblingJourney} from './siblings.mjs'
 import {journey as credentialJourney} from './credentials.mjs'
@@ -276,6 +277,8 @@ test('rent charges, external receipts and corrections preserve balances under ra
  assert.deepEqual(['actorName','subject'].map(k=>row('period.close')[k]),['bookkeeper','2026-09 v2']);assert.equal(trail.filter(x=>x.action==='period.signoff').length,6)
  assert.deepEqual([trail.find(x=>x.action==='correction.prepare'&&x.subject===fix.id).actorName,trail.find(x=>x.action==='correction.approve'&&x.subject===fix.id).actorName],['accountant','bookkeeper'])
 })
+test('LEASE-011: reviewed Inkwell handoff, decline, replacement and idempotent activation',leaseSigningJourney)
+
 test('PORT-005: signed lease versions and reviewed effective amendments, PAY-001 concessions across rent segments; member prepares renewal and arrears; human approval records actor and refuses stale terms; LEASE-005 prospects through duplicate review and stages; LEASE-012 renewal campaigns through signed activation',async()=>{
  const renewal=await h.command('renewal.prepare',{tenancyId:t.id,endDate:'2027-12-31',rent:'650.00',source:'Signed lease schedule page 2'},{as:member})
  const stale=await h.command('renewal.prepare',{tenancyId:t.id,endDate:'2027-06-30',rent:'630.00',source:'Earlier proposal'},{as:member})

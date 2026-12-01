@@ -51,12 +51,15 @@
         "SETUP_TOKEN"
       ],
       "optionalSecretNames": [
-        "MAIL_API_KEY"
+        "MAIL_API_KEY",
+        "INKWELL_ORIGIN",
+        "INKWELL_PREPARE_TOKEN"
       ],
       "healthPath": "/health",
       "recovery": "Follow OPERATIONS.md: stop writes and scheduled work, retain exact source and private configuration, export the complete native archive, restore into a fresh empty installation, establish a fresh owner and re-export to compare data and attachment bytes before routing traffic. Preserve all applied migration names and bytes.",
       "providerEffects": [
-        "outbound-mail"
+        "outbound-mail",
+        "inkwell-lease-preparation-and-verification"
       ],
       "mail": {
         "providers": [

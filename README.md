@@ -51,6 +51,12 @@ rer demo
 
 Owners control imports, backup, restore, erasure and operators. Admins are property managers: they record rent and inspections and approve proposals. Members can read the portfolio and prepare proposals only. Invite people in **Data & access**. Company agents use the [shared door](docs/agent-door-adoption.md) under signed policy; native command credentials retain their read/prepare limits. A person's owner/admin account performs native approval.
 
+## Send a lease for electronic signature
+
+With the company's self-hosted Inkwell connected, open **Tenancies**, select the lease and choose **Prepare electronic signing**. Upload the fixed PDF with an Inkwell signature tag for each required person, enter the signers in order, and preview the future charges. Approval freezes the PDF, signer list and charge schedule. Choose **Send approved PDF to Inkwell**, then open the named draft in Inkwell and authorize release there.
+
+Check the signers in Inkwell and record progress or a decline on the lease screen. A declined request leaves the reviewed terms inactive and lets you prepare a replacement. After everyone signs, download the executed PDF and completion certificate from Inkwell, then upload both under **Verify and retain completed lease**. On verification Terrace activates the reviewed schedule once and keeps both PDFs under **Signed lease versions**. The ordinary charge run posts the charges. See the connection and local-signing instructions in [OPERATIONS.md](OPERATIONS.md#self-hosted-inkwell).
+
 ## Review setup readiness
 
 The installation owner can open **Data & access → Setup readiness** at

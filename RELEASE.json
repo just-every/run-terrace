@@ -1,8 +1,10 @@
 {
   "version": "0.1.7",
-  "publicReleaseNotes": "An outside agent deploys Terrace with mail.sender's answer in an env file and edits nothing: RER 0.2.153 binds MAIL_PROVIDER, MAIL_FROM, MAIL_RELAY_URL, TEXT_RELAY_URL and MAIL_API_KEY as given, so relay sign-in mail works instead of answering mail_unavailable. OPERATIONS.md and AGENTS.md say where mail settings go.",
-  "migrations": [],
+  "publicReleaseNotes": "An outside agent deploys Terrace with mail.sender's answer in an env file and edits nothing: RER 0.2.153 binds MAIL_PROVIDER, MAIL_FROM, MAIL_RELAY_URL, TEXT_RELAY_URL and MAIL_API_KEY as given, so relay sign-in mail works instead of answering mail_unavailable. OPERATIONS.md and AGENTS.md say where mail settings go. LEASE-011 adds an in-scope Inkwell handoff for approved lease PDFs and retains the verified executed original and certificate with the activated charge schedule. The local public-door journey covers decline, replacement, replay and portable custody against the Inkwell HTTP boundary.",
+  "migrations": [
+    "0119_lease_signing.sql"
+  ],
   "breaking": false,
-  "agentUpdateInstructions": "Back up first. Install the frozen dependencies with RER CLI 0.2.153 and run the normal deployment update; there are no migrations. Mail settings (mail.sender's answer or your own provider) go in an owned mode-0600 --env-file passed to rer deploy, never in deploy.json; if an earlier agent wrote MAIL_PROVIDER or MAIL_RELAY_URL into deploy.json, remove them and give them in the env file. A Worker that already holds mail keeps it; change it with rer deploy --env-file FILE --set-secret and the names that change.",
+  "agentUpdateInstructions": "Back up first. Install the frozen dependencies with RER CLI 0.2.153 and run the normal deployment update; apply 0119_lease_signing.sql with the normal migration path. Mail settings (mail.sender's answer or your own provider) go in an owned mode-0600 --env-file passed to rer deploy, never in deploy.json; if an earlier agent wrote MAIL_PROVIDER or MAIL_RELAY_URL into deploy.json, remove them and give them in the env file. A Worker that already holds mail keeps it; change it with rer deploy --env-file FILE --set-secret and the names that change. Configure optional Inkwell settings privately for the company installation before transferring an approved lease.",
   "previousVersion": "0.1.6"
 }

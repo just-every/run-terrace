@@ -52,6 +52,14 @@ Preserve ambiguous state and applied migration history. Never place a remote
 credential, owner secret or local resource ID in source. A schema change needs
 a forward migration and verified transition/recovery.
 
+## Self-hosted Inkwell
+
+Use a dedicated Inkwell installation for the same company. Enable the Inkwell preparation policy and issue an owner-managed preparation credential as documented under [Agent preparation](https://run-inkwell.com/docs/agent-preparation). Set `INKWELL_ORIGIN` and `INKWELL_PREPARE_TOKEN` in Terrace's private settings. For local use put them in the gitignored mode-0600 `.dev.vars` file. For hosted use supply them in the private env file used by deployment. Use an HTTPS origin without a path. Local development also accepts a loopback HTTP origin.
+
+Terrace sends the fixed PDF and ordered signer list only after a signed-in manager explicitly transfers the approved draft. A person reviews the PDF and authorizes recipient invitations in Inkwell. With mail suppressed, follow Inkwell’s local procedure and use the private recipient link and code shown on the envelope. Inkwell does not send development mail or capture it in an outbox in that mode. The next signer becomes available after the previous signer signs. [Inkwell sending and local signing](https://run-inkwell.com/docs/send-an-agreement)
+
+In Terrace, record progress or a terminal outcome observed in Inkwell. If transfer fails after the attempt was recorded, retry the same request to reconcile its original command ID. If Inkwell completes an envelope after the underlying lease or charge review changes, Terrace refuses activation. Retain the completed record in Inkwell and review how to proceed. When the data is restored into another installation, existing signing requests remain reference copies and cannot be sent or activated there.
+
 ## Deployment
 
 `rer deploy --dry-run` validates the real owner-account

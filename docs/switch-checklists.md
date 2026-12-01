@@ -836,7 +836,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial)
 
 **Official source:** [af-resident](https://www.appfolio.com/help/online-portal), captured 2026-11-05; section “How Do I Sign My Lease Electronically?”, [capture](switch-checklist-sources/af-resident.txt) line 117.
 
@@ -846,7 +846,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing); [LEASE-012](#clause-lease-012) (done)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial); [LEASE-012](#clause-lease-012) (done)
 
 **Official source:** [af-resident](https://www.appfolio.com/help/online-portal), captured 2026-11-05; section “How Do I Renew My Lease Electronically?”, [capture](switch-checklist-sources/af-resident.txt) line 119.
 
@@ -856,7 +856,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial)
 
 **Official source:** [af-resident](https://www.appfolio.com/help/online-portal), captured 2026-11-05; section “How Do I Update My Electronic Signature for Signing Documents?”, [capture](switch-checklist-sources/af-resident.txt) line 123.
 
@@ -1136,7 +1136,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for branded electronic leases and renewals. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-010](#clause-lease-010) (missing); [LEASE-011](#clause-lease-011) (missing); [LEASE-012](#clause-lease-012) (done)
+**Related replacements:** [LEASE-010](#clause-lease-010) (missing); [LEASE-011](#clause-lease-011) (partial); [LEASE-012](#clause-lease-012) (done)
 
 **Official source:** [af-marketing](https://www.appfolio.com/property-manager/marketing-leasing), captured 2026-11-05; section “Online Leases”, [capture](switch-checklist-sources/af-marketing.txt) line 88.
 
@@ -2952,7 +2952,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Same-capability replacement acceptance is unqualified for electronic signing with signer order reminders and status. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial)
 
 **Official source:** [bu-leasing](https://www.buildium.com/features/online-leasing/), captured 2026-11-05; section “Online Leasing Software powered by Dropbox Sign”, [capture](switch-checklist-sources/bu-leasing.txt) line 70.
 
@@ -2972,7 +2972,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Same-capability replacement acceptance is unqualified for searchable signed documents and automatic uploads. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing); [SAFE-003](#clause-safe-003) (partial)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial); [SAFE-003](#clause-safe-003) (partial)
 
 **Official source:** [bu-leasing](https://www.buildium.com/features/online-leasing/), captured 2026-11-05; section “Online Leasing Software powered by Dropbox Sign”, [capture](switch-checklist-sources/bu-leasing.txt) line 77.
 
@@ -3202,7 +3202,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Lease templates and applicant signatures remains a named gap: no current passed Terrace replacement acceptance qualifies the documented actor, public door, prerequisites and outcome. Product boundaries and partner referrals do not remove the workflow.
 
-**Related replacements:** [LEASE-010](#clause-lease-010) (missing); [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-010](#clause-lease-010) (missing); [LEASE-011](#clause-lease-011) (partial)
 
 **Official source:** [bu-platform](https://www.buildium.com/features/), captured 2026-11-05; section “Leasing”, [capture](switch-checklist-sources/bu-platform.txt) line 135.
 
@@ -5048,7 +5048,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for portal signable fields on arbitrary documents. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial)
 
 **Official source:** [rm-leasing](https://www.rentmanager.com/marketing-leasing/), captured 2026-11-05; section “Signable Documents”, [capture](switch-checklist-sources/rm-leasing.txt) line 115.
 
@@ -5058,7 +5058,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for signed document synchronization. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial)
 
 **Official source:** [rm-leasing](https://www.rentmanager.com/marketing-leasing/), captured 2026-11-05; section “Signable Documents”, [capture](switch-checklist-sources/rm-leasing.txt) line 116.
 
@@ -5068,7 +5068,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for digital leases and renewals. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing); [LEASE-012](#clause-lease-012) (done)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial); [LEASE-012](#clause-lease-012) (done)
 
 **Official source:** [rm-leasing](https://www.rentmanager.com/marketing-leasing/), captured 2026-11-05; section “Online Leasing & Renewals”, [capture](switch-checklist-sources/rm-leasing.txt) line 119.
 
@@ -5548,7 +5548,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial)
 
 **Official source:** [rm-tenant](https://www.rentmanager.com/prospect-tenant-portal/), captured 2026-11-05; section “Prospect and tenant portal”, [capture](switch-checklist-sources/rm-tenant.txt) line 109.
 
@@ -5558,7 +5558,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial)
 
 **Official source:** [rm-tenant](https://www.rentmanager.com/prospect-tenant-portal/), captured 2026-11-05; section “Prospect and tenant portal”, [capture](switch-checklist-sources/rm-tenant.txt) line 109.
 
@@ -5588,7 +5588,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [LEASE-011](#clause-lease-011) (missing); [LEASE-012](#clause-lease-012) (done)
+**Related replacements:** [LEASE-011](#clause-lease-011) (partial); [LEASE-012](#clause-lease-012) (done)
 
 **Official source:** [rm-tenant](https://www.rentmanager.com/prospect-tenant-portal/), captured 2026-11-05; section “Prospect and tenant portal”, [capture](switch-checklist-sources/rm-tenant.txt) line 114.
 
@@ -8417,11 +8417,11 @@ Acceptance source SHA-256: `da58420387e5061a196861e75f8e441c065caf45d8f6edb30fb6
 
 ### Clause LEASE-011
 
-**Collect legally evidenced electronic signatures — missing.**
+**Collect legally evidenced electronic signatures — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/lease-signing.mjs` via `tests/terrace.test.mjs` exercises the local HTTP boundary: exact PDF and ordered roster approval, idempotent transfer, staff-reported progress and decline, and one completed replacement with both provider-verified PDFs and a source-linked schedule. Private downloads and restore retain the certificate.
 
-**Remaining clause gap:** E-signature provider and sibling integration and execution lifecycle are absent.
+**Remaining clause gap:** Native Inkwell release, staff-recorded signers and terminal outcomes, and upload of both completion PDFs remain explicit handoffs. Automated release and status sync, callback replay, a real Inkwell mail journey, and electronic renewal acceptance remain unproved.
 
 Acceptance source SHA-256: `782fd7c633b6b990c7490a13859b8926270634989a60fc5165926e4446acb809`.
 
