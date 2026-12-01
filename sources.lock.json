@@ -952,6 +952,10 @@
       "sha256": "01c3e649a75c2124643b7ddc6ea9971109ebb5a561c1f7924fff67d0ab91bf06",
       "executable": false
     },
+    "migrations/core/0119_offline_deposits.sql": {
+      "sha256": "5d47f6ebaa3fb1ce17b9ded353ca3df67046bc0c8432d9719e7b74ae5b30c278",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "d9ae36e9db2e9bd75e88a78688c3a94155aec155ce7213160ebfd101c93ff3c5",
       "executable": false
@@ -4433,7 +4437,7 @@
       "executable": false
     },
     "src/terrace/erasure.ts": {
-      "sha256": "3085add90827369255b3236eca86adef0c5d0d8c2ea1e11053ba9df3fda81f0d",
+      "sha256": "0f6c490ea541704747c519ddf9a6f540715645178d4205f4cf48c5ac5df58718",
       "executable": false
     },
     "src/terrace/exports.ts": {
@@ -4737,7 +4741,7 @@
       "executable": false
     },
     "src/terrace/payment-admission.ts": {
-      "sha256": "101bfd8b80b8dc8aee6d290be954150305963f682d0093fc41546c789e0fa705",
+      "sha256": "15396ea32c25ab439757a220f5adea6d4c5688d9e411d4bc5141878ad9ce1b08",
       "executable": false
     },
     "src/terrace/payment-archive.mjs": {
@@ -4749,11 +4753,11 @@
       "executable": false
     },
     "src/terrace/payment-view.ts": {
-      "sha256": "7eb2521d34b73b8f1053cfc632b6d7728f13cff4c76343816222f706afe266aa",
+      "sha256": "960ac1d5225f1eb490d8a3009cb8c96064710b514591f4bf5f6badecca05120a",
       "executable": false
     },
     "src/terrace/payments.ts": {
-      "sha256": "c9531338aac41271cf5d27bdf41485f24507dd572a315572b9324efdf0efc194",
+      "sha256": "e793d231ace1d1a4af1419dfd9bd1a63bb3d4761de39a7c235f9004b5bdd51de",
       "executable": false
     },
     "src/terrace/people.ts": {
@@ -5520,6 +5524,10 @@
       "sha256": "04226a310974f179f6f8ccc8ca415215afb5ce97ed42a58661d5b19c9a1b04ee",
       "executable": false
     },
+    "tests/offline-deposits.mjs": {
+      "sha256": "ce2e00f69bd0cec9255f800ab18e409bdd855ce4f7dbbad9c69947f1a5c5fdda",
+      "executable": false
+    },
     "tests/open-installation.mjs": {
       "sha256": "9f985cc67ae290710e5bcf0908fda0607f944236858cb077fb1d816eee57368d",
       "executable": false
@@ -5541,7 +5549,7 @@
       "executable": false
     },
     "tests/payer-accounting.test.mjs": {
-      "sha256": "0fbd8172fae7b27671dc8f523c22dcb25d0c5e9e2d38e7a1f843985a8143756a",
+      "sha256": "d6f6eee649e2a95df753bf2390269d4adf74d32101b8b80e5c7474f7affb318a",
       "executable": false
     },
     "tests/payments-browser.mjs": {

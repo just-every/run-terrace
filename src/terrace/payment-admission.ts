@@ -10,11 +10,12 @@ export function stages(v:unknown){
  insist(v[0].minDaysPastDue===0,'payment_policy','The first stage starts at zero days past due.');return v as Row[]
 }
 /** Shared PAY-005 policy, capacity and frozen allocation gate for external records and hosted collection. */
-export async function preparePayment(c:Context,p:Row){
+export async function preparePayment(c:Context,p:Row,offlineDeposit=false){
   const t=await tenancy(c,p.tenancyId),today=localDate(c.now,t.time_zone),day=date(p.receivedDate),amount=cents(p.amount)
   insist(shown(t)==='USD','currency','Split payments require confirmed USD.',409)
   insist(day<=today,'future_receipt','Record only an external payment already initiated or received.')
-  insist(['pending','settled'].includes(p.state)&&['ach','card','cash','check','other'].includes(p.method),'payment_state','Choose pending or settled and an external method.')
+  const methods=offlineDeposit?['check','money_order']:['ach','card','cash','check','other']
+  insist(['pending','settled'].includes(p.state)&&methods.includes(p.method),'payment_state','Choose a supported external payment state and method.')
   const policy=await one(c,'SELECT * FROM tt_payment_policies WHERE tenancy_id=? ORDER BY version DESC LIMIT 1',t.id)
   insist(policy,'payment_policy','Record the approved lease policy first.',409)
   const property=await one(c,'SELECT property_id FROM tt_units WHERE id=?',t.unit_id)
@@ -28,6 +29,7 @@ export async function preparePayment(c:Context,p:Row){
   const available=qs.reduce((n,q)=>n+q.balance_cents-q.reserved_cents,0)
   insist(amount>=available||rules.every(r=>r.allowPartial),'partial_blocked','The reviewed delinquency stage blocks a partial payment.',409)
   const credit=Math.max(0,amount-available)
+  insist(!offlineDeposit||!credit,'deposit_excess','A bank-matched deposit must be fully allocated to resident charges.',409)
   insist(!credit||rules.every(r=>r.overpayment==='credit'),'overpayment','The reviewed policy rejects overpayment.',409)
   insist(qs.filter(q=>q.balance_cents>q.reserved_cents).every(q=>terms.priority.includes(q.id)),'payment_priority','Review charge priority to include every unpaid charge.',409)
   let payer=t.tenant_name,payerId:string|null=null,payerSource:Row|null=null
