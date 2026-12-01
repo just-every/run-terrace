@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "601a150dcee77aabca97aa45cb8c0ffce1fedf71c6bcd462ac379893d6e5d1f3",
+      "sha256": "048d00a781d14358ae6cf6e6cbab017a70bbc617f6119160cc7c48cad5aaf3e4",
       "executable": false
     },
     "agent-surface.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "276f00d25d6b5b4a0bf49b7599d7c3426b5e06bf8d626f778ef243cf852922d0",
+      "sha256": "a0cfe0f69ab0f08af4209fd0fb0e13b6bf218e0b97c75d3c1684ef721f1cd125",
       "executable": false
     },
     "DEMO.md": {
@@ -209,7 +209,7 @@
       "executable": false
     },
     "docs/move-in.md": {
-      "sha256": "3c012a55e4e003e8e26d9a969509f450995dc4c88962e2b0b8aedc502b3bddfa",
+      "sha256": "017cd1b49d4ae48c950672953a3869fef6dd8baddcde15e71068d378d7311ed8",
       "executable": false
     },
     "docs/office-print.md": {
@@ -482,6 +482,10 @@
     },
     "edition.json": {
       "sha256": "bd6a0c592875e1272bfc41c51b0c91a19a55d93b1d8c895a97bd63642b52b247",
+      "executable": false
+    },
+    "fixtures/appfolio-tenant-directory.csv": {
+      "sha256": "11ca622f5bfd2905df88ce77e873488537fa0d172d15696974272543892ea8a4",
       "executable": false
     },
     "fixtures/buildium-tenants.csv": {
@@ -1257,7 +1261,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "df041ea92fb38e83d3b3f58decb307f74234083fe45f5bd92f0dd74c770813e9",
+      "sha256": "817fa955ccdd844fa769d83d5d8f00e15602d1092b5b4d31c64ab2a71e10dfe0",
       "executable": false
     },
     "release-history/0.1.0.json": {
@@ -1293,7 +1297,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "a8add30e00f549be88eff84f427afd31ea3d2ac6d52d8fed751aaa582e82fdd3",
+      "sha256": "43928d8f57fec039fa66d7133d561ba91b68f516a72a46b6342515464f716fa6",
       "executable": false
     },
     "rer-project.json": {
@@ -1317,7 +1321,7 @@
       "executable": false
     },
     "scripts/contract-docs.mjs": {
-      "sha256": "6d6464951a3b017a16160742206b2b6b29c19dba45096b44858b57f1a84368da",
+      "sha256": "f2113b92be1ec1c55d50fca11a4808e0a819b11f8d95c72cdb1839514125c0dd",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
@@ -4556,6 +4560,10 @@
       "sha256": "709d11c5ae811e21b648f7f1c92fe26ca18f9cd231a56d362aedf3072aae18cf",
       "executable": false
     },
+    "src/terrace/imports-appfolio.ts": {
+      "sha256": "acb6cf0a646757df997d49732c87e1113b0cf84779dcdb9302f07814bdb178ff",
+      "executable": false
+    },
     "src/terrace/imports-buildium-view.ts": {
       "sha256": "5474e0a4cec4692bda50a79cfc41b33cecb5da6c008a66eba17905b4f0a17766",
       "executable": false
@@ -4565,7 +4573,7 @@
       "executable": false
     },
     "src/terrace/imports-compensation.ts": {
-      "sha256": "f3d1d59a7bd5f495d2415c31708fb006bcced175aaa71f1bf21775f0de6fa3d3",
+      "sha256": "711a5ccea32f8efa24ef9a7686033c1547499d7fdfdb579c6a834eff2eabfb91",
       "executable": false
     },
     "src/terrace/imports-dependencies.ts": {
@@ -4573,23 +4581,23 @@
       "executable": false
     },
     "src/terrace/imports-review.ts": {
-      "sha256": "7b4064f0e54372d8367dfec4c188cbd67bf5b6a21d6b6815b6da3ef1334b10d4",
+      "sha256": "8cba40973eaeb7b4178cfafe1c12d92953d8899bab88356273d3cc400776fc68",
       "executable": false
     },
     "src/terrace/imports-source.ts": {
-      "sha256": "4e867c2322c1b34d9bf20caf03465ecd68cc5bd0f397c933800f349ecedf3150",
+      "sha256": "79f524c5b66e32162d9a6af6cbfba853f1c00d5345a90d99243b6bbc8b183424",
       "executable": false
     },
     "src/terrace/imports-target.ts": {
-      "sha256": "d539c97f6b0c4376b689998e73fb991767a38694937d526be1a6af1f96cc4c52",
+      "sha256": "f6f62646e3c41ea753389f0ff38eec83832ca9a7e318c9746a57283e45ab349c",
       "executable": false
     },
     "src/terrace/imports-view.ts": {
-      "sha256": "6fbea0e765d270225a2d51c683b22589f59c34187f748011962c52aa91043e96",
+      "sha256": "67200921b9a486b5e421f3bded8e42f200de2e51040a696bd2d44a7730c97576",
       "executable": false
     },
     "src/terrace/imports.ts": {
-      "sha256": "d526bfe5e076188c6ac4a4caa1785abbe5192604bb797e0127195f27fbeebab9",
+      "sha256": "2af3d54c7e0380018d1d527d6238a7cdc860d4daad542bb4507a41bd858f015e",
       "executable": false
     },
     "src/terrace/integration-health.ts": {
@@ -4841,7 +4849,7 @@
       "executable": false
     },
     "src/terrace/properties.ts": {
-      "sha256": "0a02b163f7568b748ac3e128997bc84b92cb4c825c0ae1df8e3eb8a28700d57f",
+      "sha256": "b4fb4081a7d549c3fc0bb0a31f384f2a1a4872fa28e22b987736449f590973de",
       "executable": false
     },
     "src/terrace/property-view.ts": {
@@ -5274,6 +5282,10 @@
     },
     "tests/app-journey.mjs": {
       "sha256": "2a484629fb1f776540afa7ff931abb84773666b665df0b6e497fee2c8a68eea7",
+      "executable": false
+    },
+    "tests/appfolio-import.mjs": {
+      "sha256": "f3b7f52ebb82bba9130d5c5f975aafa116fbdfe743a6df2df2f8ca84d46e16dc",
       "executable": false
     },
     "tests/application-fees.mjs": {
@@ -5717,7 +5729,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "29e90496d72ce52ce791803a3701ce4e6d10a19fb478d44e4d8dbe00f5f10075",
+      "sha256": "d0579bdf82bb2986816e814d871d92ccf259453abe54b5ed1e5afcb0644852b8",
       "executable": false
     },
     "tests/trust-browser.mjs": {

@@ -119,6 +119,47 @@ explicitly approves the fingerprint.
 records stop undo and are preserved. Repeating undo continues a partial reversal.
 Keep a [backup](backup-and-restore.md) when the imported records are in order.
 
+## AppFolio Tenant Directory CSV
+
+In AppFolio Property Manager, open **Reporting → Reports → Tenant Directory**.
+Under **Customize**, include `Tenant Name`, `Rent`, `Lease From`, `Lease To`,
+`Property Address` and `Email`. Include `Unit` for multi-unit properties.
+Select **Do not group rows**, save, then choose **Actions → Export as CSV**.
+Export one property owner's residential portfolio at a time, with one primary
+resident per lease. [AppFolio Tenant Directory export walkthrough](https://help.pinata.ai/en/articles/9631531-download-tenant-directory-from-appfolio)
+
+In Terrace, open **Move in → AppFolio Tenant Directory CSV**, upload the UTF-8
+CSV, enter the property owner's name and email, and confirm the scope. Use the
+same source namespace for future files from the same AppFolio account. Preview,
+resolve any reported rows, then approve the displayed fingerprint. Use **Continue
+approved import** if needed. The journal retains the original file. Each
+approval supports up to 100 report rows and 256,000 bytes. For a larger
+portfolio, export separate sets of properties under the same namespace.
+
+Terrace uses the reported rent as monthly USD. When the property address and
+unit identifier match one existing Terrace unit, the tenancy takes that unit's
+address and property time zone. Ambiguous matches, unavailable units and
+overlapping leases are held for correction. Without a match, the tenancy keeps
+the reported address and unit label and uses the office time zone.
+Terrace records the preview time as the local record's creation time.
+Keep the address, unit and lease start consistent across exports because they
+identify each tenancy. The review reports identical duplicate rows and refuses
+conflicting rows for that identity, including disagreements in columns that
+Terrace does not import. The preview lists every column kept outside the tenancy
+record and counts its populated rows. For example, Terrace uses `Property Type`
+to check residential scope and retains phone numbers and market rent in the
+original CSV. A missing resident email or lease date requires correction.
+Keep open-ended leases out of the batch because a Terrace tenancy requires
+a lease end. This imports tenancy records. Vacancies, additional
+residents, ownership shares, payment history, opening balances, deposits,
+documents and work orders require separate migration steps. The
+[example CSV](../fixtures/appfolio-tenant-directory.csv) uses invented data.
+
+API callers send `format: "appfolio-tenant-directory-v1"`, `ownerName`,
+`ownerEmail` and `residential: "yes"` with the usual payloads below. Send the
+preview's `recordedAt` with its fingerprint and exact CSV on approval.
+Continuation and journal commands use the retained job ID.
+
 ## Source shape
 
 Use UTF-8 CSV with this header (column ordering may differ, but all columns are

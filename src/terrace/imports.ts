@@ -1,8 +1,9 @@
 import { applyD1ImportBatches, createD1ImportJob, planD1Import, readD1ErasureJournal, readD1ImportJob, readD1ImportOriginals, readD1ImportUndoReport, retireD1ImportCustody } from '../modules/import-kit/src/d1/index.ts'
 import { toD1Sql } from '../modules/erasure/index.mjs'
 import { Context, Fault, Row, all, insist, one, allow, text } from './core'
-import { IMPORT_DESTINATION, IMPORT_KIT, TENANCY_KIND, importNamespace, tenancyMapping, tenancySource } from './imports-source'
-import { tenancyImportApproval, tenancyImportContext } from './imports-target'
+import { CSV_BYTE_LIMIT, IMPORT_DESTINATION, IMPORT_KIT, IMPORT_VERSION, TENANCY_KIND, importNamespace, tenancyMapping, tenancySource } from './imports-source'
+import { APPFOLIO_KIT, APPFOLIO_VERSION, appfolioMapping, appfolioOwner, appfolioSource } from './imports-appfolio'
+import { appfolioUnitInventory, tenancyImportApproval, tenancyImportContext } from './imports-target'
 import { importReversal } from './imports-compensation'
 import { labelOutcome, unavailable } from './imports-review'
 import { officeZone } from './company'
@@ -16,28 +17,43 @@ async function importOwner(c: Context) {
   insist(await one(c, "SELECT 1 FROM oa_operators WHERE id=? AND status='active' AND role='owner' AND version=?", c.actor.id, c.actor.version ?? 1), 'forbidden', 'Your owner access changed. Sign in again.', 403)
 }
 
-function csvInput(p: Row): unknown {
+async function csvInput(p: Row, appfolio: boolean): Promise<unknown> {
   if (p.csv !== undefined) return p.csv
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+  if (appfolio && p.csvFile !== undefined) {
+    const file = p.csvFile
+    insist(file instanceof File && file.size > 0 && file.size <= CSV_BYTE_LIMIT, 'invalid_csv', 'Choose a Tenant Directory CSV file with 1–256,000 bytes.')
+    try { return decoder.decode(await file.arrayBuffer()) }
+    catch { throw new Fault('invalid_csv', 'The file must be a UTF-8 CSV.') }
+  }
   insist(typeof p.csvBase64 === 'string' && p.csvBase64.length <= 350_000, 'invalid_csv', 'CSV source is required.')
-  try { return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(atob(p.csvBase64), ch => ch.charCodeAt(0))) }
+  try { return decoder.decode(Uint8Array.from(atob(p.csvBase64), ch => ch.charCodeAt(0))) }
   catch { throw new Fault('invalid_csv', 'The preserved CSV source is invalid.') }
 }
 
 async function buildiumInput(p: Row) {
-  if (p.buildiumFile === undefined) return csvInput(p)
+  if (p.buildiumFile === undefined) return csvInput(p, false)
   const file = p.buildiumFile
   insist(file instanceof File && file.size > 0 && file.size <= BUILDIUM_BYTE_LIMIT, 'invalid_csv', 'Choose a Buildium Tenants CSV file with 1–256,000 bytes.')
   try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer()) }
   catch { throw new Fault('invalid_csv', 'The Buildium Tenants file must be UTF-8 CSV.') }
 }
 
-const kitName = (version: string) => version === BUILDIUM_VERSION ? BUILDIUM_KIT : IMPORT_KIT
+const kitName = (version: string) => version === APPFOLIO_VERSION ? APPFOLIO_KIT : version === BUILDIUM_VERSION ? BUILDIUM_KIT : IMPORT_KIT
+
+function appfolioRecordTime(c: Context, command: string, input: unknown) {
+  if (command === 'import.preview') return c.now
+  const value = typeof input === 'string' ? input : ''
+  const date = new Date(value)
+  insist(value.length === 24 && Number.isFinite(date.valueOf()) && date.toISOString() === value && value <= c.now,
+    'review_changed', 'Preview the AppFolio file again to get its recorded timestamp.', 409)
+  return value
+}
 
 async function jobContext(c: Context, jobId: string) {
   const row = await one(c, 'SELECT namespace,mapping_version FROM ik_jobs WHERE id=? AND destination=? AND principal_id=?', jobId, IMPORT_DESTINATION, 'role:owner')
   // The kit resolves absent and retired job IDs without exposing another destination.
-  const context = tenancyImportContext(c, row?.namespace ?? 'terrace-tenancies-v1')
-  return { ...context, mappingVersion: row?.mapping_version ?? context.mappingVersion }
+  return tenancyImportContext(c, row?.namespace ?? 'terrace-tenancies-v1', row?.mapping_version)
 }
 
 /** POST /api/commands and owner forms both use this same authorization boundary.
@@ -56,18 +72,22 @@ export async function importCommand(c: Context, command: string, p: Row): Promis
       return { kit: kitName(current.mappingVersion), job: await applyD1ImportBatches(jobId, { ...context, reviewedFingerprint: current.fingerprint }), replayed:current.state==='completed' }
     }
     if (command === 'import.preview' || command === 'import.apply') {
+      const version = p.format ?? IMPORT_VERSION
+      insist(version === IMPORT_VERSION || version === APPFOLIO_VERSION || version === BUILDIUM_VERSION, 'invalid_input', 'Choose a supported tenancy CSV format.')
+      const appfolio = version === APPFOLIO_VERSION, buildium = version === BUILDIUM_VERSION
       const namespace = importNamespace(p.namespace)
-      const context = tenancyImportContext(c, namespace)
-      const mappingVersion = p.format ?? context.mappingVersion
-      insist(mappingVersion === context.mappingVersion || mappingVersion === BUILDIUM_VERSION, 'invalid_input', 'Choose a supported tenancy CSV format.')
-      const owner = mappingVersion === BUILDIUM_VERSION ? buildiumOwner(p) : null
-      const csv = owner ? await buildiumInput(p) : csvInput(p)
+      const csv = buildium ? await buildiumInput(p) : await csvInput(p, appfolio)
+      const owner = appfolio ? appfolioOwner(p) : buildium ? buildiumOwner(p) : null
       const zone = await officeZone(c)
-      const source = owner ? buildiumSource(csv, namespace) : tenancySource(csv, namespace)
-      const mapping = owner ? buildiumMapping(zone, owner) : tenancyMapping(zone)
-      const plan = await planD1Import(source, mapping, { ...context, mappingVersion })
+      const context = tenancyImportContext(c, namespace, version)
+      const source = appfolio ? appfolioSource(csv, namespace) : buildium ? buildiumSource(csv, namespace) : tenancySource(csv, namespace)
+      const recordedAt = appfolio ? appfolioRecordTime(c, command, p.recordedAt) : null
+      const mapping = owner && recordedAt
+        ? appfolioMapping(zone, owner, recordedAt, source, ...await appfolioUnitInventory(c))
+        : owner && buildium ? buildiumMapping(zone, owner) : tenancyMapping(zone)
+      const plan = await planD1Import(source, mapping, context)
       if (command === 'import.preview') {
-        const overlaps = owner ? await buildiumOverlaps(c, plan) : undefined
+        const overlaps = buildium ? await buildiumOverlaps(c, plan) : undefined
         const existing = overlaps ? [...overlaps.values()] : []
         const counts = { ...plan.counts, effects: plan.counts.effects - existing.length,
           duplicates: plan.counts.duplicates + existing.filter(d => d.severity === 'warning').length,
@@ -78,20 +98,20 @@ export async function importCommand(c: Context, command: string, p: Row): Promis
             rejection: entry.rejection ?? (overlap?.severity === 'error' ? overlap.message : null), review: overlap?.message }
         })
         const original = plan.source.artifacts[0].original
-        const intake = owner ? { format: mappingVersion, ownerName: owner.name, ownerEmail: owner.email, residential: 'yes' } : { csv }
-        return { kit: kitName(mappingVersion), namespace, ...intake, csvBase64: original?.status === 'available' ? original.base64 : '', fingerprint: plan.fingerprint, counts, diagnostics: [...plan.diagnostics, ...existing], rows, approvalRequired: true }
+        const intake = owner ? { format: version, ownerName: owner.name, ownerEmail: owner.email, residential: 'yes', ...(appfolio ? { recordedAt, csv } : {}) } : { csv }
+        return { kit: kitName(version), namespace, ...intake, csvBase64: original?.status === 'available' ? original.base64 : '', fingerprint: plan.fingerprint, counts, diagnostics: [...plan.diagnostics, ...existing], rows, approvalRequired: true }
       }
       const fingerprint = text(p.fingerprint, 'Reviewed fingerprint', 64)
       insist(/^[a-f0-9]{64}$/.test(fingerprint) && fingerprint === plan.fingerprint, 'review_changed', 'The import details changed. Preview it and approve the new fingerprint.', 409)
       insist(plan.counts.rejected === 0 && !plan.diagnostics.some(d => d.severity === 'error'), 'invalid_import', 'Resolve every rejected record before approving this import.')
-      const reviewed = { ...context, mappingVersion, reviewedFingerprint: fingerprint, operationKey: `terrace-csv:${fingerprint}`, reversalPolicy: 'preserve-conflicts' as const }
-      if (owner && !await tenancyImportApproval(c, context, reviewed.operationKey)) {
+      const reviewed = { ...context, reviewedFingerprint: fingerprint, operationKey: `terrace-csv:${fingerprint}`, reversalPolicy: 'preserve-conflicts' as const }
+      if (buildium && !await tenancyImportApproval(c, context, reviewed.operationKey)) {
         const overlaps = await buildiumOverlaps(c, plan)
         insist(![...overlaps.values()].some(d => d.severity === 'error'), 'import_conflict', 'A Buildium lease conflicts with its earlier import. Preview the batch again to see which records need review.', 409)
       }
       const created = await createD1ImportJob(plan, reviewed)
       const job = ['undone','undoing','rolled_back','rolling_back'].includes(created.state) ? created : await applyD1ImportBatches(created.id, reviewed)
-      return { kit: kitName(mappingVersion), job, replayed:['completed','undone','undoing','rolled_back','rolling_back'].includes(created.state) }
+      return { kit: kitName(version), job, replayed:['completed','undone','undoing','rolled_back','rolling_back'].includes(created.state) }
     }
     const jobId = text(p.jobId, 'Import job', 100), context = await jobContext(c,jobId)
     if (['import.undo','import.compensation.preview','import.compensate'].includes(command)) return await importReversal(c,command,p,context)
@@ -104,7 +124,7 @@ export async function importCommand(c: Context, command: string, p: Row): Promis
       const disposition=undoReport.dispositions.find(d=>d.targetId===row.target_id),approval=approvals.find(a=>JSON.parse(a.target_ids).includes(row.target_id))
       return {sourceIdentity:row.source_identity,targetId:row.target_id,status:row.reversed?'removed':disposition?.disposition==='retained'?`imported, retained by compensation ${approval?.id??'recorded'}`:'imported',compensationId:approval?.id??null}
     })
-    return { kit: kitName(context.mappingVersion), job, outcome:labelOutcome(job,undoReport.dispositions), undoReport, approvals, reconciliation, originals, journal, provenance, erasureJournal: await readD1ErasureJournal(context) }
+    return { kit: kitName(job.mappingVersion), job, outcome:labelOutcome(job,undoReport.dispositions), undoReport, approvals, reconciliation, originals, journal, provenance, erasureJournal: await readD1ErasureJournal(context) }
   } catch (error) {
     if (error instanceof Fault) throw error
     const code = error instanceof Error ? error.message : ''
@@ -115,7 +135,7 @@ export async function importCommand(c: Context, command: string, p: Row): Promis
     if (code === 'NATIVE_EDIT_CONFLICT') throw new Fault('import_conflict','A tenancy has later edits or related work. Undo preserved that work and stopped.',409)
     if (code === 'TARGET_REVISION_CONFLICT') throw new Fault('import_conflict','A tenancy with this source reference already exists. This kit does not replace existing tenancies.',409)
     if (/^(IMPORT_|TARGET_|NATIVE_|OPERATION_KEY_|SOURCE_|STORED_|REVIEW_|UNDO_|REVERSAL_)/.test(code)) throw new Fault('import_conflict',code,409)
-    if (code.includes('CHECK constraint')) throw new Fault('import_conflict','An erased tenant or later tenancy work prevents this change.',409)
+    if (code.includes('CHECK constraint')) throw new Fault('import_conflict','An erased tenant, changed unit availability or later tenancy work prevents this change.',409)
     throw error
   }
 }

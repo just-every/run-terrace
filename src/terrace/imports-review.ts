@@ -24,9 +24,8 @@ export async function compensationReview(c: Context, jobId: string, context: D1I
   const p=e.provenance,expected=e.expected.value as Row,current=await tenancyTargets.read(context.storage.database,job.destination,p.targetKind,p.targetId)
   const native=snapshot.rows.find(r=>r.tenancyId===p.targetId&&r.kind==='tenancy')?.record
   const changes=Object.keys(expected).filter(k=>canonicalJson(expected[k])!==canonicalJson(current?.value?.[k as keyof typeof current.value]??null)).map(field=>({field,applied:expected[field],current:(current?.value as Row|undefined)?.[field]??null}))
-  // These native-only fields are null/1 on an imported row. They are not owned
-  // CSV fields, but setting them still makes a tenancy ineligible for reversal.
-  for(const field of ['unit_id','ended_on','end_reason','transferred_from','currency_confirmed'])if(native&&native[field] !== (field==='currency_confirmed'?1:null))changes.push({field,applied:field==='currency_confirmed'?1:null,current:native[field]})
+  // A field absent from the import can still make the native tenancy ineligible for reversal.
+  for(const field of ['unit_id','ended_on','end_reason','transferred_from','currency_confirmed'])if(!(field in expected)&&native&&native[field] !== (field==='currency_confirmed'?1:null))changes.push({field,applied:field==='currency_confirmed'?1:null,current:native[field]})
   const blockers=snapshot.rows.filter(r=>r.tenancyId===p.targetId&&r.kind!=='tenancy').map(r=>({kind:r.kind,id:String(r.record.id??r.record.lease_version_id??r.record.tenancy_id??r.record.entity_id??r.record.bill_id),record:r.record}))
   const terminal=report.dispositions.find(d=>d.effectId===p.id)
   const erased=!!native?.custody_retired_at||!!native?.erased_at

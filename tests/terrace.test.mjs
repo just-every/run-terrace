@@ -41,6 +41,7 @@ import {journey as customReportJourney} from './custom-reports.mjs'
 import {journey as workflowJourney,scheduledJourney} from './workflows.mjs'
 import {installation,tenancyInput} from './api/harness.mjs'
 import {journey as migrationJourney} from './migration.mjs'
+import {journey as appfolioImportJourney} from './appfolio-import.mjs'
 let h,member,admin,t,inspection,job,imported,compensated,archiveBefore,journalAfter
 /** RFC 6238 code for a base32 key at now plus offset steps, as an authenticator app shows it. */
 const totp=(key,offset=0)=>{let bits=0,v=0;const bytes=[];for(const ch of key){v=(v<<5)|'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch);bits+=5;if(bits>=8){bytes.push((v>>>(bits-8))&255);bits-=8}}const msg=Buffer.alloc(8);msg.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)+offset));const h=createHmac('sha1',Buffer.from(bytes)).update(msg).digest(),o=h[19]&15;return String((h.readUInt32BE(o)&0x7fffffff)%1000000).padStart(6,'0')}
@@ -48,6 +49,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
 before(async()=>{h=await installation();member=await h.invite('member','preparer@example.test');admin=await h.invite('admin','manager@example.test')})
 after(async()=>{await h?.close()})
 test(operatingRiskName,operatingRiskJourney)
+test('MOVE-002: AppFolio Tenant Directory move-in reviews and imports once within its installation',appfolioImportJourney)
 test('OPS-004: owner-only metadata, redacted provider diagnostics, durable counts and inert restore',integrationHealthJourney)
 test('PORTAL-005: approved repair communication, signed replies, arrival confirmation and opt-out survive restore',messageJourney)
 test('PAY-003 and SAFE-006: hosted consent, provider receipts and durable interrupted-payment recovery',cardJourney)

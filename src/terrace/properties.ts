@@ -11,7 +11,8 @@ export const PROPERTY_KINDS = ['single_family','duplex','multifamily','townhouse
 export const occupiedTo = (t: Row) => t.ended_on ?? t.end_date
 const dayBefore = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)
 /** A guard that no other lease on the unit overlaps [from, to]. */
-export const freeUnit = (c: Context, unitId: string, from: string, to: string, except = '') => guard(c, 'NOT EXISTS(SELECT 1 FROM tt_tenancies WHERE unit_id=? AND id<>? AND start_date<=? AND COALESCE(ended_on,end_date)>=?)', unitId, except, to, from)
+export const freeUnitCondition = 'NOT EXISTS(SELECT 1 FROM tt_tenancies WHERE unit_id=? AND id<>? AND start_date<=? AND COALESCE(ended_on,end_date)>=?)'
+export const freeUnit = (c: Context, unitId: string, from: string, to: string, except = '') => guard(c, freeUnitCondition, unitId, except, to, from)
 
 export async function unitFor(c: Context, v: unknown) {
  const u = await one(c, 'SELECT u.*,p.address AS property_address,p.time_zone,p.name AS property_name FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.id=?', text(v, 'Unit', 100))
