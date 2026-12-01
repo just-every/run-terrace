@@ -12,7 +12,11 @@ const hidden = (name: string, value: unknown) => `<input type="hidden" name="${e
 
 export function showingPanel(d: Row, prospect: Row) {
  const history = d.rows.map((r: Row) => {
-  const state = r.state === 'booked' && r.ends_at <= d.now ? 'Booked window ended' : r.state ?? (r.starts_at > d.now ? 'Offered' : 'Offer ended')
+  let state = r.state ?? (r.starts_at > d.now ? 'Offered' : 'Offer ended')
+  if (r.state === 'booked') {
+   if (r.ends_at <= d.now) state = 'Booked window ended'
+   else if (!r.eligible) state = 'Booked · unit unavailable. Contact the prospect.'
+  } else if (!r.state && r.starts_at > d.now && !r.eligible) state = 'Offer unavailable'
   return `<li>Unit ${e(r.identifier)} · ${e(windowLabel(r, r.time_zone))} · ${e(state)}</li>`
  }).join('')
  const open = !['leased', 'lost'].includes(prospect.stage) && prospect.review !== 'possible_duplicate'

@@ -1,4 +1,5 @@
 import { closeBookings } from './showing-repository'
+import { portable } from './data'
 import { workflowSendClaim } from './workflow-mail'
 // LEASE-005. Prospect records on a property, recorded by the owner, portfolio managers and leasing staff in that
 // portfolio. A lead whose email or phone matches an open prospect in the same portfolio is held as a possible
@@ -65,8 +66,9 @@ export async function prospectCommand(c: Context, command: string, p: Row): Prom
   text(p.reason, 'Erasure request reference', 500)
   insist(!await one(c,'SELECT 1 FROM tt_applications WHERE prospect_id=?',r.id),'application_retained','Review and erase the retained application before erasing its prospect.',409)
   c.source = 'prospect-' + r.id
-  await commit(c, [versionGuard(c, r), sql(c, 'UPDATE tt_prospects SET duplicate_of=NULL WHERE duplicate_of IN (SELECT id FROM tt_prospects WHERE id=? OR merged_into=?)', r.id, r.id), sql(c, "DELETE FROM tt_workflow_events WHERE run_id IN (SELECT id FROM tt_workflow_runs WHERE subject_kind='prospect' AND subject_id IN (SELECT id FROM tt_prospects WHERE id=? OR merged_into=?))", r.id, r.id), sql(c, "DELETE FROM tt_workflow_runs WHERE subject_kind='prospect' AND subject_id IN (SELECT id FROM tt_prospects WHERE id=? OR merged_into=?)", r.id, r.id), sql(c, 'DELETE FROM tt_prospects WHERE merged_into=?', r.id), sql(c, 'DELETE FROM tt_prospects WHERE id=?', r.id)], command, 'prospect-' + r.id)
-  return { id: r.id, tab: 'prospects', notice: 'Prospect erased. History keeps only an opaque alias.' }
+  const checkpoint = await (await portable(c)).redactionStatements()
+  await commit(c, [versionGuard(c, r), ...checkpoint, sql(c, 'UPDATE tt_prospects SET duplicate_of=NULL WHERE duplicate_of IN (SELECT id FROM tt_prospects WHERE id=? OR merged_into=?)', r.id, r.id), sql(c, "DELETE FROM tt_workflow_events WHERE run_id IN (SELECT id FROM tt_workflow_runs WHERE subject_kind='prospect' AND subject_id IN (SELECT id FROM tt_prospects WHERE id=? OR merged_into=?))", r.id, r.id), sql(c, "DELETE FROM tt_workflow_runs WHERE subject_kind='prospect' AND subject_id IN (SELECT id FROM tt_prospects WHERE id=? OR merged_into=?)", r.id, r.id), sql(c, 'DELETE FROM tt_prospects WHERE merged_into=?', r.id), sql(c, 'DELETE FROM tt_prospects WHERE id=?', r.id)], command, 'prospect-' + r.id)
+  return { id: r.id, tab: 'prospects', notice: 'Prospect erased. Download a new backup to retain the restore fence.' }
  }
  if (command === 'prospect.review') {
   insist(r.review === 'possible_duplicate', 'prospect_state', 'Only a held possible duplicate is reviewed.', 409)

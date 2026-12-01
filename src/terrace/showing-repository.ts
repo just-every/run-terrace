@@ -4,9 +4,9 @@ const open = "p.merged_into IS NULL AND p.review<>'possible_duplicate' AND p.sta
 export const showingProspect = (c: Context, prospectId: string) => one(c, `SELECT p.id,p.property_id,p.portfolio_id,p.stage,p.version,h.name AS property_name,h.address,h.time_zone
  FROM tt_prospects p JOIN tt_properties h ON h.id=p.property_id WHERE p.id=? AND ${open}`, prospectId)
 
+const occupies = (day: string) => `t.start_date<=${day} AND COALESCE(t.ended_on,t.end_date)>=${day}`
 const vacant = `NOT EXISTS(SELECT 1 FROM tt_tenancies t WHERE t.unit_id=u.id
- AND ((t.start_date<=?1 AND COALESCE(t.ended_on,t.end_date)>=?1)
- OR (t.start_date<=o.local_day AND COALESCE(t.ended_on,t.end_date)>=o.local_day)))`
+ AND ((${occupies('?1')}) OR (${occupies('o.local_day')})))`
 const eligible = `u.rentable=1 AND ${vacant}`
 // Half-open intervals allow back-to-back tours. Overlapping offers only conflict once booked.
 const unclaimed = `NOT EXISTS(SELECT 1 FROM tt_showing_bookings b JOIN tt_showing_offers other ON other.id=b.offer_id
@@ -31,13 +31,15 @@ export const vacantForOffer = async (c: Context, unitId: string, propertyId: str
 export const saveOffer = (c: Context, prospect: Row, offer: Row) => [
  guard(c, `EXISTS(SELECT 1 FROM tt_prospects p WHERE p.id=? AND p.version=? AND ${open})`, prospect.id, prospect.version),
  guard(c, canOffer, offer.today, offer.day, offer.unitId, prospect.property_id),
+ guard(c, 'NOT EXISTS(SELECT 1 FROM tt_showing_offers WHERE prospect_id=? AND unit_id=? AND starts_at=? AND ends_at=?)', prospect.id, offer.unitId, offer.start, offer.end),
  sql(c, 'INSERT INTO tt_showing_offers(id,prospect_id,unit_id,starts_at,ends_at,local_day,created_at) VALUES(?,?,?,?,?,?,?)',
   offer.id, prospect.id, offer.unitId, offer.start, offer.end, offer.day, c.now),
  sql(c, 'UPDATE tt_prospects SET last_activity_at=?,version=version+1 WHERE id=?', c.now, prospect.id),
 ]
 
 export async function staffShowings(c: Context) {
- const rows = await all(c, `SELECT o.*,u.identifier,p.portfolio_id,h.time_zone,b.id AS booking_id,b.state,b.changed_at
+ const rows = await all(c, `SELECT o.*,u.identifier,p.portfolio_id,h.time_zone,b.id AS booking_id,b.state,b.changed_at,
+ NOT EXISTS(SELECT 1 FROM tt_tenancies t WHERE t.unit_id=u.id AND ${occupies('o.local_day')}) AS vacant_on_day
  FROM tt_showing_offers o JOIN tt_prospects p ON p.id=o.prospect_id
  JOIN tt_properties h ON h.id=p.property_id JOIN tt_units u ON u.id=o.unit_id
  LEFT JOIN tt_showing_bookings b ON b.offer_id=o.id ORDER BY o.starts_at,b.booked_at`)

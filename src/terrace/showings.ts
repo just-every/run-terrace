@@ -6,6 +6,7 @@ import { availableOffers, currentBooking, offerUnit, saveBooking, saveOffer, sho
 import { localDate, localMinute } from './zones'
 
 export const OFFER_SHOWING = 'prospect.showing.offer'
+const unavailable = 'This showing link is unavailable. Ask leasing staff for a current link.'
 
 export async function showingCommand(c: Context, command: string, input: Row) {
  if (command !== OFFER_SHOWING) return
@@ -36,8 +37,7 @@ async function showingLink(c: Context, origin: string, prospectId: string, until
 }
 
 export async function invitedProspect(c: Context, origin: string, invite: string) {
- const match = /^([a-f0-9-]{36}\.\d{13})\.([a-f0-9]{64})$/.exec(invite)
- const unavailable = 'This showing link is unavailable. Ask leasing staff for a current link.'
+ const match = /^([a-f0-9-]{36}\.\d{13,15})\.([a-f0-9]{64})$/.exec(invite)
  insist(match && c.secret, 'not_found', unavailable, 404)
  const [prospectId, expiry] = match[1].split('.')
  insist(Number(expiry) > Date.parse(c.now), 'not_found', unavailable, 404)
@@ -53,10 +53,12 @@ export async function prospectShowingData(c: Context, origin: string, prospects:
  const properties = new Map<string, Row>(inventory.portfolios.flatMap(f => f.properties).map((p: Row) => [p.id, p]))
  return Object.fromEntries(await Promise.all(prospects.map(async p => {
   const property = properties.get(p.property_id)
-  const rows = showings.filter(r => r.prospect_id === p.id)
+  const units = property?.units.filter((u: Row) => u.rentable && u.occupancy !== 'occupied') ?? []
+  const vacantUnits = new Set(units.map((u: Row) => u.id))
+  const rows: Row[] = showings.filter(r => r.prospect_id === p.id)
+   .map(r => ({ ...r, eligible: r.vacant_on_day && vacantUnits.has(r.unit_id) }))
   const until = rows.map(r => r.ends_at as string).sort().at(-1)
   const open = !['leased', 'lost'].includes(p.stage) && p.review !== 'possible_duplicate'
-  const units = property?.units.filter((u: Row) => u.rentable && u.occupancy !== 'occupied') ?? []
   return [p.id, { rows, units, zone: property?.time_zone, day: property?.today, now: c.now,
    link: open && until && until > c.now ? await showingLink(c, origin, p.id, until) : null }]
  })))
@@ -65,6 +67,7 @@ export async function prospectShowingData(c: Context, origin: string, prospects:
 export async function guestShowings(c: Context, prospect: Row) {
  const day = localDate(c.now, prospect.time_zone)
  const current = await currentBooking(c, prospect.id, day)
+ insist(!current || current.ends_at <= prospect.inviteEnds, 'not_found', unavailable, 404)
  const options = await availableOffers(c, prospect.id, day, current?.id ?? '')
  return { day, current, options: options.filter(o => o.id !== current?.offer_id && o.ends_at <= prospect.inviteEnds), now: c.now }
 }

@@ -8373,7 +8373,7 @@ Acceptance source SHA-256: `35be715bad10344eb2df52b019923c13e8b4578fcd5eb78a5755
 
 **Remaining clause gap:** Native vacancy offers, private booking, rescheduling and cancellation work. Reminders, no-show follow-up, occupied-unit notice and access rules, and Tenant Turner, Showings Coordinator, Google Calendar and Microsoft 365 connections remain.
 
-Acceptance source SHA-256: `ce195e68f16084aa72b598bdd5b9194031ce267c02d1a0e286607259ab5f84ca`.
+Acceptance source SHA-256: `cc4405684ff32f9d25a8e37177705512390cf2b552afa3c165a5908f5e6606e5`.
 
 ### Clause LEASE-007
 

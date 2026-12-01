@@ -100,13 +100,15 @@ async function vacancyShowings(h,property,otherProperty,prospects,as,get) {
  }
  const staffPage=async()=>await(await h.request('/app?tab=prospects',staff)).text()
  const earlyLink=linkFrom(await staffPage(),'Sam Park')
+ await h.command(command,base,{...staff,status:409})
  const cases=[]
  for (const [index,prospect] of prospects.entries()) {
   const offer=(u,start,end)=>h.command(command,input(prospect,u,start,end),staff)
   const exact=index ? await offer(vacant,'09:00','10:00') : null
+  const shortLink=index ? linkFrom(await staffPage(),'Sam Park Jr') : earlyLink
   const overlap=await offer(vacant,'09:30','10:30'),alternate=await offer(vacant,'11:00','12:00')
   const invalidated=await offer(laterOccupied,'13:00','14:00')
-  cases.push({prospect,exact:exact?.id,overlap:overlap.id,alternate:alternate.id,invalidated:invalidated.id})
+  cases.push({prospect,exact:exact?.id,overlap:overlap.id,alternate:alternate.id,invalidated:invalidated.id,shortLink})
  }
  await occupy(laterOccupied)
  const staffHtml=await staffPage()
@@ -155,6 +157,8 @@ async function vacancyShowings(h,property,otherProperty,prospects,as,get) {
  assert.equal((await submit(winner,'book',winner.alternate,oldId)).status,303)
  assert.equal((await submit(winner,'cancel','',oldId)).status,409,'a stale form cannot cancel the new booking')
  const newId=bookingId(await(await read(winner)).text())
+ assert.equal((await read(winner.shortLink)).status,404,'an older link cannot display a booking beyond its cutoff')
+ assert.equal((await submit(winner.shortLink,'cancel','',newId)).status,404,'an older link cannot cancel a booking beyond its cutoff')
  assert.equal((await submit(loser,'book',loser.exact)).status,303,'rescheduling releases the previous window')
  assert.equal((await submit(winner,'book',winner.overlap,newId)).status,409,'failed reschedule preserves the current reservation')
  assert.equal(bookingId(await(await read(winner)).text()),newId)
@@ -171,10 +175,63 @@ async function vacancyShowings(h,property,otherProperty,prospects,as,get) {
  assert.equal((await read(first)).status,200,'the replacement invitation is still current')
  await h.setTime('2026-10-27T16:00:00.000Z')
  const loserRecord=await get(loser.prospect.id)
+ const offMarket=await unit('9D')
+ const held=await h.command(command,input(winner.prospect,offMarket,'13:00','14:00'),staff)
+ const renewed=linkFrom(await staffPage(),winner===first?'Sam Park':'Sam Park Jr')
+ assert.equal((await submit(renewed,'book',held.id)).status,303)
+ await occupy(offMarket)
+ const ineligible=await(await read(renewed)).text()
+ assert.match(ineligible,/Your booked unit is no longer available/)
+ assert.match((await staffPage()),/Booked · unit unavailable\. Contact the prospect\./)
+ assert.equal((await submit(renewed,'cancel','',bookingId(ineligible))).status,303)
  await h.command('prospect.stage',{prospectId:loser.prospect.id,version:loserRecord.version,stage:'lost',lostReason:'price',on:'2026-10-27',reference:'Prospect closed'},staff)
  assert.equal((await read(loser)).status,404,'closing a prospect ends their link')
  assert.equal((await submit(winner,'book',winner.alternate)).status,303,'closing a prospect releases their booking')
+ const before=await showingBackup(h)
+ await restoredShowings(h,before,winner,linkFrom)
  const latest=await get(winner.prospect.id)
  await h.command('prospect.erase',{prospectId:winner.prospect.id,version:latest.version,reason:'Prospect requested erasure'})
  assert.equal((await read(winner)).status,404,'erasing a prospect ends their link')
+ const after=await showingBackup(h)
+ assert.ok(showingRows(after).offers.every(offer=>offer.prospect_id!==winner.prospect.id))
+ const remainingOffers=new Set(showingRows(after).offers.map(offer=>offer.id))
+ assert.ok(showingRows(after).bookings.every(booking=>remainingOffers.has(booking.offer_id)))
+ const empty=await installation({now:'2026-10-27T16:00:00.000Z',bufferedTransport:true})
+ try {
+  const refusal=await empty.formCommand('data.restore',{confirm:'RESTORE',backup:archiveFile(before),journal:archiveFile(after)},{status:409})
+  assert.equal(refusal.error,'erasure_fence','the later journal prevents resurrection of erased showings')
+ } finally {await empty.close()}
+}
+
+const archiveFile=contents=>new File([contents],'terrace.rer')
+async function showingBackup(h) {
+ const response=await h.request('/api/backup')
+ assert.equal(response.status,200)
+ return response.text()
+}
+function showingRows(archive) {
+ const items=archive.trim().split('\n').map(line=>JSON.parse(line)).flatMap(record=>record.items??[])
+ const rows=table=>items.filter(item=>item.kind==='row'&&item.table===table).map(item=>item.row).sort((a,b)=>a.id.localeCompare(b.id))
+ return {offers:rows('tt_showing_offers'),bookings:rows('tt_showing_bookings')}
+}
+async function restoredShowings(source,archive,winner,linkFrom) {
+ const rows=showingRows(archive)
+ assert.ok(rows.offers.length>0&&rows.bookings.some(booking=>booking.state==='booked'))
+ const readable=await source.request('/api/readable-export')
+ assert.equal(readable.status,200)
+ const zip=Buffer.from(await readable.arrayBuffer()).toString('utf8')
+ assert.ok(zip.includes('tables/tt_showing_offers.csv')&&zip.includes('tables/tt_showing_bookings.csv'))
+ assert.ok(rows.offers.every(offer=>zip.includes(offer.id))&&rows.bookings.every(booking=>zip.includes(booking.id)))
+ const fresh=await installation({now:'2026-10-27T16:00:00.000Z',bufferedTransport:true})
+ try {
+  await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:archiveFile(archive)})
+  assert.deepEqual(showingRows(await showingBackup(fresh)),rows,'restore preserves every offer and booking field')
+  assert.equal((await fresh.request(winner.path,{as:''})).status,404,'the originating link grants no authority at the destination')
+  const prospects=await(await fresh.request('/api/prospects')).json()
+  const winnerName=prospects.prospects.find(prospect=>prospect.id===winner.prospect.id).name
+  const newLink=linkFrom(await(await fresh.request('/app?tab=prospects')).text(),winnerName)
+  const page=await fresh.request(newLink.path,{as:''})
+  assert.equal(page.status,200)
+  assert.match(await page.text(),/Booked: Unit 2B/)
+ } finally {await fresh.close()}
 }
