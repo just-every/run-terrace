@@ -6,6 +6,7 @@ import { anyZone } from './zones'
 export const IMPORT_KIT = 'Terrace tenancy CSV v1'
 export const IMPORT_VERSION = 'terrace-tenancy-csv-v1'
 export const IMPORT_DESTINATION = 'terrace-tenancies'
+export const CSV_BYTE_LIMIT = 256_000
 export const TENANCY_KIND = 'tenancy'
 export const CSV_HEADERS = ['ref','address','owner_name','owner_email','tenant_name','tenant_email','start_date','end_date','rent','cadence','created_at'] as const
 /** Optional; empty or `residential` imports. Any other value is held as an exception (BOUND-004). */
@@ -50,20 +51,26 @@ function parseCsv(csv: string): string[][] {
   return rows
 }
 
-export function tenancySource(input: unknown, namespace: string): SourceBundle {
+export function readTenancyCsv(input: unknown, name: string) {
   insist(typeof input === 'string', 'invalid_csv', 'Paste the CSV source.')
   const bytes = new TextEncoder().encode(input)
-  insist(bytes.length > 0 && bytes.length <= 256_000, 'invalid_csv', 'CSV must contain between 1 and 256,000 UTF-8 bytes.')
+  insist(bytes.length > 0 && bytes.length <= CSV_BYTE_LIMIT, 'invalid_csv', 'CSV must contain between 1 and 256,000 UTF-8 bytes.')
   const rows = parseCsv(input), headers = rows.shift()
-  insist(headers && CSV_HEADERS.every(h => headers.includes(h)) && headers.every(h => (CSV_HEADERS as readonly string[]).includes(h) || (OPTIONAL_HEADERS as readonly string[]).includes(h)) && new Set(headers).size === headers.length, 'invalid_csv', `CSV requires these exact columns: ${CSV_HEADERS.join(',')}, plus optional ${OPTIONAL_HEADERS.join(', ')}.`)
-  insist(rows.length > 0 && rows.length <= 100, 'invalid_csv', 'Import between 1 and 100 tenancies at a time.')
-  const digest = sha256(bytes), name = 'terrace-tenancies.csv'
+  const digest = sha256(bytes)
   let binary = ''
   for (let i=0; i<bytes.length; i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i, i+0x8000))
+  const artifact = { name, sha256: digest, size: bytes.length, original: { status: 'available' as const, base64: btoa(binary) } }
+  return { headers, rows, artifact }
+}
+
+export function tenancySource(input: unknown, namespace: string): SourceBundle {
+  const { headers, rows, artifact } = readTenancyCsv(input, 'terrace-tenancies.csv')
+  insist(headers && CSV_HEADERS.every(h => headers.includes(h)) && headers.every(h => (CSV_HEADERS as readonly string[]).includes(h) || (OPTIONAL_HEADERS as readonly string[]).includes(h)) && new Set(headers).size === headers.length, 'invalid_csv', `CSV requires these exact columns: ${CSV_HEADERS.join(',')}, plus optional ${OPTIONAL_HEADERS.join(', ')}.`)
+  insist(rows.length > 0 && rows.length <= 100, 'invalid_csv', 'Import between 1 and 100 tenancies at a time.')
   const seen = new Set<string>()
   return {
     diagnostics: [],
-    artifacts: [{ name, sha256: digest, size: bytes.length, original: { status: 'available', base64: btoa(binary) } }],
+    artifacts: [artifact],
     records: rows.map((cells, index) => {
       insist(cells.length === headers.length, 'invalid_csv', `CSV record ${index+2} has ${cells.length} columns; expected ${headers.length}.`)
       const payload = Object.fromEntries(headers.map((h,i) => [h,cells[i]])) as Record<string,Json>
@@ -71,7 +78,7 @@ export function tenancySource(input: unknown, namespace: string): SourceBundle {
       insist(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(ref), 'invalid_csv', `CSV record ${index+2} has an invalid reference.`)
       insist(!seen.has(ref), 'invalid_csv', `CSV repeats reference ${ref}. Use one record for each reference.`)
       seen.add(ref)
-      return { namespace, kind: TENANCY_KIND, sourceId: ref, payload, payloadHash: sha256(canonicalJson(payload)), artifactHash: digest, location: { artifact: name, row: index+2 } }
+      return { namespace, kind: TENANCY_KIND, sourceId: ref, payload, payloadHash: sha256(canonicalJson(payload)), artifactHash: artifact.sha256, location: { artifact: artifact.name, row: index+2 } }
     }),
   }
 }

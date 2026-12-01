@@ -57,14 +57,13 @@ export const tenancyTargets: D1TargetAdapter = {
 
 /** Role custody survives an installation restore. Authority always checks the
  * acting operator's durable row and session generation again inside D1. */
-export function tenancyImportContext(c: Context, namespace: string, extra: Partial<Pick<D1ImportContext,'reviewedFingerprint'|'operationKey'|'reversalPolicy'>> = {}): D1ImportContext {
+export function tenancyImportContext(c: Context, namespace: string, mappingVersion = IMPORT_VERSION): D1ImportContext {
   return {
-    destination: IMPORT_DESTINATION, namespace, mappingVersion: IMPORT_VERSION, batchSize: 1, maxBatches: 10,
+    destination: IMPORT_DESTINATION, namespace, mappingVersion, batchSize: 1, maxBatches: 10,
     storage: { database: c.db as unknown as KitDatabase, targets: tenancyTargets },
     authorization: {
       principalId: 'role:owner',
       predicate: (_action,destination) => kitSql("?=? AND EXISTS(SELECT 1 FROM oa_operators WHERE id=? AND status='active' AND role='owner' AND version=?)", destination, IMPORT_DESTINATION, c.actor.id, c.actor.version ?? 1),
     },
-    ...extra,
   }
 }
