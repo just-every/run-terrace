@@ -5693,7 +5693,7 @@
       "executable": false
     },
     "tests/hap-browser.mjs": {
-      "sha256": "18f26f74fb2cff0fde60cbcf055fafd9bb0bc838965a237ae1d5743c27162861",
+      "sha256": "cd3b83e4d0393ace47b84d00044ffe2369a828f4c1f43fc3c2a8d42ccc4af5e9",
       "executable": false
     },
     "tests/hap-cadences.mjs": {
@@ -5845,11 +5845,15 @@
       "executable": false
     },
     "tests/payments-browser.mjs": {
-      "sha256": "2032405f70fedf58098d93e9a01091a9a62510676582f7c189b06eb6bce5651c",
+      "sha256": "7a25a4f9ace799f042fdc5f9b9ad52330f8214b70cd3c6e88636cea5f8cd7874",
       "executable": false
     },
     "tests/payments.mjs": {
       "sha256": "8a202e403ad2d183ea01618d348dc36a874d37527837b307a7f636755c341c55",
+      "executable": false
+    },
+    "tests/people-tooltip.mjs": {
+      "sha256": "bd7fca48aa53d5991f4f21bdff1b3fc1d873db7cdfc68c58167def2fe44c96ca",
       "executable": false
     },
     "tests/portal-requests-browser.mjs": {

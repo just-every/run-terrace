@@ -3,6 +3,7 @@ import {mkdir,readFile} from 'node:fs/promises'
 import {resolve,join} from 'node:path'
 import {chromium} from '@playwright/test'
 import {journey} from './hap.mjs'
+import {assertDelayedPeopleTooltip} from './people-tooltip.mjs'
 process.env.TERRACE_ASYNC_SQL='1'
 const csvLine=values=>values.map(v=>'\"'+String(v).replaceAll('\"','\"\"').replace(/^[=+@-]/,"'$&")+'\"').join(',')
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100)
@@ -12,7 +13,12 @@ try{for(const [width,height]of [[1440,900],[390,844]])await journey({assets:true
  const context=await browser.newContext();await context.addCookies(h.cookie.split('; ').map(pair=>{const i=pair.indexOf('=');return{name:pair.slice(0,i),value:pair.slice(i+1),url:h.origin}}));const page=await context.newPage();await page.setViewportSize({width,height})
  const proof=async name=>{
   await page.setViewportSize({width,height});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no page overflow at '+width)
-  const people=page.getByRole('link',{name:'Manage people',exact:true});await people.focus();assert.equal(await page.locator('#people-tooltip').evaluate(e=>getComputedStyle(e).visibility),'visible');await page.locator('h1').click();await page.mouse.move(0,0);await people.hover();await page.waitForTimeout(100);assert.equal(await page.locator('#people-tooltip').evaluate(e=>getComputedStyle(e).visibility),'hidden');await page.waitForTimeout(250);assert.equal(await page.locator('#people-tooltip').evaluate(e=>getComputedStyle(e).visibility),'visible');await page.locator('h1').click()
+  const people=page.getByRole('link',{name:'Manage people',exact:true})
+  await people.focus()
+  assert.equal(await page.locator('#people-tooltip').evaluate(e=>getComputedStyle(e).visibility),'visible')
+  await page.locator('h1').click()
+  await assertDelayedPeopleTooltip(page,people)
+  await page.locator('h1').click()
   await page.screenshot({path:join(out,name+'-'+width+'.png'),fullPage:true})
   for(const heading of ['PHA remittances and corrections','Payer and owner reconciliation','Recorded payer activity alongside forecasts']){const target=page.getByRole('heading',{name:heading,exact:true});if(await target.count())await target.locator('..').screenshot({path:join(out,name+'-'+heading.toLowerCase().replaceAll(' ','-')+'-'+width+'.png')})}
  }
