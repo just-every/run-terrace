@@ -68,17 +68,19 @@ export async function recordDeposit(c:Context,p:Row) {
  return {id:receipt.id,tenancyId:t.id,replayed:false,notice:'Security deposit recorded. The receipt is available in the resident portal.'}
 }
 
-export async function residentDepositSummary(c:Context,tenancyId:string,today:string) {
+function depositBalance(obligationCents:number|null,receipts:Row[]){
+ const appliedCents=receipts.reduce((sum,r)=>sum+r.amountCents,0)
+ return {obligationCents,remainingCents:obligationCents===null?null:Math.max(0,obligationCents-appliedCents),appliedCents}
+}
+
+export async function residentDepositSummary(c:Context,tenancyId:string,today:string,currency:string) {
  const [obligation,rows]=await Promise.all([
-  signedDeposit(c,tenancyId,today),
+  currency==='USD'?signedDeposit(c,tenancyId,today):null,
   all(c,`SELECT id,received_on AS date,amount_cents AS amountCents FROM tt_deposit_receipts
    WHERE tenancy_id=? ORDER BY received_on,recorded_at,id`,tenancyId)
  ])
- const appliedCents=rows.reduce((sum,r)=>sum+r.amountCents,0)
  return {
-  obligationCents:obligation?.amountCents??null,
-  remainingCents:obligation?Math.max(0,obligation.amountCents-appliedCents):null,
-  appliedCents,
+  ...depositBalance(obligation?.amountCents??null,rows),
   receipts:rows.map(r=>({...r,url:'/portal/deposit-receipt?'+new URLSearchParams({tenancyId,id:r.id})}))
  }
 }
@@ -90,8 +92,9 @@ export async function depositData(c:Context,value:unknown) {
  const unit=t.unit_id?await one(c,'SELECT property_id FROM tt_units WHERE id=?',t.unit_id):null
  const property=unit?await journalProperty(c,unit.property_id):null
  const today=localDate(c.now,property?.time_zone??t.time_zone)
- const [summary,bank,totals,receipts]=await Promise.all([
-  residentDepositSummary(c,t.id,today),
+ const supported=shown(t)==='USD'
+ const [obligation,bank,totals,receipts]=await Promise.all([
+  supported?signedDeposit(c,t.id,today):null,
   property?primaryDepositBank(c,property.id):null,
   one(c,`SELECT (${unlinked}) AS unlinked,
    (SELECT COALESCE(SUM(credit_cents-debit_cents),0) FROM tt_journal_lines
@@ -103,8 +106,11 @@ export async function depositData(c:Context,value:unknown) {
    LEFT JOIN tt_lease_versions v ON v.id=r.lease_version_id
    WHERE r.tenancy_id=? ORDER BY r.received_on,r.recorded_at,r.id`,t.id)
  ])
- return {...summary,receipts:receipts.map(({ruleSnapshot,...r})=>({...r,ruleSource:JSON.parse(ruleSnapshot)})),bank,today,liabilityCents:totals!.held,unlinkedCents:totals!.unlinked,
-  mayRecord:shown(t)==='USD'&&can(c,DEPOSIT_RECORD)&&totals!.unlinked===0}
+ return {...depositBalance(obligation?.amountCents??null,receipts),
+  receipts:receipts.map(({ruleSnapshot,...r})=>({...r,ruleSource:JSON.parse(ruleSnapshot)})),
+  bank,propertyId:property?.id??null,today,supported,liabilityCents:totals!.held,unlinkedCents:totals!.unlinked,
+  mayRecord:supported&&can(c,DEPOSIT_RECORD)&&totals!.unlinked===0}
+
 }
 
 export async function residentDepositReceipt(c:Context,grant:Row,value:unknown) {

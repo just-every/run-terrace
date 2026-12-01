@@ -4385,11 +4385,11 @@
       "executable": false
     },
     "src/terrace/deposit-view.ts": {
-      "sha256": "b4d51d22cc03ea705261395761303478677d9d0d82d834eebf6f886a45041d7c",
+      "sha256": "9bb91a7ce5b636b89c2593a1ca925fcf39ac1a508bf3c46ad89dd4d3a3bc9849",
       "executable": false
     },
     "src/terrace/deposits.ts": {
-      "sha256": "e0682f6a952b60f5f0601732576218de1ad4e7c8a5542d5dce2045e6feca20f8",
+      "sha256": "cb348ed9917aad85c902cf8abccd97678c9f21a6fae996d6bd89aca6debd243e",
       "executable": false
     },
     "src/terrace/dispatch-mail.ts": {
@@ -4777,7 +4777,7 @@
       "executable": false
     },
     "src/terrace/portal-data.ts": {
-      "sha256": "52f2f0643e4e6224fcbc717861b2d15c71e39761434dc85783f95f76f774c55c",
+      "sha256": "af5b3aa72a1fd12d3aa2e2135b4356c66642a4598a4c7f2c0dce1a497ce5896f",
       "executable": false
     },
     "src/terrace/portal-http.ts": {
@@ -4821,7 +4821,7 @@
       "executable": false
     },
     "src/terrace/portal-view.ts": {
-      "sha256": "48dc96c06a7197c087c8ffe7c436fee2c495622f8307b0cded7d16b3eba1a2cd",
+      "sha256": "0bb545708a7072a3a90c36762ed0d75c417293657632a45b8b8b4196efb33f8f",
       "executable": false
     },
     "src/terrace/portal.ts": {
@@ -5357,7 +5357,7 @@
       "executable": false
     },
     "tests/deposits.mjs": {
-      "sha256": "7e8a396e1cbb4e4f89ae124db9d2994a46c9ce100af71e933851d27c271dbb19",
+      "sha256": "cca967f1c8018e616a7e1b8c885c99900b76074ad9bfe6dae09580ea7dfa92f5",
       "executable": false
     },
     "tests/dispatch-browser.mjs": {

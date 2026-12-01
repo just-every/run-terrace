@@ -4,6 +4,7 @@ import {usDate} from './format'
 const dollars=(cents:number)=>money(cents,'USD')
 
 export function depositSection(tenancy:Row,d:Row) {
+ if(!d.supported)return ''
  const bank=d.bank
  const due=d.remainingCents===null?'No effective signed amount today':dollars(d.remainingCents)
  const form=d.mayRecord&&bank?`<form action="/app/command" method="post">
@@ -19,7 +20,7 @@ export function depositSection(tenancy:Row,d:Row) {
  const history=d.receipts.map((r:Row)=>`<li>${usDate(r.date)} · ${dollars(r.amountCents)} · ${e(r.reference)} · ${e(r.bankName)} ···${e(r.last4)}${r.sourceClause?' · '+e(r.sourceClause):''}</li>`).join('')
  return `<section><h2>Security deposit</h2>
   <p>Remaining on signed lease <strong>${due}</strong> · Recorded deposit liability <strong>${dollars(d.liabilityCents)}</strong></p>
-  ${bank?`<p>Primary deposit account ${e(bank.name)} · ${e(bank.bank_name)} ···${e(bank.last4)}. <a href="/app?tab=trust">View recorded bank balances</a>.</p>`:'<p>Designate a primary deposit account in Trust accounts before recording installments.</p>'}
+  ${bank?`<p>Primary deposit account ${e(bank.name)} · ${e(bank.bank_name)} ···${e(bank.last4)}. <a href="/app?tab=trust&amp;propertyId=${encodeURIComponent(d.propertyId)}">View recorded bank balances</a>.</p>`:'<p>Designate a primary deposit account in Trust accounts before recording installments.</p>'}
   ${d.unlinkedCents?'<p>Review prior deposit journal activity before applying new installments.</p>':''}
   ${history?`<h3>Issued receipts</h3><ul>${history}</ul>`:''}
   ${form?`<p>Record money already received outside Terrace. The receipt appears in the resident portal.</p>${form}`:''}

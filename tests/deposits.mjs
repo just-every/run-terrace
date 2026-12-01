@@ -100,6 +100,11 @@ export async function journey(){
   const portal=await get(portalPath,{as:resident})
   assert.deepEqual([portal.balanceCents,portal.depositCents,portal.securityDeposit.remainingCents],[90023,107513,52487])
   assert.equal(portal.securityDeposit.receipts.length,2)
+  const leasePage=await (await h.request('/portal/lease?tenancy='+t.id,{as:resident})).text()
+  assert.match(leasePage,/Security deposit receipts/)
+  assert.match(leasePage,/Remaining security deposit due <strong>\$524\.87/)
+  assert.equal([...leasePage.matchAll(/\/portal\/deposit-receipt\?/g)].length,2)
+  assert.doesNotMatch(leasePage,/\$360\.01/,'the resident sees whole installments, not ownership splits')
   assert.equal((await get(portalPath,{as:delegate})).securityDeposit,undefined)
   for(const listed of portal.securityDeposit.receipts){
    const url=listed.url
@@ -114,7 +119,7 @@ export async function journey(){
   }
 
   const backup=await(await h.request('/api/backup')).text()
-  const restored=await installation()
+  const restored=await installation({bufferedTransport:true})
   try{
    const altered=await editArchive(backup,(table,row)=>{if(table==='tt_deposit_receipts')row.amount_cents-=1})
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([altered],'altered.rer')},{status:400})
