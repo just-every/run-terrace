@@ -4908,6 +4908,10 @@
       "sha256": "1cf601197c17fc4aad0e878f0a4ba45f105836c5d8b7a4da54f62a3a48df238b",
       "executable": false
     },
+    "src/terrace/rent-plan-archive.mjs": {
+      "sha256": "1af07ede42087dd0fafeca4e9b864c7756dfd18a2b6aee7b52f3d996c04e5939",
+      "executable": false
+    },
     "src/terrace/rent-roll-view.ts": {
       "sha256": "3ecb9dfc953f6cae8e1fbdb9c6ab7942f63ffc9c5e054ee60914dc590ad94496",
       "executable": false
