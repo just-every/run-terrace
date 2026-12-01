@@ -3642,7 +3642,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [PORTAL-010](#clause-portal-010) (missing)
+**Related replacements:** [PORTAL-010](#clause-portal-010) (partial)
 
 **Official source:** [bu-owner](https://www.buildium.com/features/property-owner-portal/), captured 2026-11-05; section “Owner portal”, [capture](switch-checklist-sources/bu-owner.txt) line 124.
 
@@ -8697,11 +8697,11 @@ Acceptance source SHA-256: `701e3f2118014a410a625541b98314df2cf2c32cc52dfc9dd6e1
 
 ### Clause PORTAL-010
 
-**Tell owners what was fixed, at what cost, with photos — missing.**
+**Tell owners what was fixed, at what cost, with photos — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** The PORTAL-010 journey in `tests/statements.mjs` runs through `tests/terrace.test.mjs`. The owner portal shows one confirmed repair with the final visit’s photo originals, approved cost and the linked statement expense. An unresolved repair, replay, superseded approval and direct requests by former and unrelated owners exercise the same public doors.
 
-**Remaining clause gap:** Owner completion notices are absent; no owner portal, repair completion or invoiced cost exists to notify from.
+**Remaining clause gap:** Portal updates use the ownership on the completion and invoice dates and the current payable approval. Owner email delivery and failed-delivery follow-up remain unbuilt. Full invoice matching and owner statement publication remain covered by WORK-009 and ACCT-012.
 
 Acceptance source SHA-256: `881c4c5709ae56da35f2d6a0f0b075bb6650d83efb55775080700e4ff357e7ed`.
 

@@ -304,6 +304,16 @@ AGENT-005 partial: a renewal workload requires the existing campaign offer field
 
 Owner invoice originals: `GET /portal/api/owner-invoices?from=YYYY-MM-DD&to=YYYY-MM-DD` lists eligible originals separately from the frozen statement data. `GET /portal/owner-invoice?id=ATTACHMENT_ID` requires a live owner portal session. The owner statement lists only attachment ids and hashes pinned by the current payable approval. Each historical invoice allocation must fall in a period solely owned by that beneficiary; shared originals remain with staff for review. Pending revisions, revoked access, screening and unrelated originals are refused. Reads are audited and served as private downloads with sandbox response policy. This conservative disclosure default awaits ct approval for PORTAL-002 and ACCT-012; neither clause is complete.
 
+PORTAL-010 repair updates appear on `/portal/owner` and in `repairUpdates` on
+`GET /portal/api/owner`. A live owner grant must cover the property on the
+completion date and have an approved expense on the linked invoice date. Each
+completed repair has one update at `/portal/owner-repair?id=JOB_ID`, with the
+property’s approved invoice cost and links to the owner’s allocated expenses by
+statement month. The latest completion’s before and after image originals use
+`/portal/owner-repair-photo?id=JOB_ID&photo=PHOTO_ID` with the same authorization
+and private, no-store headers. Reopening the repair removes the update.
+Revising a bill removes its cost from the update until reapproval.
+
 ## Shared conversations and service evidence
 
 `GET /api/threads` accepts `tenancyId`, `id` and `q`; `GET /api/thread-file?id=ENTRY` downloads an original with private, no-store headers. These native staff doors require the installation owner or a scoped portfolio manager; staff outside a portfolio receive 404 and prohibited roles receive 403. Search filters before exposing results.
