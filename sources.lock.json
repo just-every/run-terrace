@@ -4781,7 +4781,7 @@
       "executable": false
     },
     "src/terrace/people.ts": {
-      "sha256": "d478e86dfb9f3160b82cbabcf93c3cf67afa79cdbcbb51230aae18104560ca5d",
+      "sha256": "2c457285cdf589236fe1a8831689d099dbf7c9228fb1ff201a5d7a118b2ac104",
       "executable": false
     },
     "src/terrace/periods-view.ts": {

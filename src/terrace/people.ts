@@ -23,8 +23,10 @@ export async function peopleCommand(request:Request,env:Bindings,c:Context,name:
   const want=await requestedRole(c,p)
   // Scope and native account changes share the auth batch. An invitation
   // can be used as soon as its mail reaches the provider.
+  let scopeInAuthBatch=false
   const auth=operatorAuth(env,{audit:({subjectId})=>{
    insist(subjectId,'not_found','Operator not found.',404)
+   scopeInAuthBatch=true
    return [...roleStatements(c,subjectId,want),auditStatement(c,name,subjectId)]
   }})
   if(name==='operator.invite'){
@@ -34,8 +36,9 @@ export async function peopleCommand(request:Request,env:Bindings,c:Context,name:
   }
   const target=await one(c,"SELECT id,role FROM oa_operators WHERE id=? AND role<>'owner'",text(p.operatorId,'Operator',100))
   insist(target,'not_found','Operator not found.',404)
-  if(target.role===tier(want.role))await setRole(c,target.id,want,name)
-  else await auth.setRole(request,target.id,tier(want.role))
+  if(target.role!==tier(want.role))await auth.setRole(request,target.id,tier(want.role))
+  // The account may already have the target tier by the time auth reads it.
+  if(!scopeInAuthBatch)await setRole(c,target.id,want,name)
   return {notice:`Role set to ${roleLabel(want.role).toLowerCase()}.`}
  }
  const auth=operatorAuth(env)
