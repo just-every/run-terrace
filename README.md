@@ -51,6 +51,11 @@ rer demo
 
 Owners control imports, backup, restore, erasure and operators. Admins are property managers: they record rent and inspections and approve proposals. Members can read the portfolio and prepare proposals only. Invite people in **Data & access**. Company agents use the [shared door](docs/agent-door-adoption.md) under signed policy; native command credentials retain their read/prepare limits. A person's owner/admin account performs native approval.
 
+
+## Offer a vacancy showing
+
+In **Prospects**, open **Vacancy showings** on an open prospect record. Choose a vacant unit on that property and add one or more windows using the property’s local time. Copy the private link and share it with the prospect. They can book, reschedule or cancel in their browser. The prospect record shows the resulting booking history.
+
 ## Review setup readiness
 
 The installation owner can open **Data & access → Setup readiness** at
