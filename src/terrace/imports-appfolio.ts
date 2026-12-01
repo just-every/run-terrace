@@ -2,6 +2,7 @@ import { canonicalJson, sha256 } from '../modules/import-kit/src/d1/index.ts'
 import type { ImportMapping, SourceBundle } from '../modules/import-kit/src/d1/index.ts'
 import { Fault, cents, date, email, insist, text, type Row } from './core'
 import { RESIDENTIAL_ONLY, TENANCY_KIND, readTenancyCsv, tenancyImportId } from './imports-source'
+import { unitAddress } from './properties'
 
 export const APPFOLIO_KIT = 'AppFolio Tenant Directory CSV'
 export const APPFOLIO_VERSION = 'appfolio-tenant-directory-v1'
@@ -9,6 +10,11 @@ export const APPFOLIO_VERSION = 'appfolio-tenant-directory-v1'
 const requiredColumns = ['Tenant Name', 'Rent', 'Lease From', 'Lease To', 'Property Address', 'Email'] as const
 const mappedColumns = [...requiredColumns, 'Unit', 'Property Type'] as const
 const tenancyColumns = new Set<string>([...requiredColumns, 'Unit'])
+const normalizePlace = (value: string) => value.trim().normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+const placeKey = (address: string, unit: string) => canonicalJson([normalizePlace(address), normalizePlace(unit)])
+type DirectoryRow = Record<(typeof mappedColumns)[number], string>
+export type AppfolioUnit = { id: string; identifier: string; property_address: string; time_zone: string; rentable: number }
+export type AppfolioOccupancy = { id: string; unit_id: string; start_date: string; occupied_to: string }
 
 export function appfolioOwner(input: Row) {
   insist(input.residential === 'yes', 'invalid_input', 'Confirm that the report contains only residential leases for this property owner.')
@@ -32,8 +38,8 @@ export function appfolioSource(input: unknown, namespace: string): SourceBundle 
   const records = indexedRows.map(({ cells, row }) => {
     insist(cells.length === headers.length, 'invalid_csv', `AppFolio CSV record ${row} has ${cells.length} columns; expected ${headers.length}.`)
     const payload = Object.fromEntries(mappedColumns.map((column, index) => [column, cells[indexes[index]]?.trim() ?? '']))
-    const address = payload['Property Address'].normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
-    const unit = payload.Unit.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+    const address = normalizePlace(payload['Property Address'])
+    const unit = normalizePlace(payload.Unit)
     const sourceId = 'appfolio-' + sha256(canonicalJson([address, unit, isoDate(payload['Lease From'])]))
     const payloadHash = sha256(canonicalJson(payload))
     const fullRowHash = sha256(canonicalJson(cells))
@@ -53,17 +59,30 @@ export function appfolioSource(input: unknown, namespace: string): SourceBundle 
   return { diagnostics, artifacts: [artifact], records }
 }
 
-export function appfolioMapping(zone: string, owner: ReturnType<typeof appfolioOwner>): ImportMapping {
+export function appfolioMapping(zone: string, owner: ReturnType<typeof appfolioOwner>, recordedAt: string,
+  source: SourceBundle, units: AppfolioUnit[], occupancies: AppfolioOccupancy[]): ImportMapping {
+  const unitsByPlace = new Map<string, AppfolioUnit[]>()
+  for (const unit of units) {
+    const key = placeKey(unit.property_address, unit.identifier)
+    const matches = unitsByPlace.get(key) ?? []
+    matches.push(unit)
+    unitsByPlace.set(key, matches)
+  }
+  const reported = source.records.map(record => {
+    const row = record.payload as DirectoryRow
+    return { id: record.sourceId, place: placeKey(row['Property Address'], row.Unit),
+      start: isoDate(row['Lease From']), end: isoDate(row['Lease To']), row: record.location.row }
+  })
+
   return {
     version: APPFOLIO_VERSION,
     map(record) {
-      const row = record.payload as Record<(typeof mappedColumns)[number], string>
+      const row = record.payload as DirectoryRow
       try {
         const propertyType = row['Property Type'].toLowerCase()
-        insist(!propertyType || ['residential', 'single-family', 'single family', 'multi-family', 'multifamily', 'multi family'].includes(propertyType),
+        insist(!propertyType || ['residential', 'single-family', 'single family', 'single_family', 'multi-family', 'multifamily', 'multi family', 'duplex', 'townhouse', 'condo'].includes(propertyType),
           'invalid_property_type', `Property Type is outside the supported residential types. ${RESIDENTIAL_ONLY}`)
         const property = text(row['Property Address'], 'Property Address')
-        const address = text(row.Unit ? `${property}, Unit ${row.Unit}` : property, 'Property address with unit')
         const tenant_name = text(row['Tenant Name'], 'Tenant Name', 200)
         insist(row.Email, 'invalid_email', 'The primary resident’s Email is required.')
         const tenant_email = email(row.Email)
@@ -73,12 +92,29 @@ export function appfolioMapping(zone: string, owner: ReturnType<typeof appfolioO
         const rent = row.Rent
         insist(/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(rent), 'invalid_money', 'Rent must be a positive USD amount with up to two decimal places.')
         const rent_cents = cents(rent.replace(/[$,]/g, ''))
+        const targetId = tenancyImportId(record.namespace, record.sourceId)
+        const place = placeKey(property, row.Unit)
+        const overlap = reported.find(other => other.id !== record.sourceId && other.place === place &&
+          other.start <= end_date && other.end >= start_date)
+        insist(!overlap, 'unit_overlap', `Lease dates overlap with CSV record ${overlap?.row} at this property and unit.`)
+        const matches = row.Unit ? unitsByPlace.get(place) ?? [] : []
+        insist(matches.length <= 1, 'ambiguous_unit', 'More than one Terrace unit matches this property address and unit identifier.')
+        const unit = matches[0]
+        if (unit) {
+          insist(unit.rentable === 1, 'unit_offline', 'The matching Terrace unit is not rentable.')
+          insist(!occupancies.some(other => other.id !== targetId && other.unit_id === unit.id &&
+            other.start_date <= end_date && other.occupied_to >= start_date),
+          'unit_overlap', 'The matching Terrace unit already has a lease that overlaps these dates.')
+        }
+        const address = unit ? unitAddress(unit) : text(row.Unit ? `${property}, Unit ${row.Unit}` : property, 'Property address with unit')
         const value = {
           address, tenant_name, tenant_email, start_date, end_date, rent_cents,
           owner_name: owner.name, owner_email: owner.email, cadence: 'monthly', currency: 'USD',
-          time_zone: zone, version: 1, created_at: `${start_date}T00:00:00.000Z`,
+          time_zone: unit?.time_zone ?? zone, version: 1, created_at: recordedAt,
+          ...(unit ? { unit_id: unit.id } : {}),
         }
-        return { effects: [{ targetKind: TENANCY_KIND, targetId: tenancyImportId(record.namespace, record.sourceId), value }] }
+        return { effects: [{ targetKind: TENANCY_KIND, targetId, value }],
+          ...(!unit && row.Unit ? { unmapped: [{ field: 'Unit', reason: 'No matching Terrace unit. The identifier is kept in the tenancy address.' }] } : {}) }
       } catch (error) {
         if (!(error instanceof Fault)) throw error
         return { effects: [], rejection: error.message }

@@ -4,6 +4,7 @@
 import { canonicalJson, readD1ImportUndoReport, undoD1Import, rollbackD1Import } from '../modules/import-kit/src/d1/index.ts'
 import type { D1Database, D1ImportContext, D1Statement, D1UndoEffect, D1UndoSnapshot } from '../modules/import-kit/src/d1/index.ts'
 import { id, sql, text, type Context, type Row } from './core'
+import { APPFOLIO_VERSION } from './imports-appfolio'
 import { dependencySnapshot, snapshotGuard } from './imports-dependencies'
 import { compensationReview, labelOutcome, publicReview, reviewedFault, unavailable, type Review } from './imports-review'
 import { kitSql, tenancyTargets } from './imports-target'
@@ -63,7 +64,8 @@ async function reverseReviewed(c: Context, context: D1ImportContext, review: Rev
   ]
   const result=await base.batch([...statements,...additions as unknown as D1Statement[]]);return result.slice(0,statements.length)
  }}
- const guarded={...context,storage:{database:db,targets:adapter}}
+ // AppFolio accepts up to 100 rows; ten records per transaction let an untouched batch undo within one request.
+ const guarded={...context,batchSize:context.mappingVersion===APPFOLIO_VERSION?10:context.batchSize,storage:{database:db,targets:adapter}}
  try {
   const reversing=['queued','applying','failed','rolling_back','rolled_back'].includes(review.job.state)?rollbackD1Import:undoD1Import
   const job=await reversing(jobId,guarded),undoReport=await readD1ImportUndoReport(jobId,context)

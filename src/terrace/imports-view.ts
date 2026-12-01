@@ -13,10 +13,10 @@ function review(data: Row) {
   const counts = data.counts
   const rows: Row[] = data.rows ?? []
   const appfolio = data.format === APPFOLIO_VERSION
-  const table = `<div class="table-scroll"><table><thead><tr><th>${appfolio ? 'CSV record' : 'Source ref'}</th><th>Property</th><th>Tenant</th><th>Lease</th><th>Rent</th><th>Time zone</th><th>Review</th></tr></thead><tbody>${rows.map(row => `<tr><td>${e(appfolio ? row.sourceRow : row.ref)}</td><td>${e(row.value?.address)}</td><td>${e(row.value?.tenant_name)}<br>${e(row.value?.tenant_email)}</td><td>${e(row.value?.start_date)} — ${e(row.value?.end_date)}</td><td>${row.value ? `${e(money(row.value.rent_cents, row.value.currency))} ${e(row.value.currency)} ${e(row.value.cadence)}` : ''}</td><td>${e(row.value?.time_zone)}</td><td>${e(row.rejection ?? 'Ready')}</td></tr>`).join('')}</tbody></table></div>`
+  const table = `<div class="table-scroll"><table><thead><tr><th>${appfolio ? 'CSV record' : 'Source ref'}</th><th>Property</th><th>Tenant</th><th>Lease</th><th>Rent</th><th>Time zone</th><th>Review</th></tr></thead><tbody>${rows.map(row => `<tr><td>${e(appfolio ? row.sourceRow : row.ref)}</td><td>${e(row.value?.address)}${row.value?.unit_id ? '<br>Matched Terrace unit' : ''}</td><td>${e(row.value?.tenant_name)}<br>${e(row.value?.tenant_email)}</td><td>${e(row.value?.start_date)} — ${e(row.value?.end_date)}</td><td>${row.value ? `${e(money(row.value.rent_cents, row.value.currency))} ${e(row.value.currency)} ${e(row.value.cadence)}` : ''}</td><td>${e(row.value?.time_zone)}</td><td>${e(row.rejection ?? 'Ready')}</td></tr>`).join('')}</tbody></table></div>`
   const diagnostics: Row[] = data.diagnostics ?? []
   const errors = diagnostics.some(d=>d.severity === 'error') || counts.rejected > 0
-  const owner = appfolio ? { format: data.format, ownerName: data.ownerName, ownerEmail: data.ownerEmail, residential: data.residential } : {}
+  const owner = appfolio ? { format: data.format, ownerName: data.ownerName, ownerEmail: data.ownerEmail, residential: data.residential, recordedAt: data.recordedAt } : {}
   const approval = errors ? '<p>Correct rejected records and preview again before importing.</p>' : form('import.apply', '<p>Approval creates the tenancy records shown above. The source and journal remain available after undo.</p><button type="submit">Approve and import these tenancies</button>', { namespace: data.namespace, csvBase64: data.csvBase64, fingerprint: data.fingerprint, ...owner })
   return `<article class="card"><h3>Review before importing</h3><p>${e(counts.input)} source records · ${e(counts.effects)} tenancies · ${e(counts.rejected)} rejected</p>${appfolio ? `<p>Property owner <strong>${e(data.ownerName)}</strong> (${e(data.ownerEmail)})</p>` : ''}<p>Source namespace: <strong>${e(data.namespace)}</strong></p><p>Reviewed fingerprint: <code>${e(data.fingerprint)}</code></p>${diagnostics.length ? `<ul>${diagnostics.map(d=>`<li>${d.location?.row ? `CSV record ${e(d.location.row)} · ` : ''}${e(d.severity)}: ${e(d.message)}</li>`).join('')}</ul>` : ''}${table}${approval}</article>`
 }
@@ -32,9 +32,9 @@ function journal(data: Row) {
 function appfolioIntake(data: Row) {
   const draft = data.format === APPFOLIO_VERSION ? data : {}
   return `<h3>${APPFOLIO_KIT}</h3>${form('import.preview', `
-    <p>Export an ungrouped Tenant Directory from AppFolio for one property owner at a time. Include Unit for multi-unit properties.</p>
+    <p>Export an ungrouped Tenant Directory from AppFolio for one property owner at a time. Include Unit for multi-unit properties. Exact property address and unit identifiers match existing Terrace units. Review unmatched addresses before importing.</p>
     <label>AppFolio CSV file<input name="csvFile" type="file" accept=".csv,text/csv" required></label>
-    <label>AppFolio source namespace<input name="namespace" value="${e(draft.namespace ?? '')}" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9_.-]*" required></label>
+    <label>AppFolio source namespace<input name="namespace" value="${e(draft.namespace ?? '')}" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]*" required></label>
     <label>Property owner name<input name="ownerName" value="${e(draft.ownerName ?? '')}" maxlength="200" required></label>
     <label>Property owner email<input name="ownerEmail" type="email" value="${e(draft.ownerEmail ?? '')}" maxlength="254" required></label>
     <label><input name="residential" type="checkbox" value="yes"${draft.residential === 'yes' ? ' checked' : ''} required> This report contains only residential USD monthly leases for this owner, with one primary resident per lease.</label>

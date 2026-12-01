@@ -133,10 +133,15 @@ CSV, enter the property owner's name and email, and confirm the scope. Use the
 same source namespace for future files from the same AppFolio account. Preview,
 resolve any reported rows, then approve the displayed fingerprint. Use **Continue
 approved import** if needed. The journal retains the original file. Each
-approval supports up to 100 report rows and 256,000 bytes.
+approval supports up to 100 report rows and 256,000 bytes. For a larger
+portfolio, export separate sets of properties under the same namespace.
 
-Terrace uses the reported rent as monthly USD, applies the office time zone and
-uses the lease start as a source date when the report lacks a creation time.
+Terrace uses the reported rent as monthly USD. When the property address and
+unit identifier match one existing Terrace unit, the tenancy takes that unit's
+address and property time zone. Ambiguous matches, unavailable units and
+overlapping leases are held for correction. Without a match, the tenancy keeps
+the reported address and unit label and uses the office time zone.
+Terrace records the preview time as the local record's creation time.
 Keep the address, unit and lease start consistent across exports because they
 identify each tenancy. The review reports identical duplicate rows and refuses
 conflicting rows for that identity, including disagreements in columns that
@@ -144,14 +149,16 @@ Terrace does not import. The preview lists every column kept outside the tenancy
 record and counts its populated rows. For example, Terrace uses `Property Type`
 to check residential scope and retains phone numbers and market rent in the
 original CSV. A missing resident email or lease date requires correction.
-This imports tenancy records. Vacancies, additional
+Keep open-ended leases out of the batch because a Terrace tenancy requires
+a lease end. This imports tenancy records. Vacancies, additional
 residents, ownership shares, payment history, opening balances, deposits,
 documents and work orders require separate migration steps. The
 [example CSV](../fixtures/appfolio-tenant-directory.csv) uses invented data.
 
 API callers send `format: "appfolio-tenant-directory-v1"`, `ownerName`,
-`ownerEmail` and `residential: "yes"` with the usual preview and approval
-payloads below. Continuation and journal commands use the retained job ID.
+`ownerEmail` and `residential: "yes"` with the usual payloads below. Send the
+preview's `recordedAt` with its fingerprint and exact CSV on approval.
+Continuation and journal commands use the retained job ID.
 
 ## Source shape
 

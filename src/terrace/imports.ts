@@ -3,7 +3,7 @@ import { toD1Sql } from '../modules/erasure/index.mjs'
 import { Context, Fault, Row, all, insist, one, allow, text } from './core'
 import { CSV_BYTE_LIMIT, IMPORT_DESTINATION, IMPORT_KIT, IMPORT_VERSION, TENANCY_KIND, importNamespace, tenancyMapping, tenancySource } from './imports-source'
 import { APPFOLIO_KIT, APPFOLIO_VERSION, appfolioMapping, appfolioOwner, appfolioSource } from './imports-appfolio'
-import { tenancyImportContext } from './imports-target'
+import { appfolioUnitInventory, tenancyImportContext } from './imports-target'
 import { importReversal } from './imports-compensation'
 import { labelOutcome, unavailable } from './imports-review'
 import { officeZone } from './company'
@@ -31,6 +31,15 @@ async function csvInput(p: Row, appfolio: boolean): Promise<unknown> {
 }
 
 const kitName = (version: string) => version === APPFOLIO_VERSION ? APPFOLIO_KIT : IMPORT_KIT
+
+function appfolioRecordTime(c: Context, command: string, input: unknown) {
+  if (command === 'import.preview') return c.now
+  const value = typeof input === 'string' ? input : ''
+  const date = new Date(value)
+  insist(value.length === 24 && Number.isFinite(date.valueOf()) && date.toISOString() === value && value <= c.now,
+    'review_changed', 'Preview the AppFolio file again to get its recorded timestamp.', 409)
+  return value
+}
 
 async function jobContext(c: Context, jobId: string) {
   const row = await one(c, 'SELECT namespace,mapping_version FROM ik_jobs WHERE id=? AND destination=? AND principal_id=?', jobId, IMPORT_DESTINATION, 'role:owner')
@@ -62,12 +71,16 @@ export async function importCommand(c: Context, command: string, p: Row): Promis
       const zone = await officeZone(c)
       const context = tenancyImportContext(c, namespace, version)
       const source = appfolio ? appfolioSource(csv, namespace) : tenancySource(csv, namespace)
-      const plan = await planD1Import(source, owner ? appfolioMapping(zone, owner) : tenancyMapping(zone), context)
+      const recordedAt = owner ? appfolioRecordTime(c, command, p.recordedAt) : null
+      const mapping = owner && recordedAt
+        ? appfolioMapping(zone, owner, recordedAt, source, ...await appfolioUnitInventory(c))
+        : tenancyMapping(zone)
+      const plan = await planD1Import(source, mapping, context)
       const rows = plan.entries.map(entry => ({ ref: entry.source.sourceId, sourceRow: entry.source.location.row, targetId: entry.effects[0]?.targetId, value: entry.effects[0]?.value, rejection: entry.rejection ?? null }))
       if (command === 'import.preview') {
         const original = plan.source.artifacts[0].original
         return { kit: kitName(version), namespace, csv, csvBase64: original?.status === 'available' ? original.base64 : '', fingerprint: plan.fingerprint, counts: plan.counts, diagnostics: plan.diagnostics, rows, approvalRequired: true,
-          ...(owner ? { format: version, ownerName: owner.name, ownerEmail: owner.email, residential: 'yes' } : {}) }
+          ...(owner ? { format: version, ownerName: owner.name, ownerEmail: owner.email, residential: 'yes', recordedAt } : {}) }
       }
       const fingerprint = text(p.fingerprint, 'Reviewed fingerprint', 64)
       insist(/^[a-f0-9]{64}$/.test(fingerprint) && fingerprint === plan.fingerprint, 'review_changed', 'The import details changed. Preview the import and approve the new fingerprint.', 409)
@@ -99,7 +112,7 @@ export async function importCommand(c: Context, command: string, p: Row): Promis
     if (code === 'NATIVE_EDIT_CONFLICT') throw new Fault('import_conflict','A tenancy has later edits or related work. Undo preserved that work and stopped.',409)
     if (code === 'TARGET_REVISION_CONFLICT') throw new Fault('import_conflict','A tenancy with this source reference already exists. This kit does not replace existing tenancies.',409)
     if (/^(IMPORT_|TARGET_|NATIVE_|OPERATION_KEY_|SOURCE_|STORED_|REVIEW_|UNDO_|REVERSAL_)/.test(code)) throw new Fault('import_conflict',code,409)
-    if (code.includes('CHECK constraint')) throw new Fault('import_conflict','An erased tenant or later tenancy work prevents this change.',409)
+    if (code.includes('CHECK constraint')) throw new Fault('import_conflict','An erased tenant, changed unit availability or later tenancy work prevents this change.',409)
     throw error
   }
 }
