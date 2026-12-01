@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {installation,tenancyInput} from './api/harness.mjs'
 import {selectRepairQuote,completeRepair} from './work-budgets.mjs'
+import {upload} from './record-media.mjs'
 const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+n+'\n%%EOF').toString('base64')})
 const SENTINELS=['SOUTH-SENTINEL','southres@example.test','Other Owner Sentinel','LANDLORD-SENTINEL','SCREEN-SENTINEL','LEASE-DOC-SENTINEL','987654321','Oakland Bank Sentinel']
 export async function journey({inspect,revokeDelegate,assets=false}={}){
@@ -179,7 +180,8 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   await inspect?.({phase:'vendor-invoice-recorded',r,north,cookies,billId:submitted.billId})
   assert.equal((await r.command('bill.approve',{billId:submitted.billId,version:1},{status:409})).error,'bill_held')
   await completeRepair(r,approvedInvoiceJob,invoiceDay)
-  await r.command('bill.revise',{billId:submitted.billId,version:1,vendorId:river.id,invoiceNumber:invoiceFields.invoiceNumber,date:invoiceDay,lines:[{description:invoiceWork,code:'repairs',amount:'60',tax:'6',invoiceLocation:'Page 1, row 1',workSource:'quote'}],allocations:[{propertyId:np.id,jobId:invoiceJob.id,amount:'66'}]})
+  const revised=await inspect?.({phase:'staff-match-invoice',r,north,cookies,invoiceWork,billId:submitted.billId})
+  if(!revised)await r.command('bill.revise',{billId:submitted.billId,version:1,vendorId:river.id,invoiceNumber:invoiceFields.invoiceNumber,date:invoiceDay,lines:[{description:invoiceWork,code:'repairs',amount:'60',tax:'6',invoiceLocation:'Page 1, row 1',workSource:'quote'}],allocations:[{propertyId:np.id,jobId:invoiceJob.id,amount:'66'}]})
   await r.command('bill.approve',{billId:submitted.billId,version:2},{as:staff.approver})
   const approvedVendorBill=(await(await r.request('/api/bills')).json()).bills.find(b=>b.id===submitted.billId);assert.equal(approvedVendorBill.state,'payable');assert.equal(approvedVendorBill.expenses.reduce((n,e)=>n+e.amount_cents,0),6600)
   assert.match((await data('vendor1','/portal/api/vendor')).invoices.find(b=>b.id===submitted.billId).payment,/Approved as payable/)
@@ -301,8 +303,12 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const declined=await respond('vendor2',{version:reassignedVersion,outcome:'declined'});assert.equal(declined.status,200,await declined.clone().text());assert.equal((await declined.json()).outcome,'declined')
   const payeeCorrection=await billFor(river.id,np.id,'PAYEE-CORRECTION')
   const priorFile=(await data('vendor1','/portal/api/vendor')).invoices.find(b=>b.id===payeeCorrection.id).files[0]
+  const supplement=await upload(r,{kind:'invoice',recordId:payeeCorrection.id,bytes:Buffer.from('Original supplier site notes'),name:'site-notes.txt',type:'text/plain'})
+  const supplementPath='/portal/record-media?file='+supplement.id
+  assert.equal((await get('vendor1',supplementPath)).status,200)
   await r.command('bill.revise',{billId:payeeCorrection.id,version:1,vendorId:bay.id,invoiceNumber:'INV-PAYEE-CORRECTION',date:'2026-10-05',lines:[{description:'Repair',code:'repairs',amount:'100'}],allocations:[{propertyId:np.id,amount:'100'}],correctedOriginal:pdf('CORRECTED-PAYEE')})
   for(const k of ['vendor1','vendor2'])assert.equal((await get(k,priorFile.url)).status,401)
+  await r.setTime(new Date(Date.parse(clock)+61_000).toISOString())
   await again('vendor1','river@example.test');await again('vendor2','bay@example.test')
   const payeeFiles=(await data('vendor2','/portal/api/vendor')).invoices.find(b=>b.id===payeeCorrection.id).files
   assert.deepEqual(payeeFiles.map(f=>f.name),['invoice-CORRECTED-PAYEE.pdf'])
@@ -310,6 +316,8 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   assert.equal((await get('vendor1',payeeFiles[0].url)).status,404)
   assert.equal((await get('vendor2',payeeFiles[0].url)).status,200)
   assert.equal((await r.request('/api/bill-attachment?id='+priorFile.id)).status,200,'staff retain access to both originals')
+  for(const k of ['vendor1','vendor2'])assert.equal((await get(k,supplementPath)).status,404)
+  assert.equal((await r.request('/api/record-media/file?id='+supplement.id)).status,200)
   await inspect?.({phase:'portal-people',r,north,cookies})
   // Revoking one grant ends that record at once; revoking a person ends their sessions, links and every grant.
   const delegateId=(await data('delegate','/portal/api/me')).grants[0].id,revokeAs=(k,grantId,opts={})=>r.request('/portal/delegate/revoke',{method:'POST',as:cookies[k],form:new URLSearchParams({grantId}),...opts})

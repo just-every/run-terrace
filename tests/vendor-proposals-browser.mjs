@@ -6,7 +6,7 @@ import {journey} from './portal.mjs'
 const out=resolve(process.env.VENDOR_PROPOSAL_SCREENSHOTS??'.rer/vendor-proposal-screens');await mkdir(out,{recursive:true})
 const browser=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']})
 try{await journey({assets:true,inspect:async({phase,r,north,cookies,invoiceOriginal,invoiceWork,billId,staff,bank,river,verification})=>{
- if(!['vendor-proposal','vendor-proposal-recorded','vendor-invoice','vendor-invoice-recorded','vendor-invoice-approved','staff-bank-verification','staff-bank-replacement'].includes(phase))return
+ if(!['vendor-proposal','vendor-proposal-recorded','vendor-invoice','vendor-invoice-recorded','staff-match-invoice','vendor-invoice-approved','staff-bank-verification','staff-bank-replacement'].includes(phase))return
  const ctx=await browser.newContext();await ctx.addCookies(cookies.vendor1.split('; ').map(p=>{const i=p.indexOf('=');return{name:p.slice(0,i),value:p.slice(i+1),url:r.origin}}));const page=await ctx.newPage()
  const shoot=async name=>{for(const [width,height]of [[1440,900],[390,844]]){await page.setViewportSize({width,height});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(page.url().includes('bankVendor=')){const panel=page.locator('section').filter({has:page.getByRole('heading',{name:'Vendor bank references',exact:true})});await panel.screenshot({path:join(out,name+'-'+width+'.png')})}else await page.screenshot({path:join(out,name+'-'+width+'.png'),fullPage:true})}}
  await page.goto(r.origin+'/portal/work')
@@ -22,6 +22,21 @@ try{await journey({assets:true,inspect:async({phase,r,north,cookies,invoiceOrigi
  if(phase==='vendor-invoice-approved'){await page.getByText(/INV-VENDOR-PORTAL-1.*Approved as payable/).waitFor();await shoot('vendor-invoice-approved-unpaid')}
  if(phase==='vendor-invoice-recorded'){
   await shoot('vendor-invoice-status');await ctx.clearCookies();await ctx.addCookies(r.cookie.split('; ').map(p=>{const i=p.indexOf('=');return{name:p.slice(0,i),value:p.slice(i+1),url:r.origin}}));await page.goto(r.origin+'/app?tab=bills');await page.getByText('INV-VENDOR-PORTAL-1',{exact:false}).first().waitFor();await shoot('staff-vendor-invoice-review')
+ }
+ if(phase==='staff-match-invoice'){
+  await ctx.clearCookies();await ctx.addCookies(r.cookie.split('; ').map(p=>{const i=p.indexOf('=');return{name:p.slice(0,i),value:p.slice(i+1),url:r.origin}}))
+  await page.goto(r.origin+'/app?tab=bills')
+  const bill=page.getByRole('article').filter({has:page.getByRole('heading',{name:/INV-VENDOR-PORTAL-1/})})
+  await bill.getByText(/cite a location in the original invoice/).waitFor()
+  assert.equal(await bill.getByRole('button',{name:'Approve exact revision as payable'}).count(),0)
+  await bill.getByText('Revise bill and reopen approval',{exact:true}).click()
+  await bill.locator('textarea[name="lineItems"]').fill(`${invoiceWork} | repairs | 60.00 | 6.00 | Page 1, row 1 | quote`)
+  await bill.getByRole('button',{name:'Save revision',exact:true}).click()
+  await bill.getByText(/Matched to Approved quote/).waitFor()
+  await bill.getByRole('link',{name:/Page 1, row 1/}).waitFor()
+  await shoot('staff-vendor-invoice-matched')
+  await ctx.close()
+  return true
  }
  if(phase==='staff-bank-verification'||phase==='staff-bank-replacement'){
   await ctx.clearCookies();const as=phase==='staff-bank-verification'?staff.approver:r.cookie;await ctx.addCookies(as.split('; ').map(p=>{const i=p.indexOf('=');return{name:p.slice(0,i),value:p.slice(i+1),url:r.origin}}));await page.goto(r.origin+'/app?tab=settings&bankVendor='+river.id);await page.getByRole('heading',{name:'Vendor bank references',exact:true}).waitFor()

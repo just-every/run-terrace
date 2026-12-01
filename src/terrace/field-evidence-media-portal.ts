@@ -14,7 +14,13 @@ export async function portalMedia(request:Request,env:Bindings) {
  const c=portalContext(env.DB,p,now),vendors=p.grants.filter(g=>g.access==='vendor').map(g=>g.vendor_id)
  const visible=async(r:Row)=>{
   if(r.job_id){const j=await one(c,"SELECT j.vendor_id FROM tt_maintenance_jobs j JOIN tt_tenancies t ON t.id=j.tenancy_id WHERE j.id=? AND j.state IN ('approved','sent') AND t.erased_at IS NULL",r.job_id);return j&&vendors.includes(j.vendor_id)}
-  if(r.bill_id){const b=await one(c,'SELECT vendor_id FROM tt_bills WHERE id=?',r.bill_id);return b&&vendors.includes(b.vendor_id)}
+  if(r.bill_id){
+   // Supplemental media has no supplier provenance. Keep it staff-only after a payee change.
+   const b=await one(c,`SELECT b.vendor_id FROM tt_bills b WHERE b.id=? AND NOT EXISTS (
+    SELECT 1 FROM tt_bill_revisions r WHERE r.bill_id=b.id AND json_extract(r.terms,'$.vendorId') IS NOT b.vendor_id
+   )`,r.bill_id)
+   return b&&vendors.includes(b.vendor_id)
+  }
   return false
  }
  if(url.searchParams.has('file')){
