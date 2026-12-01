@@ -180,5 +180,13 @@ export async function paymentPlanJourney() {
    assert.equal(restored.status,200,await restored.clone().text())
    assert.deepEqual((await restored.json()).rows[0].paymentPlans[0],caughtUp)
   } finally { await fresh.close() }
+
+  await h.setTime('2026-10-21T17:00:00.000Z')
+  await receipt(first,'210','2026-10-21','First charge paid')
+  await receipt(second,'40','2026-10-21','Second charge paid')
+  await h.setTime('2026-10-22T17:00:00.000Z')
+  const final=(await read('2026-10-22')).paymentPlans[0]
+  assert.deepEqual([final.status,final.balanceCents],['paid',0])
+  assert.deepEqual(final.installments.map(i=>[i.status,i.missedDeadline]),[['paid',true],['paid',false]])
  } finally { await h.close() }
 }

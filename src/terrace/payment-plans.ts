@@ -67,22 +67,27 @@ export async function paymentPlanCommand(c: Context, name: string, p: Row) {
   'plan_total_mismatch', 'The installment total must equal the outstanding balance of the selected charges.')
  const planId = id()
  const tomorrow = dayStart(nextDay(today), timeZone)
+ const baselines = JSON.stringify(covered.map(q => ({
+  chargeId: q.chargeId, balanceCents: q.outstandingCents, receiptCents: q.receiptsCents,
+ })))
  // Fence the source amounts through the approval day as well as concurrent claims on a covered charge.
- writes.push(sql(c, 'INSERT INTO tt_rent_plans(id,tenancy_id,installments,approved_by,approved_at,approved_on,approval_reference) VALUES(?,?,?,?,?,?,?)',
-  planId, t.id, JSON.stringify(installments), c.actor.id, c.now, today, reference))
- for (const q of covered) {
-  writes.push(
-   guard(c, `EXISTS(SELECT 1 FROM tt_charges q WHERE q.id=? AND q.tenancy_id=?
-    AND q.amount_cents + COALESCE((SELECT SUM(resident_delta) FROM tt_hap_effects WHERE resident_charge_id=q.id AND posting_day<=?),0)
+ writes.push(
+  guard(c, `NOT EXISTS(
+   SELECT 1 FROM json_each(?) source
+   LEFT JOIN tt_charges q ON q.id=json_extract(source.value,'$.chargeId') AND q.tenancy_id=?
+   WHERE q.id IS NULL
+    OR EXISTS(SELECT 1 FROM tt_rent_plan_charges WHERE charge_id=q.id)
+    OR q.amount_cents + COALESCE((SELECT SUM(resident_delta) FROM tt_hap_effects WHERE resident_charge_id=q.id AND posting_day<=?),0)
       - COALESCE((SELECT SUM(amount_cents) FROM tt_adjustments WHERE charge_id=q.id
-       AND (posting_day<=? OR (posting_day IS NULL AND julianday(at)<julianday(?)))),0)=?
-    AND COALESCE((SELECT SUM(amount_cents) FROM tt_net_receipts WHERE charge_id=q.id AND received_date<=?),0)=?
-    AND NOT EXISTS(SELECT 1 FROM tt_rent_plan_charges WHERE charge_id=q.id))`,
-    q.chargeId, t.id, today, today, tomorrow, q.outstandingCents + q.receiptsCents, today, q.receiptsCents),
-   sql(c, 'INSERT INTO tt_rent_plan_charges(plan_id,charge_id,balance_cents,baseline_receipt_cents) VALUES(?,?,?,?)',
-    planId, q.chargeId, q.outstandingCents, q.receiptsCents),
-  )
- }
+       AND (posting_day<=? OR (posting_day IS NULL AND julianday(at)<julianday(?)))),0)
+      <> json_extract(source.value,'$.balanceCents') + json_extract(source.value,'$.receiptCents')
+    OR COALESCE((SELECT SUM(amount_cents) FROM tt_net_receipts WHERE charge_id=q.id AND received_date<=?),0)
+      <> json_extract(source.value,'$.receiptCents'))`, baselines, t.id, today, today, tomorrow, today),
+  sql(c, 'INSERT INTO tt_rent_plans(id,tenancy_id,installments,approved_by,approved_at,approved_on,approval_reference) VALUES(?,?,?,?,?,?,?)',
+   planId, t.id, JSON.stringify(installments), c.actor.id, c.now, today, reference),
+  sql(c, `INSERT INTO tt_rent_plan_charges(plan_id,charge_id,balance_cents,baseline_receipt_cents)
+   SELECT ?,json_extract(value,'$.chargeId'),json_extract(value,'$.balanceCents'),json_extract(value,'$.receiptCents') FROM json_each(?)`, planId, baselines),
+ )
  c.source = reference
  await commit(c, writes, name, planId)
  return { id: planId, tenancyId: t.id, tab: 'delinquency', notice: 'Payment plan approved. Record the resident’s agreement when received.' }
