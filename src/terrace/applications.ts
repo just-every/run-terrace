@@ -2,6 +2,7 @@ import { all, allow, cents, commit, email, guard, id, insist, one, reachesPortfo
 import { portable } from './data'
 import { localDate } from './zones'
 import { applicantData, applicationRevision, applicationFileList } from './application-answers'
+import { applicationDecisionHistory } from './application-decision-records'
 
 export const APPLICATION_COMMANDS = ['application.open','application.invite','application.request','application.revoke','application.hold','application.erase']
 export async function applicationRecord(c: Context, applicationId: unknown, action = 'application.read') {
@@ -100,12 +101,20 @@ export async function applicationCommand(c: Context, command: string, p: Row): P
 }
 export async function applicationData(c: Context, applicationId?: string | null) {
  allow(c,'application.read')
- const apps = (await all(c,'SELECT x.*,p.name AS prospect_name FROM tt_applications x JOIN tt_prospects p ON p.id=x.prospect_id ORDER BY x.created_at DESC')).filter(r => reachesPortfolio(c,r.portfolio_id)&&(!applicationId||r.id===applicationId))
+ const apps = (await all(c,`SELECT x.*,p.name AS prospect_name,b.time_zone FROM tt_applications x
+ JOIN tt_prospects p ON p.id=x.prospect_id JOIN tt_properties b ON b.id=x.property_id ORDER BY x.created_at DESC`))
+  .filter(r => reachesPortfolio(c,r.portfolio_id)&&(!applicationId||r.id===applicationId))
  if(applicationId) insist(apps.length,'not_found','Application not found.',404)
  for(const app of apps) {
   app.disclosures=JSON.parse(app.disclosures)
   app.adults=await all(c,'SELECT * FROM tt_application_adults WHERE application_id=? ORDER BY rowid',app.id)
-  for(const a of app.adults) Object.assign(a,await applicantData(c,a))
+  for(const a of app.adults) {
+   const data = await applicantData(c,a)
+   const decisions = new Map((await applicationDecisionHistory(c,a.id)).map(d => [d.version,d]))
+   const current = a.state === 'submitted' ? decisions.get(a.version) : undefined
+   const revisions = data.revisions.map((r: Row) => ({...r,decision:decisions.get(r.version) ?? null}))
+   Object.assign(a,data,{revisions,decision:current ? {outcome:current.outcome,decidedAt:current.decidedAt} : null})
+  }
  }
  // Opening Settings on an empty installation reads no application evidence.
  // Do not create product history that would make its restore target nonempty.

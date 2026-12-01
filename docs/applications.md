@@ -66,7 +66,7 @@ sufficient application disclosures remain named gaps in LEASE-007. Synthetic
 PORT-008 test packs are not counsel-reviewed application disclosures.
 
 Public commands are `application.open`, `application.invite`,
-`application.request`, `application.fee.reconcile`, `application.revoke`,
+`application.request`, `application.decide`, `application.fee.reconcile`, `application.revoke`,
 `application.hold` and `application.erase`. Reads use `/api/applications` with an
 optional application `id`, and `/api/application-file?id=FILE`. Native applicant
 forms use `/apply`; the same application and fee actions return JSON under
@@ -76,47 +76,40 @@ current version; all staff mutations also require a fresh native sign-in.
 
 ## Read-only income criterion review
 
-From **Applications → Income criterion review**, the owner or an already
-in-scope portfolio manager selects two submitted applicants and their disclosure
-and income-original sources. Supply one monthly-income multiple for both, its
-previously disclosed reference, monthly rent and staff-entered monthly income in
-USD. Confirm that this exact multiple was disclosed to both applicants before
-submission. Terrace shows each acknowledged disclosure's text, citation, version
-and fingerprint; this staff assertion does not establish legal sufficiency.
+From **Applications → Income criterion review**, an owner or in-scope portfolio
+manager selects one or two submitted applicants and their acknowledged disclosure
+and original income sources. Enter the previously disclosed monthly-income
+multiple, its reference, monthly rent and staff-entered monthly income in USD.
+When comparing two applicants, the same disclosed multiple applies to both.
+The comparison shows exact cents, the rational threshold and the minimum whole
+cents that meet it.
 
-For each applicant, select the evidence state and enter the staff verification
-assertion `I VERIFIED INCOME`, its date and external reference. Verification is
-an attributable staff assertion, not document extraction or provider validation.
-Missing income or originals, missing verification and unverified or contested
-evidence produce **Held**. Contested evidence needs authorized human review;
-this calculation neither records a dispute case nor resolves one.
+For each applicant, select the evidence state and enter `I VERIFIED INCOME`,
+the date and an external verification reference. Missing income or originals,
+missing verification, unverified evidence and contested evidence produce
+**Held**. A new review supersedes the earlier review for the applicant. After an
+evidence hold is resolved, verify the evidence again and recompute.
 
-The same criterion uses integer cents and an exact decimal multiple with up to
-six fractional digits. The calculation shows its exact rational threshold and
-the minimum whole cents that meet it. A value at the threshold meets the income
-criterion; a value below it does not. This result never approves or declines an
-applicant. There is no protected-trait input, ranking, document instruction
-execution, screening report, notice, fee or financial action.
+Use **Record decision** on an eligible result to explicitly approve or decline
+the adult's current submitted revision. The chosen outcome is a manager's
+decision. The calculation leaves the choice to the manager. The decision
+requires the same staff session as the review and fresh email-link proof.
+If the application page asks you to confirm your sign-in, send the link,
+open it in the same browser, then recompute the review before recording.
+A later submitted revision needs its own review. Staff can still see earlier
+decisions in that adult's revision history.
 
-Changing rent, income, criterion or verification requires **Recompute income
-review**. Each result displays only the inputs it computed. No review or extra
-applicant record is saved. Submitted answers stay locked. Reload after a source
-revision changes; stale versions, changed fingerprints and unavailable sources
-are refused. The source door rechecks current staff role and portfolio access
-on every request. Applicant revocation also makes that applicant unavailable
-for this review, without deleting retained original evidence. Original downloads
-keep the existing authenticated, private, no-store custody rules.
-
-Only attributable sensitive-read history is retained, without the supplied
-criterion, income or verification reference. Review input is sent in a request
-body rather than a URL. Restore carries no cached review or execution authority;
-source references must be selected and recomputed in the destination. Existing
-application retention, legal holds, erasure and later-journal fences are unchanged.
+The adult sees their current outcome and property-local recording date in
+**Your application** after signing in. Their co-applicants have separate sessions and outcomes. The portal
+displays the decision directly and Terrace sends no message from this action.
+The saved decision includes the verification and source pins within private
+application custody. Read and decision history link to the opaque applicant ID.
+Restore preserves recorded decisions and requires a fresh review for future
+decisions. Retention holds and eligible application erasure cover decisions.
 
 LEASE-009 remains partial. CT approval of applicant authority, custody, retention
-and fee policy, scoped leasing delegation and production provider boundaries
-remain owed. Counsel engagement, legally sufficient disclosures and approved
-adverse-action contents, authorized TransUnion screening and report provenance,
-human decisions, accommodation and contested-report referrals, correct dispute
-and provider contacts, approved notice delivery and screening-file export history
-remain outside this calculation.
+and fee policy, scoped leasing delegation, and production provider boundaries
+remain owed. Counsel-reviewed disclosures and adverse-action contents, authorized
+TransUnion screening, accommodation and contested-report referrals, dispute and
+provider contacts, approved notice delivery and screening-file export history
+remain open.

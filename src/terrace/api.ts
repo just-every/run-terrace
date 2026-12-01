@@ -1,8 +1,8 @@
 import {repairMailWebhook} from './repair-mail-events'
 
 import {setupReadiness} from './setup-readiness'
-import { applicationReview, applicationReviewChoices } from './application-review'
-import { incomeReviewView } from './application-view'
+import { applicationDecision, applicationReview, applicationReviewChoices } from './application-review'
+import { incomeReviewView, applicationDecisionProof } from './application-view'
 import {SHADOW_COMMANDS,shadowCommand,shadowData,shadowOriginal} from './shadow-run'
 import {shadowView} from './shadow-run-view'
 import {integrationData,saveIntegration} from './integration-health'
@@ -186,7 +186,14 @@ async function render(c:Context,url:URL,notice='',result:Row={},status=200,reque
  else if(tab==='leasing-report'){allow(c,'reports.read');title='Leasing performance';const data=await propertyData(c),day=today(c.now,c.zone!),q={...Object.fromEntries(url.searchParams),from:url.searchParams.get('from')||day.slice(0,8)+'01',to:url.searchParams.get('to')||day};body=leasingSection(data.portfolios.flatMap((f:Row)=>f.properties),q,url.searchParams.has('from')?await leasingReport(c,q):undefined)}
  else if(tab==='renewals'){allow(c,'renewal.prepare');title='Renewals';const data=await propertyData(c);body=renewalsView(await renewalData(c),data.portfolios.flatMap((f:Row)=>f.properties),a=>can(c,a))}
  else if(tab==='workflows'){allow(c,'workflow.read');title='Workflows';const names=await operatorNames(c),data=await propertyData(c);body=workflowView(await workflowData(c),data.portfolios.flatMap((f:Row)=>f.properties),a=>can(c,a),id=>names[id]??id)}
- else if(tab==='applications'){title='Applications';const data=await applicationData(c);for(const a of data.applications)a.fees=await applicationFeeData(c.db,a.id);body=incomeReviewView(await applicationReviewChoices(c),result.incomeReview,Object.fromEntries(url.searchParams))+staffApplications(data,a=>can(c,a))}
+ else if(tab==='applications'){
+  title='Applications'
+  const data=await applicationData(c)
+  for(const a of data.applications)a.fees=await applicationFeeData(c.db,a.id)
+  if(result.decisionProofRequired)body=applicationDecisionProof()
+  body+=incomeReviewView(await applicationReviewChoices(c),result.incomeReview,Object.fromEntries(url.searchParams),result.decisionProofRequired)
+   +staffApplications(data,a=>can(c,a))
+ }
  else if(tab==='prospects'){title='Prospects';const names=await operatorNames(c);body=prospectView(await prospectData(c),a=>can(c,a),id=>names[id]??id)}
  else if(tab==='bills'){title='Vendor bills';body=billSection(await billData(c),a=>can(c,a));await recordRead(c,'bills.read','bills')}
  else if(tab==='history'){title='History';const q=Object.fromEntries(url.searchParams);body=historyView(c,await history(c,q),q)}
@@ -213,9 +220,10 @@ async function render(c:Context,url:URL,notice='',result:Row={},status=200,reque
  }
  return page(c,title,body,notice,status,tab,head)
 }
-const COMMANDS=[...SHADOW_COMMANDS,'integration.save',...REFERRAL_COMMANDS,...APPLICATION_COMMANDS,'application.fee.reconcile',...THREAD_COMMANDS,...HAP_CHANGE_COMMANDS,...HAP_REMITTANCE_COMMANDS,...MESSAGE_COMMANDS,...RESIDENT_DELIVERY_COMMANDS,...VENDOR_BANK_COMMANDS,...CARD_COMMANDS,...CHARGEBACK_COMMANDS,...STOCK_COMMANDS,'work.budget',...REQUEST_COMMANDS,...REPORT_DELIVERY_COMMANDS,...REPORT_SCHEDULE_COMMANDS,...AGENT_COMMANDS,...RECONCILE_COMMANDS,'maintenance.field-revise',...INSPECTION_COMMANDS,...MEDIA_COMMANDS,...FINANCIAL_COMMANDS,...LATE_FEE_COMMANDS,...PAYMENT_COMMANDS,...PORTAL_COMMANDS,...DOCUMENT_COMMANDS,...TRUST_COMMANDS,...RULE_COMMANDS,...JOURNAL_COMMANDS,'move.checklist','tenancy.create','renewal.prepare','arrears.prepare','proposal.approve','proposal.reject','rent.charge','rent.receipt','rent.adjust','inspection.create','inspection.photo','inspection.complete','maintenance.prepare','maintenance.approve','maintenance.sent','migration.preview','migration.apply','migration.journal','import.preview','import.apply','import.undo','import.journal','import.compensation.preview','import.compensate','tenancy.erase','data.restore','company.save','entity.add','account.add','tenancy.timezone','asset.add','asset.replace','vendor.add','vendor.update','maintenance.reassign','maintenance.exception','schedule.add','schedule.defer','schedule.run','term.add','term.amend','charges.preview','charges.post','portfolio.add','property.add','unit.add','unit.update','tenancy.end','tenancy.transfer','turnover.open','turnover.task.update','turnover.task.submit','turnover.task.check','turnover.publish','household.add','household.leave','household.move','currency.confirm','work.limits','quote.add','quote.select','maintenance.revise','maintenance.owner','completion.record','completion.check','completion.close','owner.add','owner.w9','ownership.set','agreement.set','factor.start','factor.confirm','factor.verify','factor.require','factor.reset','operator.invite','operator.status','operator.role',...CREDENTIAL_COMMANDS,...LEASE_COMMANDS,...BILL_COMMANDS,...APPOINTMENT_COMMANDS,...RETENTION_COMMANDS,...EMERGENCY_COMMANDS,...PROSPECT_COMMANDS,...DELINQUENCY_COMMANDS,...RENEWAL_COMMANDS,...SIBLING_COMMANDS,...CUSTOM_COMMANDS,...DISPATCH_COMMANDS,...WORKFLOW_COMMANDS,...PERIOD_COMMANDS,'fees.run','fee.override',...RECOVERY_COMMANDS,'tax.prepare','tax.review']
-const STEPPED=['integration.save',...APPLICATION_COMMANDS,'application.fee.reconcile',...THREAD_COMMANDS,...MESSAGE_COMMANDS,...RESIDENT_DELIVERY_COMMANDS,...VENDOR_BANK_COMMANDS,...REQUEST_COMMANDS,'finance.record','portal.document.share','portal.bank.update','portal.invite','portal.revoke','trust.account.add','trust.map','trust.assign','trust.approve','trust.record','entity.add','account.add','operator.invite','operator.role','operator.status','factor.require','factor.reset',...CREDENTIAL_COMMANDS]
+const COMMANDS=[...SHADOW_COMMANDS,'integration.save',...REFERRAL_COMMANDS,...APPLICATION_COMMANDS,'application.decide','application.fee.reconcile',...THREAD_COMMANDS,...HAP_CHANGE_COMMANDS,...HAP_REMITTANCE_COMMANDS,...MESSAGE_COMMANDS,...RESIDENT_DELIVERY_COMMANDS,...VENDOR_BANK_COMMANDS,...CARD_COMMANDS,...CHARGEBACK_COMMANDS,...STOCK_COMMANDS,'work.budget',...REQUEST_COMMANDS,...REPORT_DELIVERY_COMMANDS,...REPORT_SCHEDULE_COMMANDS,...AGENT_COMMANDS,...RECONCILE_COMMANDS,'maintenance.field-revise',...INSPECTION_COMMANDS,...MEDIA_COMMANDS,...FINANCIAL_COMMANDS,...LATE_FEE_COMMANDS,...PAYMENT_COMMANDS,...PORTAL_COMMANDS,...DOCUMENT_COMMANDS,...TRUST_COMMANDS,...RULE_COMMANDS,...JOURNAL_COMMANDS,'move.checklist','tenancy.create','renewal.prepare','arrears.prepare','proposal.approve','proposal.reject','rent.charge','rent.receipt','rent.adjust','inspection.create','inspection.photo','inspection.complete','maintenance.prepare','maintenance.approve','maintenance.sent','migration.preview','migration.apply','migration.journal','import.preview','import.apply','import.undo','import.journal','import.compensation.preview','import.compensate','tenancy.erase','data.restore','company.save','entity.add','account.add','tenancy.timezone','asset.add','asset.replace','vendor.add','vendor.update','maintenance.reassign','maintenance.exception','schedule.add','schedule.defer','schedule.run','term.add','term.amend','charges.preview','charges.post','portfolio.add','property.add','unit.add','unit.update','tenancy.end','tenancy.transfer','turnover.open','turnover.task.update','turnover.task.submit','turnover.task.check','turnover.publish','household.add','household.leave','household.move','currency.confirm','work.limits','quote.add','quote.select','maintenance.revise','maintenance.owner','completion.record','completion.check','completion.close','owner.add','owner.w9','ownership.set','agreement.set','factor.start','factor.confirm','factor.verify','factor.require','factor.reset','operator.invite','operator.status','operator.role',...CREDENTIAL_COMMANDS,...LEASE_COMMANDS,...BILL_COMMANDS,...APPOINTMENT_COMMANDS,...RETENTION_COMMANDS,...EMERGENCY_COMMANDS,...PROSPECT_COMMANDS,...DELINQUENCY_COMMANDS,...RENEWAL_COMMANDS,...SIBLING_COMMANDS,...CUSTOM_COMMANDS,...DISPATCH_COMMANDS,...WORKFLOW_COMMANDS,...PERIOD_COMMANDS,'fees.run','fee.override',...RECOVERY_COMMANDS,'tax.prepare','tax.review']
+const STEPPED=['integration.save',...APPLICATION_COMMANDS,'application.decide','application.fee.reconcile',...THREAD_COMMANDS,...MESSAGE_COMMANDS,...RESIDENT_DELIVERY_COMMANDS,...VENDOR_BANK_COMMANDS,...REQUEST_COMMANDS,'finance.record','portal.document.share','portal.bank.update','portal.invite','portal.revoke','trust.account.add','trust.map','trust.assign','trust.approve','trust.record','entity.add','account.add','operator.invite','operator.role','operator.status','factor.require','factor.reset',...CREDENTIAL_COMMANDS]
 async function command(c:Context,name:string,p:Row) {
+ if(name==='application.decide')return applicationDecision(c,p)
  if(name==='hap.remittance.allocate'&&!p.allocations)p.allocations=Object.entries(p).filter(([k,v])=>k.startsWith('allocation:')&&String(v).trim()&&Number(v)>0).map(([k,v])=>({chargeId:k.slice(11),amount:String(v)}))
  const rules=await ruleCommand(c,name,p);if(rules)return rules
  const reconciled=await reconcileCommand(c,name,p);if(reconciled)return reconciled
@@ -264,8 +272,15 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
    p={...(input as Row),tab:'applications'}
    const review=await applicationReview(c,p)
    if(isApi)return new Response(JSON.stringify(review),{headers:{'content-type':'application/json','cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'}})
+   let decisionProofRequired=false
+   if(review.rows.some(r=>r.reviewId&&r.result!=='held'))try {
+    await operatorAuth(env).requireStepUp(request,'credentials:mint')
+   } catch(error) {
+    if((error as {code?:string}).code!=='step_up_required')throw error
+    decisionProofRequired=true
+   }
    const dest=new URL('/app?tab=applications',url)
-   return await render(c,dest,'Recomputed from the selected submitted sources.',{incomeReview:review})
+   return await render(c,dest,'Recomputed from the selected submitted sources.',{incomeReview:review,decisionProofRequired})
   }
   if(request.method==='POST') {
    insist(url.pathname==='/api/commands'||(!credential&&url.pathname==='/app/command'),'method','Use the command endpoint.',405)
@@ -398,7 +413,13 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
   // an uncertain attempt must never become runnable again, including after a Worker restart.
   const x=error as any,conflict=String(x.message).includes('UNIQUE constraint'),known=error instanceof Fault,status=conflict?409:(x.status??400),message=conflict?'That reference already exists. Use the existing record or a distinct reference.':known?redactSensitive(x.message):'The operation failed. Try again or ask the owner to review it.',code=conflict?'duplicate':known?x.code:'operation_failed'
   if(isApi)return json({ok:false,error:code,message,...(x.report?{report:redactErrorReport(x.report)}:{})},status)
-  if(c) {const dest=new URL('/app',url);dest.searchParams.set('tab',String(p.tab??url.searchParams.get('tab')??'tenancy'));dest.searchParams.set('tenancy',String(p.tenancyId??url.searchParams.get('tenancy')??''));try{return await render(c,dest,message,{},status,request,env)}catch{return page(c,'Unable to continue','<p><a href="/app">Back to tenancies</a></p>',message,status)}}
+  if(c) {
+   const decisionProofRequired=p.command==='application.decide'&&code==='step_up_required', dest=new URL('/app',url)
+   dest.searchParams.set('tab',decisionProofRequired?'applications':String(p.tab??url.searchParams.get('tab')??'tenancy'))
+   dest.searchParams.set('tenancy',String(p.tenancyId??url.searchParams.get('tenancy')??''))
+   try{return await render(c,dest,decisionProofRequired?'Confirm your sign-in to record a decision.':message,{decisionProofRequired},status,request,env)}
+   catch{return page(c,'Unable to continue','<p><a href="/app">Back to tenancies</a></p>',message,status)}
+  }
   return new Response(message,{status})
  }
 }

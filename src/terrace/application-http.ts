@@ -2,6 +2,7 @@ import type { Bindings } from '../auth.server'
 import { Fault, all, audit, id, insist, one, recordRead, sha256, sql, type Context, type Row } from './core'
 import { APPLICATION_COOKIE, acceptApplication, currentApplicant, sendApplicationLink } from './application-access'
 import { applicantData, applicantWrite, applicationFile } from './application-answers'
+import { currentApplicationDecision } from './application-decision-records'
 import { applicationFeeData, currentApplicationFee, reconcileApplicationFee, startApplicationFee } from './application-fees'
 import { applicantView, applicationSignin, applicationAccept, applicationShell } from './application-view'
 
@@ -54,11 +55,11 @@ export async function applicationResponse(request: Request, env: Bindings) {
    const result=await applicantWrite(c,adult,sessionHash,form)
    return api?json(result):new Response(null,{status:303,headers:{...headers,location:'/apply'}})
   }
-  const app=await one(c,'SELECT id,disclosures,fee_cents FROM tt_applications WHERE id=?',adult.application_id)
+  const app=await one(c,'SELECT a.id,a.disclosures,a.fee_cents,p.time_zone FROM tt_applications a JOIN tt_properties p ON p.id=a.property_id WHERE a.id=?',adult.application_id)
   insist(app,'not_found','Application not found.',404)
-  const data={applicant:await applicantData(c,adult),disclosures:JSON.parse(app.disclosures),disclosureHash:await sha256(new TextEncoder().encode(app.disclosures)),feeCents:app.fee_cents,fees:await applicationFeeData(env.DB,app.id),currentFee:await currentApplicationFee(env,feeInput),requestKey:id()}
+  const data={applicant:await applicantData(c,adult),decision:await currentApplicationDecision(c,adult.id,adult.version),disclosures:JSON.parse(app.disclosures),disclosureHash:await sha256(new TextEncoder().encode(app.disclosures)),feeCents:app.fee_cents,fees:await applicationFeeData(env.DB,app.id),currentFee:await currentApplicationFee(env,feeInput),requestKey:id()}
   await recordRead(c,'application.applicant.read',adult.id)
-  return api?json(data):html(applicantView(data))
+  return api?json(data):html(applicantView(data,app.time_zone))
  } catch(e) {
   if(e instanceof Fault)return api?json({error:e.code,message:e.message},e.status):html(applicationShell('Application needs attention',`<section><p>${escapeHtml(e.message)}</p><a href="/apply">Return to your application</a></section>`),e.status)
   throw e
