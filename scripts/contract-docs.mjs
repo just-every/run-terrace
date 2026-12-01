@@ -5,6 +5,7 @@ import {parseContract} from '../src/base/seed-contract.mjs'
 // Preserve the legacy acceptance document while migrating one clause projection at a time.
 const ids=['LEASE-009','LEASE-007','MOVE-001','MOVE-010','PORTAL-001','OPS-004','BOUND-002','SAFE-003','SAFE-006','SAFE-008','PORTAL-009','MOVE-008','PORTAL-008'],mode=process.argv[2]
 if(!['write','check'].includes(mode))throw Error('Use contract-docs.mjs write or check')
+ids.push('MOVE-003')
 let source=await readFile('CONTRACT.md','utf8')
 const original=source
 const statusRows=source.split('\n').filter(line=>/^\| `[A-Z][A-Z0-9-]*-\d+` \|/.test(line)).map(line=>line.split('|').slice(1,-1).map(cell=>cell.trim()))

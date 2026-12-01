@@ -277,6 +277,47 @@ new Terrace migration, preserving existing Terrace migration history. The
 native deletion integration uses Base erasure's `toD1Sql` conversion. No generic
 substitute, external provider mock, silent fallback or external call is used.
 
+## Move in from Buildium
+
+In Buildium, open **Settings → Export Data → Tenants** to download the Tenants
+CSV. In Terrace, open **Move in → Buildium Tenants CSV** as the installation
+owner. Use one property owner per batch and keep the same source namespace for
+later batches from that Buildium account. Enter the property owner's name and
+email, confirm residential rentals with monthly USD rent, and upload the CSV.
+Preview the mapped tenancies and resolve row errors before approving. If the job
+needs another batch, choose **Continue approved import** in Import history. You
+can inspect the exact uploaded CSV and import journal there. Replaying the same
+approval adds no tenancies.
+
+The importer records the primary resident's name and login email, fixed lease
+dates and monthly rent in USD. The Street Address lines, unit number, city,
+state and postal code become the tenancy's address. The import creates tenancy
+records without linking them to Terrace properties or units. Terrace uses the
+installation's office time zone. The export has no lease creation date, so
+Terrace uses midnight UTC on the lease start date for that field.
+
+Preview names every column retained only in the original CSV, including Home
+phone, Work phone, Mobile and any additional export columns. The original is
+retained byte for byte on approval. Use this importer only for residential
+rentals. If a supplied lease, property or rental type is outside the supported
+residential scope, the row is held for review.
+
+A file can contain up to 100 tenant rows and 256,000 UTF-8 bytes. Identical rows
+collapse. A later batch in the same namespace reports already imported rows. If
+a lease differs from its earlier import, review the native tenancy and remove
+that row from the new batch. If several different rows in a file name the same
+unit and lease start, verify the primary resident and keep only that row in the
+import file. Add other residents through Terrace's household screen after
+import. Handle leases without a fixed end date, ledger balances, deposits,
+documents and work separately.
+
+RentCheck's published Buildium sample maps three tenancies and holds two rows
+that share a unit and lease start with another resident in the file.
+
+[Buildium export walkthrough](https://help.getrentcheck.com/en/articles/5379970-downloading-units-and-residents-from-buildium) ·
+[Published example with export columns](https://help.getrentcheck.com/en/articles/10168467-uploading-residents-from-a-buildium-template) ·
+[Synthetic test fixture](../fixtures/buildium-tenants.csv)
+
 ## Documentary shadow rent
 
 The owner opens **Move in → Open shadow rent comparison** to compare one

@@ -23,7 +23,7 @@ export const tenancyImportId = (namespace: string, ref: string) => `import-${sha
 
 /** RFC 4180 quoting, CRLF/LF, escaped quotes and quoted newlines. The original
  * string is retained separately; parsing never reconstructs its original bytes. */
-function parseCsv(csv: string): string[][] {
+export function parseCsv(csv: string): string[][] {
   const rows: string[][] = []
   let row: string[] = [], field = '', quoted = false, closed = false
   const cell = () => { row.push(field); field = ''; closed = false }

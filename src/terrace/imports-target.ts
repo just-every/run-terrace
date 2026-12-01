@@ -68,3 +68,22 @@ export function tenancyImportContext(c: Context, namespace: string, extra: Parti
     ...extra,
   }
 }
+
+export function tenancyImportApproval(c: Context, context: D1ImportContext, operationKey: string) {
+  return c.db.prepare('SELECT 1 FROM ik_jobs WHERE destination=? AND principal_id=? AND operation_key=?')
+    .bind(context.destination, context.authorization.principalId, operationKey).first()
+}
+
+export async function tenancyImportClaims(c: Context, identities: string[]) {
+  const { results } = await c.db.prepare(`SELECT s.identity,s.source_hash,s.effects_hash,s.mapping_version,t.*,
+    (${related('t.id')}) AS related_work,
+    json_extract(p.record_json,'$.appliedRevision') AS applied_revision,
+    json_extract(p.record_json,'$.valueHash') AS value_hash
+    FROM ik_sources s
+    LEFT JOIN ik_provenance p ON p.source_identity=s.identity AND p.reversed=0 AND p.target_kind=?
+    LEFT JOIN tt_tenancies t ON t.id=p.target_id AND t.custody_retired_at IS NULL
+    WHERE s.identity IN (SELECT value FROM json_each(?))`).bind(TENANCY_KIND, JSON.stringify(identities)).all<Record<string, any>>()
+  return new Map(results.map(row => [row.identity, { sourceHash: row.source_hash, effectsHash: row.effects_hash,
+    mappingVersion: row.mapping_version, appliedRevision: row.applied_revision, valueHash: row.value_hash,
+    target: row.id ? toTarget(row) : undefined }]))
+}

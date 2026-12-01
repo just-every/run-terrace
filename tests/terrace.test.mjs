@@ -1,4 +1,5 @@
 import {journey as operatingRiskJourney,name as operatingRiskName} from './operating-risks.mjs'
+import {journey as buildiumImportJourney} from './buildium-import.mjs'
 import {journey as integrationHealthJourney} from './integration-health.mjs'
 import {journey as applicationJourney} from './applications.mjs'
 import {journey as messageJourney} from './messages.mjs'
@@ -495,6 +496,7 @@ test('concurrent maintenance approvals never commit more than the owner’s year
   await r.command('maintenance.approve',{jobId:held.id,version:1})
  } finally { await r.close() }
 })
+test('MOVE-003: reviewed Buildium Tenants CSV move-in, custody and isolation', buildiumImportJourney)
 test('MOVE-009: reviewed move-in, refuse-before-reverse undo, owner compensation preserves later work and recovery',async()=>{
  await migrationJourney()
  const csv=await readFile('fixtures/terrace-tenancies.csv','utf8'),preview=await h.command('import.preview',{csv,namespace:'archive-a'})

@@ -9,7 +9,7 @@ Generated from CONTRACT.md. Edit its claim mapping and Status rows, then run `no
 | 3 | "fixes what breaks" | `TER-008`, `WORK-003`, `WORK-004`, `WORK-005`, `WORK-006`, `AGENT-001` | partial |
 | 4 | "keeps every owner's books reconciled" | `ACCT-001`, `ACCT-002`, `ACCT-006`, `ACCT-012`, `TER-006` | partial |
 | 5 | "100% free, open source" | `OPEN-001` | done |
-| 6 | "alternative to AppFolio, Buildium and Rent Manager" | `MOVE-011`, `MOVE-002`, `MOVE-003`, `MOVE-004` | missing |
+| 6 | "alternative to AppFolio, Buildium and Rent Manager" | `MOVE-011`, `MOVE-002`, `MOVE-003`, `MOVE-004` | partial |
 | 7 | "Owner statement · October · $14,220.40 · Sent" | `ACCT-012`, `PORTAL-002` | partial |
 | 8 | "Unit 2B · Rent paid $1,850 · Oct 1" | `TER-004` | done |
 | 9 | "Unit 3A · Leak reported · Plumber booked Tue 9am" | `PORTAL-004`, `WORK-004`, `WORK-005` | partial |
