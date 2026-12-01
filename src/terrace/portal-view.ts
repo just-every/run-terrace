@@ -4,6 +4,9 @@ import {APPOINTMENT_PROPOSAL_DECLARATION} from './portal-vendor-proposals'
 import { fontHead } from '../base/font-head'
 import { escape as e, money, type Row } from './core'
 import { usDate } from './format'
+import type { ownerRepairUpdates } from './portal-data'
+
+type RepairUpdate = Awaited<ReturnType<typeof ownerRepairUpdates>>[number]
 
 const styles = ['shell', 'controls', 'content', 'pages'].map(n => `<link rel="stylesheet" href="/app/${n}.css">`).join('')
 const form = (action: string, body: string) => `<form method="post" action="${action}">${body}</form>`
@@ -30,11 +33,18 @@ export function leasePage(person: Row, d: Row, revoked = false) {
 }
 export function ownerPage(person: Row, d: Row, from: string, to: string) {
  const props = d.properties.map((p: Row) => `<article><h3>${e(p.name)}</h3><p>${e(p.address)}</p><ul>${p.periods.map((x: Row) => `<li>${usDate(x.from)} to ${x.to ? usDate(x.to) : 'now'} · ${(x.shareBp / 100).toFixed(2)}% share</li>`).join('')}</ul>${p.payerBalances?`<h4>Separate payer balances</h4><p>Your resident receivable: ${money(p.payerBalances.residentCents,'USD')}; your PHA receivable: ${money(p.payerBalances.phaCents,'USD')}; combined: ${money(p.payerBalances.totalCents,'USD')}.</p><p>${e(p.payerBalances.boundary)}</p>`:''}</article>`).join('')
- return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section><section><h2>Statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)
+ const repairs = d.repairUpdates.map((r: RepairUpdate) => `<li><a href="${e(r.url)}">${e(r.property)} · Unit ${e(r.unit)} · ${e(r.title)}</a> · ${money(r.approvedCostCents,'USD')}</li>`).join('')
+ return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section><section><h2>Repair updates</h2>${repairs ? `<ul>${repairs}</ul>` : '<p>No completed repairs with approved invoices.</p>'}</section><section><h2>Statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)
+}
+export function ownerRepairPage(person: Row, repair: RepairUpdate) {
+ const periods = repair.statements.map(s => `<li><a href="${e(s.url)}">${usDate(s.from)} to ${usDate(s.to)} statement</a> · your expense ${money(s.ownerCostCents,'USD')}</li>`).join('')
+ const photos = repair.photos.map(p => `<figure><a href="${e(p.url)}"><img src="${e(p.url)}" alt="${e(p.label)}" loading="lazy" style="max-width:100%;max-height:24rem"></a><figcaption>${e(p.label)}</figcaption></figure>`).join('')
+ const resolution = repair.resolution === 'closed' ? 'Closed by staff' : 'Resident confirmation recorded by staff'
+ return shell(repair.title, `<section><p><a href="/portal/owner">Back to your properties</a></p><h2>${e(repair.property)} · Unit ${e(repair.unit)}</h2><p>${resolution} · work completed ${usDate(repair.completedDate)}</p><p>${e(repair.summary)}</p><p>Approved invoice cost <strong>${money(repair.approvedCostCents,'USD')}</strong></p><h3>Statement periods</h3><ul>${periods}</ul></section><section><h2>Completion photos</h2>${photos || '<p>No completion photos recorded.</p>'}</section>`, person)
 }
 export function statementPage(person: Row, s: Row) {
  const rows = s.rows.map((r: Row) => `<tr><td>${usDate(r.date)}</td><td>${e(r.property)}</td><td>${e(r.address)}</td><td>${money(r.allocatedCents, r.currency === 'unconfirmed' ? 'USD' : r.currency)}</td><td>${money(r.netCents, r.currency === 'unconfirmed' ? 'USD' : r.currency)}</td></tr>`).join('')
- const expenses=(s.expenses??[]).map((x:Row)=>`<li>${usDate(x.day)} · ${e(x.property)} · invoice ${e(x.invoice_number)} · your approved expense ${money(x.amount_cents,'USD')}</li>`).join('')
+ const expenses=(s.expenses??[]).map((x:Row)=>`<li id="expense-${e(x.id)}">${usDate(x.day)} · ${e(x.property)} · invoice ${e(x.invoice_number)} · your approved expense ${money(x.amount_cents,'USD')}</li>`).join('')
  const invoices=(s.invoices??[]).map((i:Row)=>`<li>Invoice ${e(i.invoiceNumber)} · ${usDate(i.day)}${i.files.map((f:Row)=>` · <a href="${e(f.url)}">Download ${e(f.name)}</a>`).join('')}</li>`).join('')
  const fees=(s.fees??[]).map((f:Row)=>`<li>${usDate(f.date)} · ${e(f.property)} · ${e(f.kind)} · ${money(f.amountCents,'USD')} · tax ${money(f.taxCents,'USD')}</li>`).join('')
  const reserves=(s.reserves??[]).map((r:Row)=>`<li>${e(r.property)} · ${usDate(r.from)} to ${usDate(r.to)} · your reserve requirement ${money(r.ownerReserveCents,'USD')}</li>`).join('')

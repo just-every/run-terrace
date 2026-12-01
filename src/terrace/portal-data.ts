@@ -1,6 +1,8 @@
 import {residentDocuments} from './resident-account'
 import {externalFundsAsOf} from './payments'
 import {ownerPayerBalances} from './hap-portal'
+import {approvedRepairCosts} from './bills'
+import {ownerRepairCompletions,repairCompletionPhoto,repairCompletionPhotos} from './completions'
 import {vendorAppointmentProposals} from './portal-vendor-proposals'
 import {vendorAppointments,vendorEstimates,vendorResponses} from './portal-vendor'
 // ROLE-002: what each kind of portal person may read. Every function takes the one record a live grant names and projects
@@ -58,6 +60,46 @@ export async function ownerData(c: Context, ownerId: string) {
 export async function ownerPeriodStatement(c: Context, ownerId: string, from: unknown, to: unknown, propertyId?: string) {
  const s = await ownerStatement(c, ownerId, from, to, propertyId)
  return { owner: { id: s.owner.id, name: s.owner.name }, from: s.from, to: s.to, rows: s.rows, totals: s.totals, reserves: s.reserves, fees: s.fees, expenses: s.expenses, cash: s.cash, boundary: s.boundary }
+}
+
+/** Resolve from native records on every read so replays, reopened work and bill revisions cannot leave duplicate or stale updates. */
+async function ownerRepairs(c: Context, ownerId: string, jobId?: string) {
+ const [completions, costs] = await Promise.all([ownerRepairCompletions(c, ownerId, jobId), approvedRepairCosts(c, ownerId, jobId)])
+ const byJob = new Map<string, Row[]>()
+ for (const cost of costs) {
+  const rows = byJob.get(cost.job_id) ?? []
+  rows.push(cost)
+  byJob.set(cost.job_id, rows)
+ }
+ return completions.flatMap(completion => {
+  const invoices = byJob.get(completion.id)?.filter(cost => cost.property_id === completion.property_id)
+  return invoices?.length ? [{ completion, invoices }] : []
+ })
+}
+
+export async function ownerRepairUpdates(c: Context, ownerId: string, jobId?: string) {
+ return (await ownerRepairs(c, ownerId, jobId)).map(({ completion, invoices }) => {
+  const periods = new Map<string, { from: string; to: string; url: string; ownerCostCents: number }>()
+  for (const invoice of invoices) {
+   const from = invoice.period_from, to = invoice.period_to
+   const period = periods.get(from) ?? { from, to, url: `/portal/owner-statement?from=${from}&to=${to}#expense-${encodeURIComponent(invoice.expense_id)}`, ownerCostCents: 0 }
+   period.ownerCostCents += invoice.amount_cents
+   periods.set(from, period)
+  }
+  const url = '/portal/owner-repair?id=' + encodeURIComponent(completion.id)
+  return {
+   id: completion.id, url, property: completion.property, unit: completion.unit, title: completion.title,
+   summary: completion.summary, completedDate: completion.completed_date, resolution: completion.resolution,
+   approvedCostCents: invoices.reduce((sum, invoice) => sum + invoice.property_cents, 0),
+   statements: [...periods.values()],
+   photos: repairCompletionPhotos(completion).map(photo => ({ label: photo.label, url: '/portal/owner-repair-photo?id=' + encodeURIComponent(completion.id) + '&photo=' + encodeURIComponent(photo.id) })),
+  }
+ })
+}
+
+export async function ownerRepairPhoto(c: Context, ownerId: string, jobId: string, photoId: string) {
+ const [repair] = await ownerRepairs(c, ownerId, jobId)
+ return repair ? repairCompletionPhoto(c, repair.completion, photoId) : null
 }
 
 /** Approved or sent work currently assigned to the vendor, and the vendor's own bills with their original files. */

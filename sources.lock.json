@@ -4257,7 +4257,7 @@
       "executable": false
     },
     "src/terrace/bills.ts": {
-      "sha256": "85985f298e3c750c97105ea2554b9f6d1f2c92420e0cdc32fc3f1742215bb359",
+      "sha256": "7070192a6a4e8701e6c8fc2edc2962c50074abfa1d94ee10e7dd0e7175c15f6d",
       "executable": false
     },
     "src/terrace/card-consent.ts": {
@@ -4301,7 +4301,7 @@
       "executable": false
     },
     "src/terrace/completions.ts": {
-      "sha256": "95fc85cfdffb5c13d9ce506f0d91edf3ad88429d0d9810f538bcefbda2139aac",
+      "sha256": "16f8e19d97956b4d4b02b59ac1df70c8104b8beb71710240b24c7871be1f08b2",
       "executable": false
     },
     "src/terrace/core.ts": {
@@ -4765,11 +4765,11 @@
       "executable": false
     },
     "src/terrace/portal-data.ts": {
-      "sha256": "1d9dd50764dc3a9bb822f6eb1185d998e76a697557fd50c1641c4c103260514c",
+      "sha256": "2109e0195134100d61171633fb7c91f3d38b8df50d11b2e8c1cbea292c38baeb",
       "executable": false
     },
     "src/terrace/portal-http.ts": {
-      "sha256": "768345d899302722604a8224b62c93bf67be2dee449d3c94a5efac57b7787e15",
+      "sha256": "0a7eaea0a532b4c70e7dd9eeda33f5125d3888ea1c91b24a6bc54130f9d2bc7d",
       "executable": false
     },
     "src/terrace/portal-request-view.ts": {
@@ -4809,7 +4809,7 @@
       "executable": false
     },
     "src/terrace/portal-view.ts": {
-      "sha256": "f77f993fdc76cc5588cbdcc335ae7f502003adb287f6191f9eb87988ab11ff05",
+      "sha256": "6998abdf61bf152887884fab2791af896224ede42de8d1b3ffa72148526025a9",
       "executable": false
     },
     "src/terrace/portal.ts": {
@@ -5685,7 +5685,7 @@
       "executable": false
     },
     "tests/statements.mjs": {
-      "sha256": "8abc5269df12d42e92dff385c23780c1e85b7a7ee7d5ad598b954bee8526a987",
+      "sha256": "6a55762a625b377b2116529047f1e3c9694e67702bfcb7ee65e9a24eb6c76dc1",
       "executable": false
     },
     "tests/technician-capture-browser.mjs": {
@@ -5697,7 +5697,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "5ddf92f5b0292942178676060355afb5973e4150ed4afe8298789038a4c40860",
+      "sha256": "eea8cdc01076a9134ebe3d00ba4fa02803a5c9f89a31bc69d128644f52252953",
       "executable": false
     },
     "tests/trust-browser.mjs": {

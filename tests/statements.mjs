@@ -1,9 +1,75 @@
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
+
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
+
+async function repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,otherCookie,residentCookie}) {
+ const title='Kitchen sink leak', summary='Replaced the base seal and verified the sink holds water.'
+ const job=await h.command('maintenance.prepare',{tenancyId:t.id,title,vendorId:vendor.id,trade:'plumbing',dueDate:'2026-09-21',estimate:'400'})
+ await h.command('maintenance.approve',{jobId:job.id,version:1})
+ await h.command('maintenance.sent',{jobId:job.id,version:2,reference:'Synthetic case: dispatched to plumber'})
+ const work=(await h.state(t.id)).work.jobs.find(j=>j.id===job.id)
+ const inspection=await h.command('inspection.create',{tenancyId:t.id,date:'2026-09-21',notes:'Repair evidence'})
+ const upload=name=>h.formCommand('inspection.photo',{inspectionId:inspection.id,file:new File([png],name,{type:'image/png'})})
+ const first=await upload('first-visit.png'),before=await upload('before-return.png'),after=await upload('after-return.png')
+ const report={jobId:job.id,fieldEvidence:'yes',jobVersion:work.version,approvalId:work.approval_id,completedTasks:title,laborMinutes:'60',materials:'Base seal',accessOutcome:'granted',reference:'Synthetic technician report'}
+ const read=async as=>{
+  const r=await h.request('/portal/api/owner',{as});assert.equal(r.status,200,await r.clone().text());return (await r.json()).repairUpdates
+ }
+ const detail='/portal/owner-repair?id='+job.id, photo=id=>'/portal/owner-repair-photo?id='+job.id+'&photo='+id
+ const check={jobId:job.id,outcome:'confirmed'}
+ const invoice={vendorId:vendor.id,invoiceNumber:'synthetic-terrace-21',date:'2026-09-22',lines:[{description:title,code:'repairs',amount:'385',tax:'0'}],allocations:[{propertyId:p.id,amount:'385',jobId:job.id}]}
+ const bill=await h.command('bill.create',{...invoice,original:original(21)})
+ await h.command('bill.approve',{billId:bill.id,version:1})
+ await h.command('completion.record',{...report,completedDate:'2026-09-21',summary:'Tightened the tap.',beforePhotoId:first.photoId,afterPhotoId:before.photoId})
+ assert.deepEqual(await read(buyerCookie),[],'vendor completion alone creates no update')
+ await h.command('completion.check',{jobId:job.id,outcome:'unresolved',note:'Still leaking from the base'})
+ assert.deepEqual(await read(buyerCookie),[],'a reopened repair creates no update')
+ assert.equal((await h.request(detail,{as:buyerCookie})).status,404)
+ assert.equal((await h.request(photo(first.photoId),{as:buyerCookie})).status,404)
+ await h.command('completion.record',{...report,completedDate:'2026-09-22',summary,callback:'warranty',beforePhotoId:before.photoId,afterPhotoId:after.photoId})
+ await h.command('completion.check',check)
+ const updates=await read(buyerCookie)
+ assert.equal(updates.length,1)
+ const [update]=updates
+ assert.deepEqual([update.id,update.unit,update.title,update.summary,update.approvedCostCents],[job.id,'A',title,summary,38500])
+ await h.command('completion.check',check,{status:409})
+ assert.deepEqual(await read(buyerCookie),updates,'replaying confirmation cannot create a second update')
+ const page=await(await h.request('/portal/owner',{as:buyerCookie})).text()
+ assert.ok(page.includes(`href="${detail}"`))
+ const opened=await h.request(detail,{as:buyerCookie});assert.equal(opened.status,200)
+ const html=await opened.text();assert.match(html,/Unit A/);assert.ok(html.includes(summary));assert.match(html,/\$385\.00/)
+ assert.deepEqual(update.photos.map(p=>p.url),[photo(before.photoId),photo(after.photoId)])
+ for(const {url} of update.photos){
+  assert.ok(html.includes(`src="${url.replace('&','&amp;')}"`))
+  const r=await h.request(url,{as:buyerCookie});assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/png');assert.equal(r.headers.get('cache-control'),'private, no-store');assert.deepEqual(Buffer.from(await r.arrayBuffer()),png)
+ }
+ assert.equal((await h.request(photo(first.photoId),{as:buyerCookie})).status,404,'the failed attempt’s original is outside the update')
+ const [period]=update.statements
+ assert.deepEqual([period.from,period.to,period.ownerCostCents],['2026-09-01','2026-09-30',38500])
+ assert.ok(html.includes(`href="${period.url.replace('&','&amp;')}"`))
+ const statement=await h.request(period.url,{as:buyerCookie});assert.equal(statement.status,200)
+ assert.match(await statement.text(),new RegExp(`id="${period.url.split('#')[1]}"[^<]*synthetic-terrace-21[^<]*\\$385\\.00`))
+ for(const as of [sellerCookie,otherCookie,residentCookie]){
+  assert.equal((await h.request(detail,{as})).status,404)
+  for(const {url} of update.photos)assert.equal((await h.request(url,{as})).status,404)
+ }
+ for(const as of [sellerCookie,otherCookie])assert.deepEqual(await read(as),[])
+ assert.equal((await h.request(update.photos[0].url,{as:h.cookie})).status,401)
+ await h.command('bill.revise',{...invoice,billId:bill.id,version:1})
+ assert.deepEqual(await read(buyerCookie),[],'a pending bill revision withdraws the approved cost and update')
+ assert.equal((await h.request(update.photos[0].url,{as:buyerCookie})).status,404)
+ await h.command('bill.approve',{billId:bill.id,version:2})
+ assert.equal((await read(buyerCookie)).length,1)
+ await h.command('completion.check',{jobId:job.id,outcome:'unresolved',note:'The leak returned'})
+ assert.deepEqual(await read(buyerCookie),[],'a recurrence withdraws the existing update')
+ assert.equal((await h.request(detail,{as:buyerCookie})).status,404)
+}
+
 export async function journey({assets=false,inspect}={}){
  const h=await installation({assets,now:'2026-10-27T12:00:00.000Z'})
  try{
-  const f=await h.command('portfolio.add',{name:'Statement portfolio'}),p=await h.command('property.add',{portfolioId:f.id,name:'Statement House',address:'1 Alder Lane',kind:'duplex',timeZone:'America/Los_Angeles'}),u=await h.command('unit.add',{propertyId:p.id,identifier:'A',bedrooms:'2',bathrooms:'1'}),t=await h.command('tenancy.create',{...tenancyInput,unitId:u.id})
+  const f=await h.command('portfolio.add',{name:'Statement portfolio'}),p=await h.command('property.add',{portfolioId:f.id,name:'Statement House',address:'1 Alder Lane, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'}),u=await h.command('unit.add',{propertyId:p.id,identifier:'A',bedrooms:'2',bathrooms:'1'}),t=await h.command('tenancy.create',{...tenancyInput,unitId:u.id})
   const owner=async name=>h.command('owner.add',{kind:'individual',legalName:name,email:name.toLowerCase()+'@example.test',mailingAddress:'1 Alder Lane'}),seller=await owner('Seller'),buyer=await owner('Buyer')
   await h.command('ownership.set',{propertyId:p.id,effectiveFrom:'2025-01-01',reason:'synthetic-terrace-1',shares:[{ownerId:seller.id,percent:'100'}]})
   await h.command('ownership.set',{propertyId:p.id,effectiveFrom:'2026-09-16',reason:'synthetic-terrace-2 transfer',shares:[{ownerId:buyer.id,percent:'100'}]})
@@ -44,6 +110,10 @@ export async function journey({assets=false,inspect}={}){
   assert.equal((await(await h.request('/portal/owner-statement?ownerId='+buyer.id+'&from=2026-09-01&to=2026-09-30&format=json',{as:sellerCookie})).json()).owner.id,seller.id,'an owner-id parameter cannot replace the live grant')
   assert.equal((await h.request('/api/owner-statement?ownerId='+buyer.id+'&from=2026-09-01&to=2026-09-30',{as:sellerCookie})).status,401)
   const portalCsv=await(await h.request(portalQuery+'&format=csv',{as:sellerCookie})).text();assert.match(portalCsv,/synthetic-terrace-10/);assert.ok(!portalCsv.includes('synthetic-terrace-11'))
+  const unrelated=await owner('Unrelated');unrelated.name='Unrelated'
+  const unrelatedProperty=await h.command('property.add',{portfolioId:other.id,name:'Unrelated property',address:'4 Alder Lane',kind:'duplex',timeZone:'America/Los_Angeles'})
+  await h.command('ownership.set',{propertyId:unrelatedProperty.id,effectiveFrom:'2025-01-01',reason:'Synthetic other ownership',shares:[{ownerId:unrelated.id,percent:'100'}]})
+  await repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,otherCookie:await invite(unrelated),residentCookie})
   const screen=await h.formCommand('document.upload',{tenancyId:t.id,kind:'screening',title:'synthetic-terrace-12 screening',source:'Staff',file:new File(['private background'],'screen.txt',{type:'text/plain'})})
   assert.equal((await h.request('/portal/owner-invoice?id='+screen.id,{as:sellerCookie})).status,404)
   // A shared original is held even though the owner's own expense remains visible.

@@ -934,7 +934,7 @@ test('ACCT-002 designated bank custody preserves beneficiary funds through appro
 
 test('ACCT-006: reviewed bank imports, exact matching, outstanding items and guarded three-way close',reconcileJourney)
 
-test('ACCT-012: staff cash drafts preserve opening cash, ownership periods, liabilities and separate deposits',statementJourney)
+test('ACCT-012 / PORTAL-010: owner statements and confirmed repair updates respect ownership periods',statementJourney)
 test('AGENT-008: scoped workloads ignore document instructions, retain human approval, stop revoked queued bookings and cancel follow-ups',agentWorkloadJourney)
 test('ACCT-013: cash and accrual statements reconcile unpaid rent and bills, settlement timing and immutable scoped source drills',financialReportJourney)
 

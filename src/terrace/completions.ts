@@ -4,6 +4,7 @@
 // reopens the work for a return visit (a callback to the vendor); only an owner or admin closes work without
 // the resident's confirmation, with a reason.
 import {fieldEvidence,directFieldReplay} from './field-evidence'
+import {mediaBytes} from './field-evidence-media'
 import { all, commit, date, guard, id, insist, allow, one, sql, text, tenancy, type Context, type Row } from './core'
 
 export const CONFIRMED_LABEL = 'confirmed by staff, resident not contacted by Terrace'
@@ -86,4 +87,45 @@ export async function completionData(c: Context, tenancyId: string) {
   return { jobId: r.job_id, concern: r.safety_concern, recordedAt: r.recorded_at, unresolved: !cleared }
  })
  return { attempts, checks, closures, concerns, callbacks: attempts.filter(a => a.callback).map(a => ({ jobId: a.job_id, attempt: a.attempt, kind: a.callback })) }
+}
+
+/** Only the final attempt on resolved or staff-closed work in a period the owner held. */
+export function ownerRepairCompletions(c: Context, ownerId: string, jobId?: string) {
+ return all(c, `SELECT j.id, j.title, t.id AS tenancy_id, u.identifier AS unit, p.id AS property_id,
+  p.name AS property, a.completed_date, a.summary, a.field_evidence, j.resolution
+  FROM tt_maintenance_jobs j
+  JOIN tt_tenancies t ON t.id=j.tenancy_id AND t.erased_at IS NULL
+  JOIN tt_units u ON u.id=t.unit_id
+  JOIN tt_properties p ON p.id=u.property_id
+  JOIN tt_completion_attempts a ON a.id=(SELECT id FROM tt_completion_attempts WHERE job_id=j.id ORDER BY attempt DESC LIMIT 1)
+  JOIN tt_ownership_shares h ON h.set_id=(SELECT id FROM tt_ownership_sets
+    WHERE property_id=p.id AND effective_from<=a.completed_date ORDER BY effective_from DESC LIMIT 1)
+  WHERE h.owner_id=? AND j.state='sent' AND j.resolution IN ('resolved','closed')
+  ${jobId === undefined ? '' : 'AND j.id=?'}
+  ORDER BY a.completed_date DESC, j.id`, ownerId, ...(jobId === undefined ? [] : [jobId]))
+}
+
+export function repairCompletionPhotos(attempt: Row) {
+ const evidence = JSON.parse(attempt.field_evidence ?? 'null')
+ const photos: { id: string; sha256: string; recordMedia: boolean; label: string }[] = []
+ for (const [photo, label] of [[evidence?.beforePhoto, 'Before repair'], [evidence?.afterPhoto, 'After repair']]) {
+  if (!photo?.id || !photo.sha256 || (photo.recordMedia && !['image/jpeg','image/png'].includes(photo.media_type))) continue
+  photos.push({ id: photo.id, sha256: photo.sha256, recordMedia: photo.recordMedia === true, label })
+ }
+ return photos
+}
+
+/** Serve only the immutable original pinned by this completion, still attached to its work or tenancy. */
+export async function repairCompletionPhoto(c: Context, attempt: Row, photoId: string) {
+ const photo = repairCompletionPhotos(attempt).find(p => p.id === photoId)
+ if (!photo) return null
+ const file = photo.recordMedia
+  ? await one(c, `SELECT m.id,m.size,m.sha256,m.media_type FROM tt_record_media m
+    LEFT JOIN tt_inspections i ON i.id=m.inspection_id
+    WHERE m.id=? AND m.sha256=? AND m.state='ready' AND m.media_type IN ('image/jpeg','image/png')
+    AND (m.job_id=? OR i.tenancy_id=?)`, photo.id, photo.sha256, attempt.id, attempt.tenancy_id)
+  : await one(c, `SELECT p.media_type,p.bytes,p.sha256 FROM tt_inspection_photos p JOIN tt_inspections i ON i.id=p.inspection_id
+    WHERE p.id=? AND p.sha256=? AND i.tenancy_id=?`, photo.id, photo.sha256, attempt.tenancy_id)
+ if (!file) return null
+ return { type: file.media_type, bytes: photo.recordMedia ? await mediaBytes(c, file) : new Uint8Array(file.bytes) }
 }

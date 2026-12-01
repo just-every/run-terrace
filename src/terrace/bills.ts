@@ -77,3 +77,19 @@ export async function ownerExpenses(c: Context,ownerId: string,propertyIds: stri
  if(!propertyIds.length)return []
  return all(c,`SELECT x.*,p.name AS property,b.invoice_number,v.name AS supplier FROM tt_bill_expenses x JOIN tt_bills b ON b.id=x.bill_id AND b.version=x.version AND b.state='payable' JOIN tt_properties p ON p.id=x.property_id JOIN tt_vendors v ON v.id=b.vendor_id WHERE x.owner_id=? AND x.day BETWEEN ? AND ? AND x.property_id IN (${propertyIds.map(()=>'?').join(',')}) ORDER BY x.day,b.invoice_number`,ownerId,from,to,...propertyIds)
 }
+
+/** Match only the current payable revision and the owner's recorded statement expense for that property. */
+export function approvedRepairCosts(c: Context, ownerId: string, jobId?: string) {
+ return all(c, `SELECT x.id AS expense_id, x.property_id, x.property_cents, x.amount_cents,
+  json_extract(a.value,'$.jobId') AS job_id,
+  date(x.day,'start of month') AS period_from, date(x.day,'start of month','+1 month','-1 day') AS period_to
+  FROM tt_bill_expenses x
+  JOIN tt_bills b ON b.id=x.bill_id AND b.version=x.version AND b.state='payable'
+  JOIN tt_bill_revisions r ON r.bill_id=b.id AND r.version=b.version
+  JOIN json_each(r.terms,'$.allocations') a ON json_extract(a.value,'$.propertyId')=x.property_id
+  WHERE x.owner_id=? AND json_extract(a.value,'$.jobId') IS NOT NULL
+  AND x.share_set_id=(SELECT id FROM tt_ownership_sets WHERE property_id=x.property_id
+    AND effective_from<=x.day ORDER BY effective_from DESC LIMIT 1)
+  ${jobId === undefined ? '' : "AND json_extract(a.value,'$.jobId')=?"}
+  ORDER BY x.day, x.id`, ownerId, ...(jobId === undefined ? [] : [jobId]))
+}
