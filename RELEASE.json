@@ -1,6 +1,6 @@
 {
   "version": "0.1.6",
-  "publicReleaseNotes": "Terrace can be hosted without outbound email. Owners sign in with rer signin. The Base agent door authenticates MCP discovery, negotiates MCP versions, renews signed policy, and stops Business access after detachment.",
+  "publicReleaseNotes": "Terrace can be hosted without outbound email. Owners sign in with rer signin. The Base agent door authenticates MCP discovery, negotiates MCP versions, renews signed policy, and stops Business access after detachment. MOVE-002 adds reviewed AppFolio Tenant Directory CSV import for residential tenancies. The Terrace product suite exercises mapping, rejected rows, replay, exact source custody and isolation across installations.",
   "migrations": [
     "0118_agent_door_relay.sql"
   ],
