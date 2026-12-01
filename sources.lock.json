@@ -165,7 +165,7 @@
       "executable": false
     },
     "docs/backup-and-restore.md": {
-      "sha256": "9825af9685f7635fb052f9ef26f6a1bb6a2988914efdff1543a1a0f7a357cb82",
+      "sha256": "3217b76a11d06eb45d096df984d5e2786034f69f31b4131ac826774d700039c6",
       "executable": false
     },
     "docs/bank-reconciliation.md": {
@@ -5577,7 +5577,7 @@
       "executable": false
     },
     "tests/payments.mjs": {
-      "sha256": "0030f2c83bd67b16010c46d4960def0adb68e55d60195c33e4bf0c05216c00f7",
+      "sha256": "8a202e403ad2d183ea01618d348dc36a874d37527837b307a7f636755c341c55",
       "executable": false
     },
     "tests/portal-requests-browser.mjs": {
