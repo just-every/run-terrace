@@ -37,11 +37,17 @@ export async function ledgerCommand(c:Context,command:string,p:Row):Promise<Row|
  }
  return {id:key}
 }
+/** Dated resident receipt allocations, including linked refunds and reversals. */
+export function residentReceivableSources(c: Context, tenancyId?: string) {
+ return tenancyId
+  ? all(c,'SELECT r.* FROM tt_net_receipts r JOIN tt_charges q ON q.id=r.charge_id WHERE q.tenancy_id=? ORDER BY r.received_date,r.created_at,r.id',tenancyId)
+  : all(c,'SELECT * FROM tt_net_receipts ORDER BY received_date,id')
+}
 // PORT-001: amounts are in the tenancy's currency; "today" is the property-local day.
 export async function ledgerData(c:Context,tenancyId:string) {
  const t=await tenancy(c,tenancyId),today=localDate(c.now,t.time_zone)
  const charges=await all(c,`SELECT q.*,EXISTS(SELECT 1 FROM tt_migration_records m WHERE m.kind='charge' AND m.target_id=q.id) AS migrated_opening,${RESERVED} AS reserved_cents,lt.source_clause,lt.lease_version_id,${BALANCE} AS balance_cents FROM tt_charges q LEFT JOIN tt_lease_terms lt ON lt.id=q.term_id WHERE q.tenancy_id=? ORDER BY due_date,created_at`,tenancyId)
- const receipts=await all(c,'SELECT r.* FROM tt_net_receipts r JOIN tt_charges q ON q.id=r.charge_id WHERE q.tenancy_id=? ORDER BY received_date,created_at',tenancyId)
+ const receipts=await residentReceivableSources(c,tenancyId)
  const adjustments=await all(c,'SELECT a.* FROM tt_adjustments a JOIN tt_charges q ON q.id=a.charge_id WHERE q.tenancy_id=? ORDER BY at',tenancyId)
  const hapCharges=await all(c,`SELECT q.*,q.amount_cents+${PHA_EFFECT} AS effective_amount_cents,${HAP_RECEIVED} AS received_cents,q.amount_cents+${PHA_EFFECT}-${HAP_RECEIVED} AS balance_cents FROM tt_hap_charges q WHERE tenancy_id=? ORDER BY due_date,id`,t.id),effects=await hapEffects(c,t.id)
  return {migrationHistory:await migrationHistory(c,t.id),hapCharges,hapEffects:effects,hapBalanceCents:hapCharges.reduce((n,q)=>n+q.balance_cents,0),hapCreditCents:hapCharges.reduce((n,q)=>n+Math.max(0,-q.balance_cents),0),residentCreditCents:charges.reduce((n,q)=>n+Math.max(0,-q.balance_cents),0),currency:shown(t),timeZone:t.time_zone as string,today,charges,receipts,adjustments,balanceCents:charges.reduce((s,r)=>s+r.balance_cents,0),arrearsCents:charges.filter(q=>q.due_date<today).reduce((s,r)=>s+Math.max(0,r.balance_cents),0)}

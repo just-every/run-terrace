@@ -7,8 +7,10 @@ import { ageReceivables } from './delinquency-math'
 import { ownershipData, sharesOn } from './owners'
 import { rights } from './households'
 import { localDate } from './zones'
+import { residentReceivableSources } from './ledger'
+import { PLAN_COMMANDS, paymentPlanCommand, paymentPlanProgress, paymentPlanSources } from './payment-plans'
 
-export const DELINQUENCY_COMMANDS = ['delinquency.assign']
+export const DELINQUENCY_COMMANDS = ['delinquency.assign', ...PLAN_COMMANDS]
 const operational = (c: Context) => c.actor.role === 'owner' || ['portfolio_manager','bookkeeper'].includes(c.actor.staff?.role ?? '')
 // A unitless tenancy requires all-portfolio authority; a portfolio-scoped person cannot be assigned to it.
 const eligible = `o.status='active' AND (o.role='owner' OR EXISTS(
@@ -19,6 +21,10 @@ const target = (c: Context, operatorId: string, portfolioId: string | null) => o
 
 export async function delinquencyCommand(c: Context, name: string, p: Row): Promise<Row | undefined> {
  if (!DELINQUENCY_COMMANDS.includes(name)) return
+ if (PLAN_COMMANDS.includes(name)) {
+  allow(c, name)
+  return paymentPlanCommand(c, name, p)
+ }
  allow(c, 'arrears.prepare')
  insist(operational(c), 'forbidden', 'Only the owner, portfolio managers and bookkeepers assign collection follow-up.', 403)
  const t = await tenancy(c, p.tenancyId), assignedTo = text(p.assignedTo, 'Follow-up owner', 100), reference = text(p.reference, 'Assignment reference', 500)
@@ -47,17 +53,17 @@ export async function delinquencyReport(c: Context, q: Row) {
  allow(c, 'reports.read')
  const asOf = date(q.asOf, 'As of date'), propertyId = q.propertyId ? text(q.propertyId, 'Property', 100) : null
  const tenancyId = q.tenancyId ? text(q.tenancyId, 'Tenancy', 100) : null, ownerId = q.ownerId ? text(q.ownerId, 'Owner', 100) : null
- const [propertiesAll, leases, charges, receipts, adjustments, members, proposals, assignments, assignmentEvents, ownership] = await Promise.all([
+ const [propertiesAll, leases, charges, receipts, adjustments, members, proposals, assignments, assignmentEvents, ownership, [plans, planCharges]] = await Promise.all([
   all(c, 'SELECT id,name,portfolio_id,time_zone FROM tt_properties ORDER BY name'),
   all(c, `SELECT t.*,u.identifier AS unit,p.id AS property_id,p.name AS property_name,p.portfolio_id,p.time_zone AS property_zone
    FROM tt_tenancies t LEFT JOIN tt_units u ON u.id=t.unit_id LEFT JOIN tt_properties p ON p.id=u.property_id
    WHERE t.erased_at IS NULL ORDER BY p.name,u.identifier,t.address,t.id`),
-  all(c, 'SELECT * FROM tt_charges ORDER BY due_date,id'), all(c, 'SELECT * FROM tt_net_receipts ORDER BY received_date,id'),
+  all(c, 'SELECT * FROM tt_charges ORDER BY due_date,id'), residentReceivableSources(c),
   all(c, 'SELECT * FROM tt_adjustments ORDER BY at,id'),
   all(c, 'SELECT id,tenancy_id,role,name,contact_by,joined,left_on FROM tt_household_members ORDER BY joined,id'),
   all(c, "SELECT id,tenancy_id,payload,approved_at,approved_by FROM tt_proposals WHERE kind='arrears' AND state='approved' ORDER BY approved_at,id"),
   all(c, 'SELECT * FROM tt_delinquency_assignments'), all(c, 'SELECT * FROM tt_delinquency_assignment_events ORDER BY assigned_at,version'),
-  ownershipData(c),
+  ownershipData(c), paymentPlanSources(c),
  ])
  const properties = propertiesAll.filter(p => reachesPortfolio(c, p.portfolio_id))
  insist(!propertyId || properties.some(p => p.id === propertyId), 'not_found', 'Property not found.', 404)
@@ -78,7 +84,7 @@ export async function delinquencyReport(c: Context, q: Row) {
  const gaps: Row[] = [
   { code: 'pending_payments_not_recorded', message: 'Processor pending payments are not recorded (PAY-008). PAY-005 external pending records are shown separately and never prove settlement.' },
   { code: 'returned_ach_not_recorded', message: 'Returned ACH and attempted collection outcomes are not recorded (PAY-008).' },
-  { code: 'payment_plans_not_recorded', message: 'Payment plans and broken promises are not recorded (PAY-011).' },
+  { code: 'promises_not_recorded', message: 'Promises to pay outside recorded payment plans are not recorded (PAY-011).' },
   { code: 'subsidy_history_partial', message: 'Separate HAP postings are shown where recorded. Historical shared charges have no inferred split; dated remittances, approved PHA corrections and inspection abatements remain separately sourced. Historical shared charges have no reconstructed payer split.' },
   { code: 'delivery_not_recorded', message: 'Approved arrears proposals are unsent drafts; notice delivery and collection resolution are not recorded.' },
  ]
@@ -98,12 +104,27 @@ export async function delinquencyReport(c: Context, q: Row) {
   const person = historical ? assignees.find(a => a.id === historical.assigned_to) : null
   const assignment = historical ? { assignedTo: person?.id ?? null, name: person?.name ?? null, previousAssignedTo: person ? null : historical.assigned_to, status: person ? 'assigned' : 'unassigned', reason: person ? null : 'assignee_not_eligible', version: historical.version, assignedAt: historical.assigned_at, reference: historical.reference } : null
   if (!person) gaps.push({ code: historical ? 'assignee_not_eligible' : 'followup_unassigned', tenancyId: t.id, message: 'Assign an active follow-up owner with current portfolio authority.' })
-  const nextAction = !person ? 'assign follow-up owner' : approvedDraft ? 'review and send externally; Terrace has not sent it' : 'prepare and review an arrears proposal'
+  const householdPlans = plans.filter(plan => plan.tenancy_id === t.id)
+  const paymentPlans = householdPlans.filter(plan => plan.approved_on <= asOf)
+   .map(plan => paymentPlanProgress(plan, planCharges.filter(q => q.plan_id === plan.id), aging, asOf))
+  const covered = new Set(paymentPlans.flatMap(plan => plan.charges.map(q => q.chargeId)))
+  const currentDay = asOf === localDate(c.now, aging.timeZone)
+  const planChargeChoices = currentDay && can(c, 'delinquency.plan.approve')
+   ? aging.charges.filter(q => q.outstandingCents > 0 && !covered.has(q.chargeId))
+     .map(q => ({ chargeId: q.chargeId, description: charges.find(source => source.id === q.chargeId)?.description, dueDate: q.dueDate, outstandingCents: q.outstandingCents }))
+   : []
+  const nextAction = !person ? 'assign follow-up owner'
+   : paymentPlans.some(plan => plan.status === 'overdue') ? 'review overdue payment plan installments'
+   : paymentPlans.some(plan => plan.status === 'awaiting_agreement') ? 'confirm and record the resident’s agreement'
+   : paymentPlans.some(plan => plan.status === 'active') ? 'monitor scheduled installments and record receipts'
+   : approvedDraft ? 'review and send externally; Terrace has not sent it' : 'prepare and review an arrears proposal'
   const external=await externalFundsAsOf(c,t.id,asOf)
   return { tenancyId: t.id, unitId: t.unit_id, propertyId: t.property_id ?? null, property: t.property_name ?? t.address, unit: t.unit ?? '', resident: t.tenant_name,
    ...aging, phaAging,payerCorrections:effects.filter(e=>e.posting_day<=asOf), household, ownership: ownershipRows, approvedDraft, assignment, assignmentVersion: current?.version ?? 0,
    assignees: operational(c) && can(c, 'arrears.prepare') ? assignees : [], nextAction,
-   pendingFunds: 'Processor pending payments not recorded; manual external funds shown separately',pendingExternalCents:external.pendingCents,pendingExternalPayments:external.pending, returnedAch: 'not recorded', paymentPlan: 'not recorded', subsidyShare: phaCharges.length?'Separate PHA receivables recorded':'Separate HAP posting not recorded', collectionOutcome: 'not recorded' }
+   pendingFunds: 'Processor pending payments not recorded; manual external funds shown separately',pendingExternalCents:external.pendingCents,pendingExternalPayments:external.pending, returnedAch: 'not recorded', paymentPlans, planChargeChoices,
+   canRecordPlanAgreement: currentDay && can(c, 'delinquency.plan.agree'),
+   subsidyShare: phaCharges.length?'Separate PHA receivables recorded':'Separate HAP posting not recorded', collectionOutcome: 'not recorded' }
  }))
  const totals = [...new Set(rows.map(r => r.currency))].map(currency => {
   const mine = rows.filter(r => r.currency === currency)
@@ -126,7 +147,8 @@ export async function delinquencyReport(c: Context, q: Row) {
    ownership: 'The owner filter matches the ownership set effective on As of. Each household balance is counted once in full; amounts are not allocated by ownership percentage. Missing ownership is unknown, never inferred from tenancy contact names.',
    household: 'One receivable balance per tenancy, shared by its household. Membership uses inclusive joining/leaving dates. Roles identify liability; no balance is multiplied by member count.',
    followup: 'Approved arrears drafts and assignment events are dated through As of. Assignee eligibility is checked against live active role and portfolio scope; assignment changes no financial or sending authority.',
-  }, boundary: 'Effective-date reconstruction from records known now, not a snapshot of what was known then. Currencies remain separate, including currency unconfirmed. Recorded external receipts are not proof of bank settlement. Manually recorded external pending funds are shown separately without reducing receivables. Processor pending payments, returns, plans, promises, historical subsidy splits and collection outcomes are not inferred; none is inferred zero, resolved or collected. This report exposes no screening records.' }
+   plans: 'Net receipts on covered charges above the approval baseline apply to installments in deadline order. Deadline history uses receipts through the inclusive due day. Recording an agreement requires resident evidence. Pending funds and reductions do not pay installments.',
+  }, boundary: 'Effective-date reconstruction from records known now, not a snapshot of what was known then. Currencies remain separate, including currency unconfirmed. Recorded external receipts are not proof of bank settlement. Manually recorded external pending funds are shown separately without reducing receivables. Processor pending payments, ACH returns, standalone promises, historical subsidy splits and collection outcomes are not inferred. This report exposes no screening records.' }
 }
 
 export function delinquencyTable(r: Awaited<ReturnType<typeof delinquencyReport>>): (string | number)[][] {
@@ -147,5 +169,11 @@ export function delinquencyTable(r: Awaited<ReturnType<typeof delinquencyReport>
   ...r.rows.flatMap(x => x.household.map(m => [x.tenancyId, m.memberId ?? 'primary resident', m.name, m.role, m.joined, m.leftOn ?? '', m.liable ? 'liable' : 'not liable'])),
   ['Follow-up sources'],
   ...r.rows.map(x => [x.tenancyId, x.assignment?.assignedTo ?? 'unassigned', x.assignment?.assignedAt ?? '', x.assignment?.reference ?? '', x.approvedDraft?.proposalId ?? '', x.approvedDraft?.approvedAt ?? '', x.approvedDraft?.followUpDate ?? '', x.nextAction]),
+  ['Payment plans and recorded agreements'], ['Tenancy', 'Plan', 'Approved on', 'Approval reference', 'Agreed on', 'Agreement reference', 'Status', 'Currency', 'Remaining'],
+  ...r.rows.flatMap(x => x.paymentPlans.map(p => [x.tenancyId,p.id,p.approvedOn,p.approvalReference,p.agreement?.on ?? '',p.agreement?.reference ?? '',p.status,x.currency,amount(p.balanceCents)])),
+  ['Payment plan installments'], ['Tenancy', 'Plan', 'Due', 'Scheduled', 'Paid', 'Remaining', 'Status', 'Missed original deadline'],
+  ...r.rows.flatMap(x => x.paymentPlans.flatMap(p => p.installments.map(i => [x.tenancyId,p.id,i.dueDate,amount(i.amountCents),amount(i.paidCents),amount(i.balanceCents),i.status,i.missedDeadline ? 'Yes' : '']))),
+  ['Payment plan charge sources'], ['Tenancy', 'Plan', 'Charge', 'Balance at approval', 'Receipt baseline', 'Dated receipts'],
+  ...r.rows.flatMap(x => x.paymentPlans.flatMap(p => p.charges.map(q => [x.tenancyId,p.id,q.chargeId,amount(q.balanceAtApprovalCents),amount(q.baselineReceiptCents),q.receipts.map(r => `${r.id} ${r.date} ${amount(r.cents)} ${r.reference}`).join('; ')]))),
   ...r.gaps.map(g => ['Not recorded / gap', g.code, g.tenancyId ?? '', g.message]), [r.boundary] ]
 }

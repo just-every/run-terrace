@@ -1,10 +1,11 @@
 {
   "version": "0.1.6",
-  "publicReleaseNotes": "Terrace can be hosted without outbound email. Owners sign in with rer signin. The Base agent door authenticates MCP discovery, negotiates MCP versions, renews signed policy, and stops Business access after detachment.",
+  "publicReleaseNotes": "Terrace can be hosted without outbound email. Owners sign in with rer signin. The Base agent door authenticates MCP discovery, negotiates MCP versions, renews signed policy, and stops Business access after detachment. In Delinquency, authorized staff can approve rent installments, record the resident’s agreement and track payment against dated covered-charge receipts. Late payments update the balance while the original missed deadlines stay visible.",
   "migrations": [
-    "0118_agent_door_relay.sql"
+    "0118_agent_door_relay.sql",
+    "0119_rent_payment_plans.sql"
   ],
   "breaking": false,
-  "agentUpdateInstructions": "Back up and exercise a restored copy before adopting. Install the frozen dependencies with RER CLI 0.2.144, then run the normal deployment update to apply migration 0118_agent_door_relay.sql. For outbound email, supply MAIL_FROM again when coming from 0.1.5 because it was a plain setting. Resend remains the default. The existing MAIL_API_KEY secret is inherited. With MAIL_PROVIDER=none, leave mail credentials unset and run rer signin in the deployment checkout. The new Business relay begins with new decisions; existing audit rows remain in the local audit. See OPERATIONS.md to turn mail off on a deployment that already has mail.",
+  "agentUpdateInstructions": "Back up and exercise a restored copy before adopting. Install the frozen dependencies with RER CLI 0.2.144, then run the normal deployment update to apply migration 0118_agent_door_relay.sql. For outbound email, supply MAIL_FROM again when coming from 0.1.5 because it was a plain setting. Resend remains the default. The existing MAIL_API_KEY secret is inherited. With MAIL_PROVIDER=none, leave mail credentials unset and run rer signin in the deployment checkout. The new Business relay begins with new decisions; existing audit rows remain in the local audit. See OPERATIONS.md to turn mail off on a deployment that already has mail. Apply 0119_rent_payment_plans.sql through the normal update path before using installment plans. PAY-011 remains partial. The native page, as-of report, CSV and archive restore are covered by the payment-plan journey in tests/delinquency.mjs.",
   "previousVersion": "0.1.5"
 }
