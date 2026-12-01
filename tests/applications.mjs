@@ -160,6 +160,7 @@ export async function journey({assets=false,inspect}={}){
   assert.ok(!/payment_method_details|card_number|last4|client_secret|checkout_url/.test(JSON.stringify(view)),'staff has only safe fee outcome, never card objects or hosted secret')
   const markup=await(await h.request('/app?tab=applications',{as:staff.manager})).text();assert.ok(markup.includes('Corrected employer income: 5400 USD monthly'));assert.ok(markup.includes(completeAnswers.income));assert.ok(markup.includes('paid'))
   const incomeReview=await reviewIncome(h,{app,property,f,staff})
+  await recordDecisions(h,{incomeReview,a,b,staff})
   if(inspect)await inspect({h,app,a,b,staff,provider,incomeReview})
   await h.command('application.erase',{applicationId:app.id,reference:'synthetic-terrace-erasure'},{status:409})
   await h.command('prospect.erase',{prospectId:prospect.id,version:1,reason:'synthetic-terrace-erasure'},{status:409})
@@ -175,8 +176,8 @@ export async function journey({assets=false,inspect}={}){
 
 async function applicationRecovery(h,app,b,provider,paid,reviewInput){
  const archive=await(await h.request('/api/backup')).text(),manifest=JSON.parse(archive.split('\n')[0])
- for(const name of ['tt_application_access','tt_application_links','tt_application_sessions','tt_application_fee_links'])assert.ok(!manifest.tables.some(t=>t.name===name),'installation-local applicant authority is excluded: '+name)
- for(const name of ['tt_applications','tt_application_adults','tt_application_revisions','tt_application_files','tt_application_fees'])assert.ok(manifest.tables.some(t=>t.name===name),'application evidence is portable: '+name)
+ for(const name of ['tt_application_access','tt_application_links','tt_application_sessions','tt_application_fee_links','tt_application_decision_reviews'])assert.ok(!manifest.tables.some(t=>t.name===name),'installation-local applicant authority is excluded: '+name)
+ for(const name of ['tt_applications','tt_application_adults','tt_application_revisions','tt_application_files','tt_application_fees','tt_application_decisions'])assert.ok(manifest.tables.some(t=>t.name===name),'application evidence is portable: '+name)
  const restored=await installation({now:'2035-10-28T12:00:00.000Z',stripeKey:'synthetic-terrace-1',stripeRequest:provider.stripeRequest})
  try{
   await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'application.rer')})
@@ -189,8 +190,10 @@ async function applicationRecovery(h,app,b,provider,paid,reviewInput){
   const adult=read.applications[0].adults.find(a=>a.id===app.adults[0].id)
   assert.equal(adult.answers.income,'Corrected employer income: 5400 USD monthly');assert.equal(adult.files.length,2)
   assert.equal(adult.revisions.find(r=>r.version===5).answers.income,completeAnswers.income)
+  assert.equal(adult.decision.outcome,'approved','restored decision remains on the exact submitted revision')
   const fresh=await applicantCookie(restored,app,app.adults[1],2)
   const data=await ownData(restored,fresh.cookie);assert.equal(data.currentFee,null);assert.ok(data.fees.some(f=>f.state==='paid'))
+  assert.equal(data.decision,null,'restoring and re-inviting a co-applicant reveals no other decision')
   await applicantPost(restored,fresh.cookie,{requestKey:randomUUID(),consent:'yes',consentVersion:'application-fee-1'},409,'/apply/api/fee')
   await restored.command('application.fee.reconcile',{applicationId:app.id,eventId:paid.id},{status:409})
   await restored.command('application.hold',{applicationId:app.id,action:'hold',reference:'synthetic-terrace-legal-hold'})
@@ -204,6 +207,7 @@ async function applicationRecovery(h,app,b,provider,paid,reviewInput){
   assert.equal((await restored.request('/api/application-review',{method:'POST',body:reviewInput})).status,404,'erased application source cannot be reviewed or resurrected')
   await restored.command('application.fee.reconcile',{applicationId:app.id,eventId:paid.id},{status:404})
   const later=await(await restored.request('/api/backup')).text()
+  assert.ok(!later.includes(inputDecisionEvidence),'erasure removes the decision and its private verification evidence')
   const empty=await installation({now:'2035-10-28T12:00:00.000Z'})
   try{
    const refused=await empty.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'older.rer'),journal:new File([later],'later.rer')},{status:409})
@@ -234,7 +238,7 @@ export async function reviewIncome(h,{app,property,f,staff}){
   return data
  }
  // Observe all durable product state, including grants, custody, money and answers.
- const tables=(await h.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'tt_%' AND name<>'tt_audit' ORDER BY name").all()).results.map(r=>r.name)
+ const tables=(await h.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'tt_%' AND name NOT IN ('tt_audit','tt_application_decision_reviews') ORDER BY name").all()).results.map(r=>r.name)
  const snapshot=async()=>Object.fromEntries(await Promise.all(tables.map(async name=>[name,(await h.db.prepare('SELECT * FROM '+name+' ORDER BY rowid').all()).results])))
  const before=await snapshot(),messages=h.messages.length
  let result=await review()
@@ -281,22 +285,92 @@ export async function reviewIncome(h,{app,property,f,staff}){
  const email=applicantEmail('review-manager')
  await h.command('operator.invite',{displayName:'Synthetic review manager',email,role:'portfolio_manager',['portfolio:'+f.id]:'1'})
  const observer=await h.accept(email),operator=await h.db.prepare('SELECT id FROM oa_operators WHERE email=?').bind(email).first()
- await review(input,{as:observer})
+ await h.stepUp(email,observer)
+ const observed=(await review(input,{as:observer})).rows[0]
  const elsewhere=await h.command('portfolio.add',{name:'Review scope elsewhere'})
  await h.command('operator.role',{operatorId:operator.id,role:'portfolio_manager',['portfolio:'+elsewhere.id]:'1'})
  await review(input,{as:observer},404)
+ await h.command('application.decide',decisionInput(observed,'approved'),{as:observer,status:404})
  await h.command('operator.status',{operatorId:operator.id,status:'inactive'})
  await review(input,{as:observer},401)
+ const stale=(await review(input,{as:staff.manager})).rows[1]
  await h.command('application.request',{applicationId:second.id,adultId:other.adults[0].id,version:4,message:'Synthetic revised income original'})
  await review(input,{},409)
+ await h.command('application.decide',decisionInput(stale,'declined'),{as:staff.manager,status:409})
  data=await ownData(h,login.cookie)
  const request=data.applicant.requests[0]
  await applicantPost(h,login.cookie,{action:'upload',version:5,purpose:'requested',requestId:request.id,file:document('Synthetic revised income original')})
  await applicantPost(h,login.cookie,{action:'submit',version:6,consent:'SUBMIT MY ANSWERS',disclosureHash:data.disclosureHash})
  await review(input,{},409)
+ await h.command('application.decide',decisionInput(stale,'declined'),{as:staff.manager,status:409})
  input.secondVersion=7
  await review(input)
  await h.restart()
  await review(input)
  return {input,review,second,login}
+}
+
+const inputDecisionEvidence='synthetic-terrace-decision-private-verification'
+const decisionInput=(r,outcome)=>({applicationId:r.applicationId,adultId:r.adultId,reviewId:r.reviewId,outcome,consent:'RECORD DECISION'})
+
+async function recordDecisions(h,{incomeReview:{input,review,login},a,b,staff}) {
+ const manager={as:staff.manager},messages=h.messages.length
+ const reviewed={...input,firstVerificationReference:inputDecisionEvidence,secondVerificationReference:'synthetic-terrace-second-decision-reference'}
+ const verified=await review(reviewed,manager)
+ assert.equal((await ownData(h,a.cookie)).decision,null,'a verified calculation is not an approval')
+ assert.equal((await ownData(h,login.cookie)).decision,null,'a below-criterion calculation is not a decline')
+ const held=(await review({...reviewed,firstEvidenceState:'contested'},manager)).rows[0]
+ assert.equal(held.result,'held')
+ const decide=(r,outcome,options=manager)=>h.command('application.decide',decisionInput(r,outcome),options)
+ assert.equal((await decide(verified.rows[0],'approved',{...manager,status:409})).error,'stale_review','a contested recomputation supersedes the older verified review')
+ assert.equal((await decide(held,'approved',{...manager,status:409})).error,'review_held')
+ assert.equal((await decide(held,'declined',{...manager,status:409})).error,'review_held')
+
+ const single=Object.fromEntries(Object.entries(reviewed).filter(([k])=>!k.startsWith('second')))
+ const native=await h.request('/app/application-review',{method:'POST',as:staff.manager,form:new URLSearchParams(single)})
+ assert.equal(native.status,200)
+ const page=await native.text()
+ assert.match(page,/Decision for Synthetic adult A/)
+ assert.match(page,/<option value="approved">Approve<\/option>/)
+ assert.match(page,/<option value="declined">Decline<\/option>/)
+ const reviewId=page.match(/name="reviewId" value="([^"]+)"/)?.[1]
+ assert.ok(reviewId,'native review exposes a decision form for the verified revision')
+ const approval={...decisionInput(verified.rows[0],'approved'),reviewId}
+ await h.command('application.decide',approval,{as:staff.outsider,status:404})
+ await h.command('application.decide',approval,{as:staff.leasing,status:403})
+ await h.command('application.decide',approval,{as:a.cookie,status:401})
+ await h.command('application.decide',approval,{status:409})
+ await h.command('application.decide',{...approval,consent:''},{...manager,status:409})
+ await h.command('application.decide',{...approval,outcome:'automatic'},{...manager,status:400})
+ const approved=await h.request('/app/command',{method:'POST',as:staff.manager,form:new URLSearchParams({...approval,command:'application.decide',tab:'applications'})})
+ assert.equal(approved.status,303)
+ const declinedReview=(await review(reviewed,manager)).rows[1]
+ const declineAttempts=await Promise.all([1,2].map(()=>h.request('/api/commands',{
+  method:'POST',as:staff.manager,body:{command:'application.decide',...decisionInput(declinedReview,'declined')},
+ })))
+ assert.deepEqual(declineAttempts.map(r=>r.status).sort(),[200,409],'concurrent submissions record a single decision')
+ const {result:declined}=await declineAttempts.find(r=>r.ok).json()
+ assert.equal(declined.outcome,'declined')
+ assert.equal((await h.command('application.decide',{...approval,outcome:'declined'},{...manager,status:409})).error,'already_decided')
+
+ await h.restart()
+ const firstOutcome=(await ownData(h,a.cookie)).decision,secondOutcome=(await ownData(h,login.cookie)).decision
+ assert.deepEqual(firstOutcome,{outcome:'approved',decidedAt:declined.decidedAt})
+ assert.deepEqual(secondOutcome,{outcome:'declined',decidedAt:declined.decidedAt})
+ assert.equal((await ownData(h,b.cookie)).decision,null,'a co-applicant sees no outcome for the decided adult')
+ const cross=await h.request('/apply/api/application?adultId='+input.secondAdultId+'&id='+input.secondApplicationId,{as:a.cookie})
+ assert.equal(cross.headers.get('cache-control'),'private, no-store')
+ const crossData=await cross.json()
+ assert.deepEqual(crossData.decision,firstOutcome,'another applicant’s identifiers cannot change the session-scoped outcome')
+ for(const [cookie,outcome,other] of [[a.cookie,'Approved','Declined'],[login.cookie,'Declined','Approved']]){
+  const html=await (await h.request('/apply',{as:cookie})).text()
+  assert.ok(html.includes('<h2>Your application decision</h2>')&&html.includes('<strong>'+outcome+'</strong>'))
+  assert.ok(!html.includes('<strong>'+other+'</strong>')&&!html.includes(inputDecisionEvidence))
+ }
+ const coApplicantPage=await (await h.request('/apply',{as:b.cookie})).text()
+ assert.ok(!coApplicantPage.includes('Your application decision'))
+ const audit=await (await h.request('/api/history?action=application.decide')).json()
+ assert.deepEqual(audit.rows.map(r=>r.subject).sort(),[input.firstAdultId,input.secondAdultId].sort(),'only the two successful decisions are audited')
+ assert.ok(audit.rows.every(r=>r.role==='portfolio_manager'&&r.outcome==='recorded'&&r.source===null))
+ assert.equal(h.messages.length,messages,'recording a portal outcome sends no messages')
 }

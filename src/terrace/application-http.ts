@@ -2,6 +2,7 @@ import type { Bindings } from '../auth.server'
 import { Fault, all, audit, id, insist, one, recordRead, sha256, sql, type Context, type Row } from './core'
 import { APPLICATION_COOKIE, acceptApplication, currentApplicant, sendApplicationLink } from './application-access'
 import { applicantData, applicantWrite, applicationFile } from './application-answers'
+import { currentApplicationDecision } from './application-decision-records'
 import { applicationFeeData, currentApplicationFee, reconcileApplicationFee, startApplicationFee } from './application-fees'
 import { applicantView, applicationSignin, applicationAccept, applicationShell } from './application-view'
 
@@ -56,7 +57,7 @@ export async function applicationResponse(request: Request, env: Bindings) {
   }
   const app=await one(c,'SELECT id,disclosures,fee_cents FROM tt_applications WHERE id=?',adult.application_id)
   insist(app,'not_found','Application not found.',404)
-  const data={applicant:await applicantData(c,adult),disclosures:JSON.parse(app.disclosures),disclosureHash:await sha256(new TextEncoder().encode(app.disclosures)),feeCents:app.fee_cents,fees:await applicationFeeData(env.DB,app.id),currentFee:await currentApplicationFee(env,feeInput),requestKey:id()}
+  const data={applicant:await applicantData(c,adult),decision:await currentApplicationDecision(c,adult.id),disclosures:JSON.parse(app.disclosures),disclosureHash:await sha256(new TextEncoder().encode(app.disclosures)),feeCents:app.fee_cents,fees:await applicationFeeData(env.DB,app.id),currentFee:await currentApplicationFee(env,feeInput),requestKey:id()}
   await recordRead(c,'application.applicant.read',adult.id)
   return api?json(data):html(applicantView(data))
  } catch(e) {

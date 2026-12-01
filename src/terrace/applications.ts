@@ -2,6 +2,7 @@ import { all, allow, cents, commit, email, guard, id, insist, one, reachesPortfo
 import { portable } from './data'
 import { localDate } from './zones'
 import { applicantData, applicationRevision, applicationFileList } from './application-answers'
+import { currentApplicationDecision } from './application-decision-records'
 
 export const APPLICATION_COMMANDS = ['application.open','application.invite','application.request','application.revoke','application.hold','application.erase']
 export async function applicationRecord(c: Context, applicationId: unknown, action = 'application.read') {
@@ -105,7 +106,7 @@ export async function applicationData(c: Context, applicationId?: string | null)
  for(const app of apps) {
   app.disclosures=JSON.parse(app.disclosures)
   app.adults=await all(c,'SELECT * FROM tt_application_adults WHERE application_id=? ORDER BY rowid',app.id)
-  for(const a of app.adults) Object.assign(a,await applicantData(c,a))
+  for(const a of app.adults) Object.assign(a,await applicantData(c,a),{decision:await currentApplicationDecision(c,a.id)})
  }
  // Opening Settings on an empty installation reads no application evidence.
  // Do not create product history that would make its restore target nonempty.

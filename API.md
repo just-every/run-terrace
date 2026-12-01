@@ -389,40 +389,38 @@ The shared `/mcp` door and `/agents` person controls use signed company policy. 
 
 ## Submitted income criterion review
 
-`POST /api/application-review` computes a read-only comparison; the equivalent
-native form posts to `/app/application-review`. Both require the current native
-owner or an in-scope portfolio-manager session, satisfied second factor when
-required and matching Origin. API credentials are refused. The result is private
-and no-store. Another portfolio's application returns 404; prohibited roles
-return 403. No review input is placed in a URL or persisted applicant record.
+`POST /api/application-review` computes an income review for one or two submitted
+applicants. The native form posts to `/app/application-review`. Both require a
+current owner or in-scope portfolio-manager sign-in, satisfied second factor
+when required and matching Origin. Another portfolio's application returns 404
+and prohibited roles and credentials return 403. Responses are private and no-store.
 
-Supply shared `multiple` (a positive decimal with at most six fractional digits),
-`criterionReference` and `disclosed: "PREVIOUSLY DISCLOSED"`, confirming that this
-exact multiple was disclosed to both applicants before submission. Each of the
-prefixes `first` and `second` takes `ApplicationId`, `AdultId`, `Version`,
-`DisclosureHash`, `DisclosurePackId`, `FileId`, `FileHash`, `Rent`, `Income`,
-`EvidenceState`, `Verification`, `VerifiedOn` and `VerificationReference`.
-For example, `firstRent` and `secondRent` are explicitly supplied monthly USD
-amounts with at most two decimal places. Evidence states are `missing`,
-`unverified`, `contested` and `verified`. Verified evidence needs the assertion
-`I VERIFIED INCOME`, a nonfuture date and an external staff verification reference.
-Read the current revision, acknowledged disclosure and original hashes from
-`/api/applications`; the native source picker supplies these pins automatically.
+Supply shared `multiple` (a positive decimal with up to six fractional digits),
+`criterionReference` and `disclosed: "PREVIOUSLY DISCLOSED"`. Supply the `first`
+prefix and optionally `second` for a comparison. Each takes `ApplicationId`,
+`AdultId`, `Version`, `DisclosureHash`, `DisclosurePackId`, `FileId`, `FileHash`,
+`Rent`, `Income`, `EvidenceState`, `Verification`, `VerifiedOn` and
+`VerificationReference`. Rent and income are monthly USD amounts in exact cents.
+Evidence states are `missing`, `unverified`, `contested` and `verified`. Verified
+evidence needs `I VERIFIED INCOME`, a nonfuture date and an external staff
+verification reference. Read source pins from `/api/applications` or select them
+in the native form.
 
-Responses show the shared criterion and two rows with submitted revision,
-disclosure text and provenance, original hashes, exact-cent inputs, verification,
-exact rational threshold, `minimumIncomeCents` and `result`: `held`,
-`meets_criterion` or `below_criterion`. Held evidence does not yield a positive or
-negative criterion result. Changed inputs must be posted again. Stale revisions,
-changed or inaccessible originals and changed disclosure fingerprints return 409;
-an unavailable applicant returns 404. A successful read records only
-`application.income-review` with outcome `read` and the opaque applicant id.
+Each response row includes its sources, calculation, verification, `result`
+(`held`, `meets_criterion` or `below_criterion`) and `reviewId` when a fresh
+review was recorded for an undecided revision. The latest review supersedes
+earlier reviews of that applicant. Stale revisions, unavailable originals and
+changed fingerprints return 409. An unavailable applicant returns 404.
 
-The calculation parses neither applicant prose nor original document instructions.
-It creates no applicant decision, report, dispute resolution, send, fee, ledger
-entry, grant or custody policy. All LEASE-009 provider, counsel, legal, authority,
-decision, referral, notice-delivery and export-history gaps remain; see
-[applications](docs/applications.md).
+To record a decision, post command `application.decide` with `applicationId`,
+`adultId`, `reviewId`, `outcome` (`approved` or `declined`) and
+`consent: "RECORD DECISION"`. Use the session that computed the verified review
+and the fresh email-link proof required for application writes. Held, stale or
+already-decided revisions return 409. The decision and its evidence are recorded
+with the actor and timestamp. `GET /apply/api/application` returns `decision` as
+`{ outcome, decidedAt }` for the adult named by the live applicant session and
+current revision, or `null` when there is no current decision. The portal
+displays the result immediately. See [applications](docs/applications.md).
 
 Repair email delivery evidence uses `POST /api/repair-mail/events`. Configure
 `MAIL_PROVIDER` as Resend or SendGrid and privately supply
