@@ -119,7 +119,7 @@ export async function journey(){
   assert.match(csv,/Recorded ACH return sources/)
   assert.match(csv,/BANK-RETURN-42.*1025\.00.*1000\.00/)
 
-  const archive=await(await h.request('/api/backup')).text(),fresh=await installation({now})
+  const archive=await(await h.request('/api/backup')).text(),fresh=await installation({now,bufferedTransport:true})
   try{
    assert.equal((await fresh.request(report(returnedOn))).status,404)
    for(const [tableName,match,change] of [

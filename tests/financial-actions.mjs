@@ -56,7 +56,7 @@ export async function journey({assets=false,inspect}={}){
   const statement=await(await h.request('/api/statement?tenancyId='+t.id+'&from=2026-10-11&to=2026-10-11')).text();assert.ok(statement.includes('"Opening receivable USD","150.00"')&&statement.includes('"Closing receivable USD","120.00"'),'period statement reconciles refund opening and dated corrections')
   ledger=(await h.state(t.id)).ledger;const final=ledger.financialActions;await h.restart();assert.deepEqual((await h.state(t.id)).ledger.financialActions,final)
   if(inspect)await inspect({phase:'recorded',h,t,check,manager})
-  const archive=await(await h.request('/api/backup')).text(),fresh=await installation()
+  const archive=await(await h.request('/api/backup')).text(),fresh=await installation({bufferedTransport:true})
   try{const invalid=await editArchive(archive,(table,row)=>{if(table==='tt_financial_recordings'){row.amount_cents+=1}});await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([invalid],'invalid-financial.rer')},{status:400});assert.equal((await fresh.state()).tenancies.length,0,'malformed financial archive installs no product rows');await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'refunds.rer')});const restored=(await fresh.state(t.id)).ledger;assert.equal(restored.balanceCents,12000);assert.deepEqual(restored.financialActions,final)}finally{await fresh.close()}
  }finally{await h.close()}
  await roundingJourney()
