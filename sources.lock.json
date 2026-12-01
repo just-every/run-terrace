@@ -5329,7 +5329,7 @@
       "executable": false
     },
     "src/terrace/tenancy-view.ts": {
-      "sha256": "7a848e46a0dccd8b53d6cfa6548835010d6b05421312e6e35aef87d2ef79c9b5",
+      "sha256": "30a58540f433b8163bfacb24c21348e5cdd7e78bf475490e52faf9f678ece056",
       "executable": false
     },
     "src/terrace/thread-events.ts": {
