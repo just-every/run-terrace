@@ -6,7 +6,19 @@ Residential property management for an independent manager or landlord. Keep ten
 
 Terrace records charges and money received elsewhere. It does not yet collect rent, hold or move funds, reconcile a trust account, hold security deposits, screen applicants or publish listings. See [ACCEPTANCE.md](ACCEPTANCE.md) for the first release.
 
-## Clone and run
+## Run this checkout
+
+From the Terrace project folder, launch the checkout you already have:
+
+```sh
+rer dev
+```
+
+If `rer` is missing, install it with `curl -fsSL https://runeditrun.com/install.sh | sh`
+and run `"$HOME/.local/bin/rer" dev` from the same folder.
+See [the handover](HANDOVER.md) for pinned tool and browser setup.
+
+## Get a new checkout
 
 Install Git, then run this line to install rer, clone Terrace and start it. You do not need Node or pnpm installed:
 
@@ -22,7 +34,7 @@ Already have Node 22 or later?
 npx -y @runeditrun/rer dev just-every/run-terrace
 ```
 
-To start it again later, run `cd run-terrace && "$HOME/.local/bin/rer" dev`. If `rer` is on your PATH, `cd run-terrace && rer dev` also works. You can add it for the current terminal with `export PATH="$HOME/.local/bin:$PATH"`.
+To start it again later, return to the project folder and run `rer dev`.
 
 `rer dev` installs the pinned dependencies, prepares a local D1 database and owner, applies migrations and starts the app. Allow several minutes on the first run. Open its `RER_OPEN` link privately: it signs you in as the local owner. Confirm the owner on **Finish setup**, then open Terrace. The link is a credential; do not share it publicly. Local development mail is silently suppressed and sends no external email.
 

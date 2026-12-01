@@ -5,6 +5,7 @@ import {journey as residentRequests} from './portal-requests.mjs'
 // PORT-007: a vendor and an unrelated resident are denied every document door.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
+import {readFile} from 'node:fs/promises'
 import {installation,tenancyInput} from './api/harness.mjs'
 const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+n+'\n%%EOF').toString('base64')})
 const SENTINELS=['SOUTH-SENTINEL','southres@example.test','Other Owner Sentinel','LANDLORD-SENTINEL','SCREEN-SENTINEL','LEASE-DOC-SENTINEL','987654321','Oakland Bank Sentinel']
@@ -42,6 +43,8 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   await invite({kind:'vendor',vendorId:river.id,email:'x@example.test',displayName:'X'},{as:staff.southmanager,status:403})
   const login=async email=>r.portalSignIn(email)
   await invite({kind:'resident',tenancyId:north.id,email:'northres@example.test',displayName:'North Resident'})
+  const {name}=JSON.parse(await readFile('src/branding.json','utf8'))
+  assert.equal(r.messages.findLast(message=>message.to.includes('northres@example.test')).subject,`Your ${name} portal access`)
   await invite({kind:'resident',tenancyId:north.id,email:'delegate@example.test',displayName:'Delegate Contact',access:'delegate'})
   await invite({kind:'resident',tenancyId:south.id,email:'southres@example.test',displayName:'South Person'})
   await invite({kind:'owner',ownerId:o1.id,email:'rowan@example.test',displayName:'Rowan Ellis'});await invite({kind:'owner',ownerId:o2.id,email:'sam@example.test',displayName:'Sam Oakes'})

@@ -4,6 +4,7 @@ import { linkRequest, staffRequests } from './portal-requests'
 // (SAFE-001). Resident grants are limited to tenancies the staff member reaches; owner and vendor grants are installation-wide
 // records, so they need every-portfolio scope, as the owner and vendor directories do. Nothing here moves money or reads a record.
 import type { Bindings } from '../auth.server'
+import { identity } from '../identity'
 import { operatorMail } from '../mail.server.mjs'
 import { all, audit, commit, email, everywhere, escape, guard, id, insist, one, sql, tenancy, text, type Context, type Row } from './core'
 import { hash, linkExpiry, secret } from './portal-session'
@@ -47,8 +48,8 @@ export async function portalCommand(c: Context, command: string, p: Row): Promis
    sql(c, 'INSERT INTO tt_portal_links(token_hash,identity_id,purpose,created_at,expires_at) SELECT ?,id,?,?,? FROM tt_portal_identities WHERE kind=? AND email=?', await hash(token), 'invite', c.now, linkExpiry(c.now), kind, to),
   ], command, grant)
   const person_id = (await one(c, 'SELECT id FROM tt_portal_identities WHERE kind=? AND email=?', kind, to))!.id
-  const body = `You have been given access to ${target.label} on Terrace.\n\nOpen this link to sign in. It works once and expires in 7 days:\n{link}\n\nIf you did not expect this, ignore this message: nothing is opened until you follow the link.`
-  return { identityId: person_id, grantId: grant, tenancyId: kind === 'resident' ? target.value : undefined, portalEmail: { eventId, to, token, subject: 'Your Terrace portal access', body }, notice: `Portal access recorded for ${name} (${access === 'delegate' ? 'delegated contact' : kind}).` }
+  const body = `You have been given access to ${target.label} on ${identity.deployment}.\n\nOpen this link to sign in. It works once and expires in 7 days:\n{link}\n\nIf you did not expect this, ignore this message: nothing is opened until you follow the link.`
+  return { identityId: person_id, grantId: grant, tenancyId: kind === 'resident' ? target.value : undefined, portalEmail: { eventId, to, token, subject: `Your ${identity.deployment} portal access`, body }, notice: `Portal access recorded for ${name} (${access === 'delegate' ? 'delegated contact' : kind}).` }
  }
  // portal.revoke: one grant, or the person and everything they hold.
  const reason = text(p.reason, 'Reason', 500)

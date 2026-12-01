@@ -598,15 +598,90 @@ async function readableEntries(app) {
  }
  return entries
 }
-test('SAFE-005: readable export reconstructs a complete Move in original before and after restore',async()=>{
- const source=await installation(),restored=await installation({bufferedTransport:true})
+test('SAFE-005: Northwind report, scoped turnover and complete Move in original survive restore',async()=>{
+ const source=await installation({bufferedTransport:true}),restored=await installation({bufferedTransport:true})
  try {
+  const place=async (name,address)=>{
+   const portfolio=await source.command('portfolio.add',{name})
+   const property=await source.command('property.add',{portfolioId:portfolio.id,name,address,kind:'multifamily',timeZone:'America/New_York'})
+   return {portfolio,property}
+  }
+  const columbus=await place('Columbus Driver Lodging','10 Example Avenue, Columbus, OH')
+  const akron=await place('Akron Driver Lodging','20 Example Avenue, Akron, OH')
+  const unit=(site,identifier)=>source.command('unit.add',{propertyId:site.property.id,identifier,bedrooms:2,bathrooms:1})
+  const layover=await unit(columbus,'C-101'),relocation=await unit(columbus,'C-102'),other=await unit(akron,'A-201')
+  const outside=await source.command('tenancy.create',{...tenancyInput,unitId:other.id,tenantEmail:'akron-driver@example.test'})
+  const example=name=>readFile(`examples/northwind-freight/${name}`,'utf8')
+  const fieldSpec=JSON.parse(await example('custom-field.json'))
+  const field=await source.command('custom.field.define',{...fieldSpec,portfolioId:columbus.portfolio.id})
+  for(const [entityId,value] of [[layover.id,'Overnight layover'],[relocation.id,'New-hire relocation']]){
+   await source.command('custom.value.set',{fieldId:field.id,entityId,value,version:0,source:'NW-HOUSING-REGISTER-01'})
+  }
+  const report=await source.command('custom.report.save',{
+   portfolioId:columbus.portfolio.id,entity:'unit',name:'Overnight layover units',readRoles:fieldSpec.readRoles,
+   spec:JSON.parse(await example('layover-report.json')),reason:'Dispatch housing review',
+  })
+  const invite=async app=>{
+   const email='housing-coordinator@example.test'
+   await app.stepUp()
+   await app.command('operator.invite',{displayName:'Jordan Lee',email,role:'maintenance_coordinator',portfolioIds:[columbus.portfolio.id]})
+   const as=await app.accept(email)
+   const {operator}=await (await app.request('/auth/session',{as})).json()
+   return {as,id:operator.id}
+  }
+  const coordinator=await invite(source)
+  const reportCsv=async (app,as)=>{
+   const response=await app.request('/api/custom-report?id='+report.id+'&format=csv',{as})
+   assert.equal(response.status,200)
+   return response.text()
+  }
+  const expectedCsv=await reportCsv(source,coordinator.as)
+  assert.match(expectedCsv,/C-101/)
+  assert.doesNotMatch(expectedCsv,/C-102|A-201/)
+  const checkScope=async (app,as)=>{
+   assert.equal((await app.request('/api/state?tenancy='+outside.id,{as})).status,404)
+   assert.equal((await app.request('/api/backup',{as})).status,403)
+   assert.equal((await app.request('/api/readable-export',{as})).status,403)
+   await app.command('maintenance.approve',{jobId:'absent',version:1},{as,status:403})
+  }
+  await checkScope(source,coordinator.as)
+  const {operator:owner}=await (await source.request('/auth/session')).json()
+  const [task,gate]=(await example('turnover-steps.txt')).trim().split('\n')
+  const template=await source.command('workflow.template',{
+   name:'Driver lodging turnover',kind:'unit_turn',propertyId:columbus.property.id,escalateTo:owner.id,
+   steps:`${task} | ${coordinator.id}\n${gate}`,reference:'Driver lodging turnover playbook',
+  })
+  await source.command('turnover.open',{unitId:layover.id,moveOut:'2025-01-01'})
+  assert.equal((await source.command('workflow.sweep')).started.length,1)
+  const workflow=async (app,as)=>{
+   const response=await app.request('/api/workflows',{as})
+   assert.equal(response.status,200)
+   const {runs}=await response.json()
+   return runs.find(run=>run.template_key===template.templateKey)
+  }
+  const assigned=await workflow(source,coordinator.as)
+  assert.equal(assigned.assignee,coordinator.id)
+  const evidence='Columbus photo and key register NW-C101-01'
+  await source.command('workflow.step',{runId:assigned.id,version:assigned.version,reference:evidence},{as:coordinator.as})
+  const history=await workflow(source,source.cookie)
+  assert.equal(history.step_index,1)
+  assert.equal(history.events.find(event=>event.kind==='step_done').reference,evidence)
+
   const csv=await readFile('fixtures/terrace-tenancies.csv','utf8'),namespace='readable-original'
   const preview=await source.command('import.preview',{csv,namespace})
   const imported=await source.command('import.apply',{csv,namespace,fingerprint:preview.fingerprint})
   const archive=await source.request('/api/backup')
   assert.equal(archive.status,200)
   await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([await archive.text()],'move-in.rer')})
+  assert.equal((await restored.request('/api/state',{as:coordinator.as})).status,401)
+  const reenrolled=await invite(restored)
+  assert.notEqual(reenrolled.id,coordinator.id)
+  await checkScope(restored,reenrolled.as)
+  assert.equal(await reportCsv(restored,reenrolled.as),expectedCsv)
+  const restoredRun=await workflow(restored,reenrolled.as)
+  assert.deepEqual(restoredRun.events,history.events)
+  assert.equal(restoredRun.step_index,history.step_index)
+  assert.equal((await restored.request('/api/backup')).status,200)
   for(const app of [source,restored]){
    const entries=await readableEntries(app)
    const manifest=JSON.parse(entries.get('manifest.json'))

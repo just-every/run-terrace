@@ -20,7 +20,8 @@ and private installation settings in private storage outside your Git checkout.
    work at the destination. Accounts, sign-in grants, sessions, authenticator
    secrets, local outbox and private configuration are installation-local.
 3. In **Data & access → Backup and restore**, download the readable ZIP. Inspect
-   `manifest.json` for table counts, exclusions, filenames and SHA-256 checksums.
+   `manifest.json` for table counts, exclusions, redacted cell counts,
+   filenames and SHA-256 checksums.
    For Move in originals, `tables/ik_originals.csv` links to the complete files
    under `files/ik_originals/`. The manifest records their source filenames and
    import job IDs. For example, `unzip -t /private/path/terrace-readable-export.zip`

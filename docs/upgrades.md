@@ -10,8 +10,6 @@ anything.
 In the adapted checkout, add the seed as `upstream` once. Fetch without
 updating your local branch. Record the last upstream SHA you previously
 accepted and choose the exact commit or release tag you intend to adopt.
-When the baseline was never recorded and the fork shares seed history,
-inspect `git merge-base HEAD "$target"` before using it as your baseline.
 
 ```sh
 git remote add upstream https://github.com/just-every/run-terrace.git
@@ -19,6 +17,7 @@ git fetch upstream --tags
 # Replace these example tags with the previously accepted and proposed revisions.
 base=$(git rev-parse v0.1.5^{commit})
 target=$(git rev-parse v0.1.7^{commit})
+# If the adopted revision is unknown, first inspect git merge-base HEAD "$target".
 git merge-base --is-ancestor "$base" HEAD
 git merge-base --is-ancestor "$base" "$target"
 git diff --name-status "$base"..HEAD
@@ -46,9 +45,9 @@ behaviour even if your source files merge cleanly.
    using a directory named `../terrace-review`. Restore into it and record
    the checks from [Verify the fresh installation](backup-and-restore.md#verify-the-fresh-installation)
    as your baseline.
-2. Stop that review instance with `rer dev --stop`. From the review checkout,
-   merge the same target SHA you compared. The following commands leave the
-   merge open for review.
+2. Stop that review instance with `rer dev --stop`. In the review checkout,
+   set `target` to the SHA you compared if you opened another terminal. The
+   following commands leave the merge open for review.
 
    ```sh
    git merge --no-commit --no-ff "$target"

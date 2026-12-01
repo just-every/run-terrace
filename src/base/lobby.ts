@@ -48,7 +48,7 @@ const accentStyle = (identity: EditionIdentity) => identity.accentColor ? `:root
 export function lobbyHtml(identity: EditionIdentity, state: SetupState, loginHint?: string, local = false, signedIn = false): string {
   checkIdentity(identity)
   const claimed = state === 'claimed', product = escape(identity.product)
-  const line = claimed ? signedIn ? 'You’re signed in. Continue to your workspace.' : escape(deploymentLine(identity)) : `This ${product} is waiting for its owner.`
+  const line = claimed ? escape(deploymentLine(identity)) : `This ${product} is waiting for its owner.`
   const action = claimed ? signedIn ? `<a class="btn" href="/app">Open app${ARROW}</a>` : `<a class="btn" href="${escape(identity.signInPath)}${loginHint ? `?login_hint=${encodeURIComponent(loginHint)}` : ''}">Sign in${ARROW}</a>` : `<a class="btn" href="/setup">Finish setup${ARROW}</a>`
   const ownerHelp = claimed && local && !signedIn ? '<p class="credit">Choose a local persona on the sign-in page, or run <code>rer dev --as owner</code> from the project folder.</p>' : ''
   const credit = claimed

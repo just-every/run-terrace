@@ -19,8 +19,9 @@ import {residentDeliveryList,residentMonthlyStatement,residentMonthlyCsv,residen
 // ROLE-002: the /portal door. It is separate from /app and /api: a portal cookie reaches nothing there, and a staff cookie reaches
 // nothing here. Every request reads the live session, person and grants, then answers for the one record a grant names.
 // An unknown or unshared record is always a plain 404, never a hint that it exists.
-import { Fault, audit, guard, insist, recordRead, sql, type Context, type Row } from './core'
+import { Fault, audit, escape, guard, insist, recordRead, sql, type Context, type Row } from './core'
 import type { Bindings } from '../auth.server'
+import { identity } from '../identity'
 import { csv } from './exports'
 import { ownerStatementTable } from './owners'
 import { invoiceFile, ownerData, ownerPeriodStatement, residentCsv, residentData, vendorData } from './portal-data'
@@ -214,5 +215,6 @@ async function sendSignin(env: Bindings, to: string, token: string) {
  const { operatorMail } = await import('../mail.server.mjs'), mail = operatorMail(env)
  if (!mail) return
  const link = `${env.AUTH_ORIGIN}/portal/accept?token=${token}`
- try { await mail.send({ deliveryId: crypto.randomUUID(), from: env.MAIL_FROM!, to: [to], subject: 'Your Terrace sign-in link', text: `Open this link to sign in to your Terrace portal. It works once and expires in 7 days:\n${link}\n\nIf you did not ask for it, ignore this message.`, html: `<p>Open this link to sign in to your Terrace portal. It works once and expires in 7 days:<br><a href="${link}">${link}</a></p><p>If you did not ask for it, ignore this message.</p>`, headers: {} } as Parameters<NonNullable<typeof mail>['send']>[0]) } catch {}
+ const intro = `Open this link to sign in to your ${identity.deployment} portal. It works once and expires in 7 days:`
+ try { await mail.send({ deliveryId: crypto.randomUUID(), from: env.MAIL_FROM!, to: [to], subject: `Your ${identity.deployment} sign-in link`, text: `${intro}\n${link}\n\nIf you did not ask for it, ignore this message.`, html: `<p>${escape(intro)}<br><a href="${escape(link)}">${escape(link)}</a></p><p>If you did not ask for it, ignore this message.</p>`, headers: {} } as Parameters<NonNullable<typeof mail>['send']>[0]) } catch {}
 }

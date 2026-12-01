@@ -39,12 +39,13 @@ Open **Properties → Custom fields, reports & documents**
    field key, label, type, reason, choices, allowed roles and required setting.
    Paste the `options` and `readRoles` arrays into their respective JSON fields.
 2. Under **Fields and values → Driver housing use → Record a value**, choose
-   C-101 and enter `Overnight layover`. Record `New-hire relocation` for C-102.
+   C-101 and select `Overnight layover`. Record `New-hire relocation` for C-102.
    Each starts at value version `0`. Use a source such as
    `NW-HOUSING-REGISTER-01`. Both units should appear under the field.
 3. Use **Save a custom report** in the same portfolio and record type. Name
    it **Overnight layover units**, paste [layover-report.json](layover-report.json)
-   as the specification, and use the same allowed roles. Under **Saved reports
+   as the specification, use the same allowed roles and enter a definition
+   reason such as `Dispatch housing review`. Under **Saved reports
    and templates**, choose **Run report**, then **Export CSV**. The equality
    filter returns C-101 and its housing use. Check that C-102 is absent from
    both outputs.
@@ -59,18 +60,19 @@ migration is required.
    Ohio Driver Housing. Jordan can view the custom field and run the report
    for Central Ohio. Verify that Jordan cannot edit the field, view an Akron
    tenancy, approve spend or download the installation backup.
-2. As owner, open **Workflows** (`/app?tab=workflows`) and create a
-   **Unit turn** template named **Driver lodging turnover**. Set **Condition**
+2. As owner, open **Workflows** (`/app?tab=workflows`) and use **New template**
+   to create a **Unit turn** template named **Driver lodging turnover**. Set **Condition**
    to **Columbus Driver Lodging**, paste [turnover-steps.txt](turnover-steps.txt)
    and choose the owner for escalation. Take Jordan’s operator ID from the
    **Assignee ids** list after they have signed in. Append ` | OPERATOR_ID`
-   to the first step to assign it to Jordan. Leave contact limit blank.
+   to the first step to assign it to Jordan. Leave contact limit blank and enter
+   `Driver lodging turnover playbook` in **Why this template**.
 3. Open a turnover board for vacant C-101 in **Properties**. In **Workflows**
    select **Run now**, then open the resulting run as Jordan. Record the
-   reference to the condition photos and key count within one day. The
-   workflow’s gate waits for the make-ready board to be published as ready.
-   The owner reviews the board, then records the gated step. Keep provider
-   delivery off for the exercise.
+   reference to the condition photos and key count within one day. In the
+   owner session, finish and check the board’s make-ready tasks and publish
+   the board as ready. Return to the workflow and record the board reference
+   on the gated step. Keep provider delivery off for the exercise.
 
 The first step and its deadline are the company’s workflow change. The
 turnover and approval rules still use Terrace’s normal product behaviour.
