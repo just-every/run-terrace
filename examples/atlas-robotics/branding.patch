@@ -1,0 +1,72 @@
+--- a/src/branding.json
++++ b/src/branding.json
+@@ -1,4 +1,4 @@
+ {
+-  "name": "Terrace",
+-  "primaryColor": "#12163A"
++  "name": "Atlas Robotics Housing",
++  "primaryColor": "#005C55"
+ }
+--- a/src/identity.ts
++++ b/src/identity.ts
+@@ -6,8 +6,8 @@
+ export const identity: EditionIdentity = {
+   product: branding.name,
+   deployment: branding.name,
+-  purpose: '{deployment} keeps leases, rent, repairs and owner statements in one place.',
+-  tagline: 'Rent in. Repairs done. Owners informed.',
++  purpose: '{deployment} coordinates short-term staff housing for warehouse robot deployments.',
++  tagline: 'Housing for Atlas field teams.',
+   signInPath: '/signin',
+   // The run site `rer deploy --site` publishes (deploy-site.json).
+   runSite: 'https://run-terrace.com',
+--- a/public/rer-theme.css
++++ b/public/rer-theme.css
+@@ -8,8 +8,8 @@
+   --rer-font-body:Figtree,Arial,sans-serif; --rer-font-heading:Geist,Arial,sans-serif;
+   --rer-page:#F6F5FD; --rer-surface:#FFFFFF; --rer-text:#12163A;
+   /* A control edge needs 3:1 on white: --field #BCB8D6 is 1.92:1. */
+-  --rer-muted:#45496A; --rer-border:#9492B0; --rer-focus:#6C4CFF;
+-  --rer-accent:#12163A; --rer-accent-text:#FFFFFF; --rer-link:#4A2FD6;
++  --rer-muted:#45496A; --rer-border:#9492B0; --rer-focus:#005C55;
++  --rer-accent:#005C55; --rer-accent-text:#FFFFFF; --rer-link:#005C55;
+   --rer-radius:16px; --rer-logo:url('/brand/mark.svg');
+ }
+ /* Self-hosted Geist (headings), Figtree (body) and JetBrains Mono (code), SIL Open Font License 1.1. */
+--- a/public/fonts/fonts.css
++++ b/public/fonts/fonts.css
+@@ -11,8 +11,8 @@
+ :root {
+   --page:#F6F5FD; --card:#FFFFFF; --card-inset:#F3F1FB;
+   --ink:#12163A; --body:#45496A; --muted:#6B6F8E; --rule:#E7E5F3; --field:#BCB8D6;
+-  --violet-deep:#4530C8; --accent:#6C4CFF; --violet-pale:#9F87FD;
+-  --accent-tint:#EFEBFF; --accent-ink:#4A2FD6;
++  --violet-deep:#4530C8; --accent:#005C55; --violet-pale:#9F87FD;
++  --accent-tint:#EFEBFF; --accent-ink:#005C55;
+   --green:#1E9A69; --green-tint:#DFF5EA; --green-ink:#0E7A4F;
+   --orange:#F47B2A; --orange-tint:#FEEEE2;
+   --red:#DE3B3F; --red-tint:#FDECEC; --red-ink:#C2262C;
+@@ -44,7 +44,7 @@
+ .rer-themed.rer-themed a:not(.action){color:var(--accent-ink);text-underline-offset:4px}
+ .rer-themed.rer-themed :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+ /* Fields: a thin violet border and a soft ring, never a heavy outline. */
+-.rer-themed.rer-themed input:not([type=checkbox]):not([type=hidden]):focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #6C4CFF2E}
++.rer-themed.rer-themed input:not([type=checkbox]):not([type=hidden]):focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #005C552E}
+ .rer-themed.rer-themed input[type=checkbox]{accent-color:var(--accent)}
+ @media(max-width:480px){
+  .rer-themed.rer-themed body{padding:72px 16px 40px}
+--- a/src/terrace/view.ts
++++ b/src/terrace/view.ts
+@@ -1,3 +1,4 @@
++import branding from '../branding.json'
+ import { fontHead } from '../base/font-head'
+ import { can, escape as e, type Context } from './core'
+ import { readsDocuments } from './documents'
+@@ -14,6 +15,6 @@
+ export async function page(c:Context,title:string,body:string,notice='',status=200,current='tenancy',head:Head={}) {
+  const links=[['tenancy','Tenancies'],['properties','Properties'],['ledger','Rent & arrears'],['work','Inspections & maintenance'],['import','Move in'],...(readsDocuments(c)?[['documents','Documents']]:[]),['settings','Data & access']]
+  const name=c.actor.displayName
+- const html=`<!doctype html><html lang="en" class="terrace-app"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} · Terrace</title><link rel="icon" href="/brand/mark.svg">${fontHead}<link rel="stylesheet" href="/rer-theme.css">${styles}<script type="module" src="/app/form-accessibility.js"></script></head><body data-view="${e(current)}"><a class="skip-link" href="#content">Skip to content</a><header class="app-header"><a class="app-brand" href="/app"><img src="/brand/mark.svg" alt="" width="36" height="24"><span data-rer-name>Terrace</span></a><nav class="app-nav" aria-label="Main navigation">${links.map(([tab,label])=>`<a href="/app?tab=${tab}"${tab===current?' aria-current="page"':''}>${label}</a>`).join('')}</nav><a class="person" href="/app?tab=settings" aria-label="Manage people" aria-describedby="people-tooltip">${avatar(name)}<span class="person-name">${e(name)}</span><span class="control-tooltip" id="people-tooltip" role="tooltip">Manage people</span></a></header><main id="content" tabindex="-1" aria-labelledby="page-heading"><div class="title-row"><div>${head.back??''}<p class="eyebrow">${e(head.eyebrow??eyebrowDate(localDate(c.now,c.zone??DEFAULT_ZONE)))}</p><h1 id="page-heading">${e(title)}<span class="dot" aria-hidden="true">.</span></h1><p class="boundary">Recorded rent and property operations. Trust accounting, collection and money movement stay in your existing systems.</p></div>${head.actions??''}</div>${notice?`<div role="status" class="notice">${e(notice)}</div>`:''}${body}</main><footer class="app-footer">Signed in with ${e(c.actor.role==='admin'?'manager':c.actor.role)} access · <a href="/app?tab=settings">Data & access</a></footer></body></html>`
++ const html=`<!doctype html><html lang="en" class="terrace-app"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} · ${e(branding.name)}</title><link rel="icon" href="/brand/mark.svg">${fontHead}<link rel="stylesheet" href="/rer-theme.css">${styles}<script type="module" src="/app/form-accessibility.js"></script></head><body data-view="${e(current)}"><a class="skip-link" href="#content">Skip to content</a><header class="app-header"><a class="app-brand" href="/app"><img src="/brand/mark.svg" alt="" width="36" height="24"><span data-rer-name>${e(branding.name)}</span></a><nav class="app-nav" aria-label="Main navigation">${links.map(([tab,label])=>`<a href="/app?tab=${tab}"${tab===current?' aria-current="page"':''}>${label}</a>`).join('')}</nav><a class="person" href="/app?tab=settings" aria-label="Manage people" aria-describedby="people-tooltip">${avatar(name)}<span class="person-name">${e(name)}</span><span class="control-tooltip" id="people-tooltip" role="tooltip">Manage people</span></a></header><main id="content" tabindex="-1" aria-labelledby="page-heading"><div class="title-row"><div>${head.back??''}<p class="eyebrow">${e(head.eyebrow??eyebrowDate(localDate(c.now,c.zone??DEFAULT_ZONE)))}</p><h1 id="page-heading">${e(title)}<span class="dot" aria-hidden="true">.</span></h1><p class="boundary">Staff housing leases, inspections and repairs for Atlas field teams. Record rent paid through Finance.</p></div>${head.actions??''}</div>${notice?`<div role="status" class="notice">${e(notice)}</div>`:''}${body}</main><footer class="app-footer">Signed in with ${e(c.actor.role==='admin'?'manager':c.actor.role)} access · <a href="/app?tab=settings">Data & access</a></footer></body></html>`
+  return new Response(html,{status,headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin','content-security-policy':`default-src 'none'; base-uri 'none'; form-action 'self'${current==='ledger'&&can(c,'payment.card')?' https://checkout.stripe.com':''}; frame-ancestors 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; media-src 'self'`}})
+ }

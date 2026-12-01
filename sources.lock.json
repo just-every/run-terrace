@@ -152,6 +152,10 @@
       "sha256": "6f1c3f77ef887aa943b20e9e4826bba3a5d6da38a39d29fee12260f38d29af5b",
       "executable": false
     },
+    "docs/adapting-terrace.md": {
+      "sha256": "4565d72212cf6eb952618d0cee46c12fb68d5555715d1841277d38a7bb5a0218",
+      "executable": false
+    },
     "docs/agent-door-adoption.md": {
       "sha256": "9df625e9fcc4d8717d6c6c6c432fe4a33432fcc4cbe424252590d5158ca53140",
       "executable": false
@@ -161,7 +165,7 @@
       "executable": false
     },
     "docs/backup-and-restore.md": {
-      "sha256": "f03d35eeedb37d2153fb595c8c634dddd7ac3913d8e91134ed6effb662fb3d25",
+      "sha256": "afd08ff1d44333d71cebb1c81da0b4bba6e5f2e25c980f8a23855070caf2408e",
       "executable": false
     },
     "docs/bank-reconciliation.md": {
@@ -482,6 +486,26 @@
     },
     "edition.json": {
       "sha256": "bd6a0c592875e1272bfc41c51b0c91a19a55d93b1d8c895a97bd63642b52b247",
+      "executable": false
+    },
+    "examples/atlas-robotics/adaptation.test.mjs": {
+      "sha256": "72f3f7e1eab90a5c9786520a49b80752f1db471adfc022ccb33080a50c29c2ca",
+      "executable": false
+    },
+    "examples/atlas-robotics/branding.patch": {
+      "sha256": "b480d16ec517a453e568bac2842b71e8e567544d07748d27ac86b6c755362d9e",
+      "executable": false
+    },
+    "examples/atlas-robotics/commissioning-report.json": {
+      "sha256": "a1eed1a229d1c802ad3ff46931de33fdec2f80e03051e7234b0f807ca7963b88",
+      "executable": false
+    },
+    "examples/atlas-robotics/README.md": {
+      "sha256": "4f54828e0afd263887cd74816d3561385eec5aff9c17341c668c9a126fe0bcf1",
+      "executable": false
+    },
+    "examples/atlas-robotics/renewal-template.json": {
+      "sha256": "f2b04846e2b1c1efd06673eda182fbf976b6a15e51de3a438c467c68a0a47c22",
       "executable": false
     },
     "fixtures/terrace-tenancies.csv": {
@@ -1253,7 +1277,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "28cd40c460195422f0401ae1bb93d8f9a3a80f4e17fb8f748cad8b254a67ed7a",
+      "sha256": "2a2f6f7f916a56373bc3ff5e8cafd001c5a319595b90a1663a1cd25901367a81",
       "executable": false
     },
     "release-history/0.1.0.json": {
@@ -1285,7 +1309,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "12f1f92f8b7c935d884ae00a60181fc9d3afa63bbcb997be92a9fe3887a0b500",
+      "sha256": "2b6b565dcb13079d606883b36c4cfbba9928b8622190ed71e0223ac5253ce56e",
       "executable": false
     },
     "rer-project.json": {
@@ -4349,7 +4373,7 @@
       "executable": false
     },
     "src/terrace/custom-view.ts": {
-      "sha256": "1f4d387d1d927fb2df17928e31f73527f28eda97cd848fe9e43679d53c02532b",
+      "sha256": "09b69ad5efb2d875499d40c63579f6874e020fe1d55578bab1516c54d982e57f",
       "executable": false
     },
     "src/terrace/data.ts": {
@@ -4853,7 +4877,7 @@
       "executable": false
     },
     "src/terrace/readable-export.ts": {
-      "sha256": "6b7ea2ac78c722db69280a2b3a37ba515574712e4eb5da0b1734d844bcf041af",
+      "sha256": "4e33693ccb55f825c697f283ec2a9ed4937f0497972e710c555bff80246efcd9",
       "executable": false
     },
     "src/terrace/reconcile-commands.ts": {
@@ -5169,11 +5193,11 @@
       "executable": false
     },
     "src/terrace/workflow-scheduler.ts": {
-      "sha256": "509fcd8a3b96d772e765e0e9dd73eed48e5541da5292ea516dab09f99f8834d1",
+      "sha256": "bc32fc4885466b8f0e27967148e86d86cfda401317c279a42507ab7bc843d757",
       "executable": false
     },
     "src/terrace/workflow-spec.ts": {
-      "sha256": "eb3582fa264e460a546ad02d2844ce6d8bd316caa8c28c02b33014fd721faf43",
+      "sha256": "1782358f71daf32f65f3d25141371d63bd28547fa224e7457c0573e8ec0a2bef",
       "executable": false
     },
     "src/terrace/workflow-subjects.ts": {
@@ -5181,7 +5205,7 @@
       "executable": false
     },
     "src/terrace/workflow-view.ts": {
-      "sha256": "1ba3b3f04edde2430fe629b293db15112bebc9ff605082e4c9fd0fe1ee1caf92",
+      "sha256": "9c0c6071e668edba90dba6769057b2813a4786f65f6ec48622b13282c516dfad",
       "executable": false
     },
     "src/terrace/workflows.ts": {

@@ -68,6 +68,12 @@ unknown. SAFE-009 target bounds are shown separately from unavailable hosted
 reference measurements; local readiness runs establish no qualified capacity.
 The authenticated owner-only read endpoint is documented in [API.md](API.md).
 
+## Adapt your checkout
+
+[Adapt Terrace](docs/adapting-terrace.md) walks through an installation brand,
+a custom field and filtered CSV, and a property-scoped workflow. The
+[Atlas Robotics example](examples/atlas-robotics/README.md) provides a concrete recipe.
+
 ## Backup, restore and checks
 
 The browser accepts restore uploads up to 20 MB. The CLI supports larger

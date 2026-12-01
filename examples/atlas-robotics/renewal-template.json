@@ -1,0 +1,19 @@
+{
+  "kind": "renewal",
+  "name": "Atlas housing renewal review",
+  "daysBeforeLeaseEnd": 60,
+  "contactLimit": 1,
+  "reference": "Atlas Facilities housing policy FAC-12",
+  "steps": [
+    {
+      "kind": "task",
+      "title": "Check the commissioning rotation and confirm housing demand",
+      "dueDays": 5
+    },
+    {
+      "kind": "task",
+      "title": "Record the Facilities extension or relocation decision",
+      "dueDays": 10
+    }
+  ]
+}
