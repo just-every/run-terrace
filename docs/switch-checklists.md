@@ -916,7 +916,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for ai maintenance urgency follow-up. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [AGENT-003](#clause-agent-003) (missing); [WORK-001](#clause-work-001) (partial)
+**Related replacements:** [AGENT-003](#clause-agent-003) (partial); [WORK-001](#clause-work-001) (partial)
 
 **Official source:** [af-smart-blog](https://www.appfolio.com/blog/smart-maintenance), captured 2026-11-05; section “So how does it work?”, [capture](switch-checklist-sources/af-smart-blog.txt) line 21.
 
@@ -926,7 +926,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for maintenance emergency troubleshooting and preferred-vendor dispatch. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [AGENT-003](#clause-agent-003) (missing); [WORK-001](#clause-work-001) (partial); [WORK-004](#clause-work-004) (done)
+**Related replacements:** [AGENT-003](#clause-agent-003) (partial); [WORK-001](#clause-work-001) (partial); [WORK-004](#clause-work-004) (done)
 
 **Official source:** [af-smart-blog](https://www.appfolio.com/blog/smart-maintenance), captured 2026-11-05; section “So how does it work?”, [capture](switch-checklist-sources/af-smart-blog.txt) line 23.
 
@@ -1246,7 +1246,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for multilingual around-the-clock resident response. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [AGENT-003](#clause-agent-003) (missing)
+**Related replacements:** [AGENT-003](#clause-agent-003) (partial)
 
 **Official source:** [af-communication](https://www.appfolio.com/property-manager/communication-service), captured 2026-11-05; section “Agentic AI Workflows”, [capture](switch-checklist-sources/af-communication.txt) line 38.
 
@@ -1256,7 +1256,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for resident request to technician dispatch. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [AGENT-003](#clause-agent-003) (missing); [WORK-004](#clause-work-004) (done)
+**Related replacements:** [AGENT-003](#clause-agent-003) (partial); [WORK-004](#clause-work-004) (done)
 
 **Official source:** [af-communication](https://www.appfolio.com/property-manager/communication-service), captured 2026-11-05; section “Agentic AI Workflows”, [capture](switch-checklist-sources/af-communication.txt) line 39.
 
@@ -1286,7 +1286,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for contextual suggested next actions. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [AGENT-003](#clause-agent-003) (missing)
+**Related replacements:** [AGENT-003](#clause-agent-003) (partial)
 
 **Official source:** [af-communication](https://www.appfolio.com/property-manager/communication-service), captured 2026-11-05; section “Centralized Inbox”, [capture](switch-checklist-sources/af-communication.txt) line 45.
 
@@ -1296,7 +1296,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for personalized suggested message replies. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [AGENT-003](#clause-agent-003) (missing)
+**Related replacements:** [AGENT-003](#clause-agent-003) (partial)
 
 **Official source:** [af-communication](https://www.appfolio.com/property-manager/communication-service), captured 2026-11-05; section “Centralized Inbox”, [capture](switch-checklist-sources/af-communication.txt) line 46.
 
@@ -1996,7 +1996,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Unified maintenance intake coordination and feedback remains a named gap: no current passed Terrace replacement acceptance qualifies the documented actor, public door, prerequisites and outcome. Product boundaries and partner referrals do not remove the workflow.
 
-**Related replacements:** [AGENT-003](#clause-agent-003) (missing)
+**Related replacements:** [AGENT-003](#clause-agent-003) (partial)
 
 **Official source:** [af-platform](https://www.appfolio.com/property-manager), captured 2026-11-05; section “Maintenance”, [capture](switch-checklist-sources/af-platform.txt) line 30.
 
@@ -8287,11 +8287,11 @@ Acceptance source SHA-256: `5820ca4cecd3e7ec456fdcabb5aca17d06595762253a31b26bb4
 
 ### Clause AGENT-003
 
-**Investigate deposit and close exceptions — missing.**
+**Investigate deposit and close exceptions — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/reconcile.mjs` through `tests/terrace.test.mjs`: scoped duplicate receipt links across the bank, resident, property and owner ledgers, including earlier statements; read-only proposals; dated owner shares and scoped bill revision evidence; blocked sign-off and close through bill approval; and fresh sign-off after noncash corrections. `tests/reconcile-browser.mjs`: a bookkeeper follows the matched bank line and records the reviewed receipt reversal from the linked journal entry.
 
-**Remaining clause gap:** Deposit and bank exception investigation and source-linked correction agent are absent.
+**Remaining clause gap:** Dedicated missing-deposit and stale-item investigations, processor settlement evidence and agent follow-up remain outstanding.
 
 Acceptance source SHA-256: `c6c11a6844e6e791d120d90465bb6945f182140dad96e40d35e6e8534ca73d7c`.
 

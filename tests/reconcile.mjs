@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {installation} from './api/harness.mjs'
+import {installation,tenancyInput} from './api/harness.mjs'
 export async function journey({assets=false,inspect}={}){
  const h=await installation({assets})
  try{
@@ -70,5 +70,148 @@ export async function journey({assets=false,inspect}={}){
   const archive=await(await h.request('/api/backup')).text(),fresh=await installation()
   try{await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'reconcile.rer')});const restored=await(await fresh.request('/api/reconcile?statementId='+statementId)).json();assert.deepEqual(restored.selected,before);assert.equal(await(await fresh.request('/api/reconcile-original?statementId='+statementId)).text(),csv)}finally{await fresh.close()}
   if(inspect)await inspect({phase:'signed',h,statementId})
+ }finally{await h.close()}
+}
+
+export async function exceptionJourney({assets=false,approveDuplicate}={}){
+ const h=await installation({assets,now:'2026-10-22T18:00:00Z'})
+ try{
+  const month='2026-09',day=month+'-10'
+  const portfolio=await h.command('portfolio.add',{name:'Exception portfolio'})
+  const property=await h.command('property.add',{portfolioId:portfolio.id,name:'Juniper House',address:'1 Juniper Lane, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})
+  const other=await h.command('portfolio.add',{name:'Other exception portfolio'})
+  const otherProperty=await h.command('property.add',{portfolioId:other.id,name:'Private allocation',address:'2 Juniper Lane, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})
+  const unit=await h.command('unit.add',{propertyId:property.id,identifier:'A',bedrooms:'2',bathrooms:'1'})
+  const owner=await h.command('owner.add',{kind:'individual',legalName:'Original Owner',email:'original-owner@example.test',mailingAddress:'1 Juniper Lane'})
+  const buyer=await h.command('owner.add',{kind:'individual',legalName:'New Owner',email:'new-owner@example.test',mailingAddress:'2 Juniper Lane'})
+  await h.command('ownership.set',{propertyId:property.id,effectiveFrom:'2025-01-01',reason:'Original ownership',shares:[{ownerId:owner.id,percent:'100'}]})
+  await h.command('agreement.set',{propertyId:property.id,starts:'2025-01-01',feePercent:'0',reserve:'0',reference:'Juniper management agreement'})
+  await h.command('ownership.set',{propertyId:otherProperty.id,effectiveFrom:'2025-01-01',reason:'Other ownership',shares:[{ownerId:buyer.id,percent:'100'}]})
+  await h.command('agreement.set',{propertyId:otherProperty.id,starts:'2025-01-01',feePercent:'0',reserve:'0',reference:'Other management agreement'})
+  const tenancy=await h.command('tenancy.create',{...tenancyInput,unitId:unit.id})
+  await h.command('company.save',{name:'Synthetic Terrace',timeZone:'America/Los_Angeles',officeEmail:'office@example.test',officePhone:'510-555-0101',officeAddress:'1 Juniper Lane'})
+  await h.stepUp()
+  const entity=await h.command('entity.add',{legalName:'Synthetic Terrace LLC',ein:'12-3456789'})
+  const bank=await h.command('trust.account.add',{entityId:entity.id,name:'Juniper rent trust',purpose:'rent_trust',bankName:'Synthetic Bank',last4:'1020'})
+  await h.command('trust.map',{propertyId:property.id,bankId:bank.id,fund:'operating',primary:true,reference:'Juniper account mapping'})
+  const charge=await h.command('rent.charge',{tenancyId:tenancy.id,dueDate:day,amount:'300.00',description:'September rent',reference:'Juniper September rent'})
+  const recordReceipt=(reference,receivedDate=day)=>h.command('rent.receipt',{chargeId:charge.id,amount:'100.00',receivedDate,method:'check',reference})
+  const original=await recordReceipt('Juniper check 301')
+  const duplicate=await recordReceipt('Juniper second entry for check 301')
+  const separate=await recordReceipt('Juniper check 302',month+'-11')
+  const csv=`id,date,amount,description\ncheck-301,${day},100.00,Check 301\ncheck-302,${month}-11,100.00,Check 302\n`
+  const {statementId}=await h.formCommand('reconcile.import',{bankId:bank.id,from:month+'-01',to:month+'-30',opening:'0',closing:'200',format:'csv',reviewed:'on',reference:'Reviewed Juniper September statement',file:new File([csv],'bank.csv')})
+  await h.command('operator.invite',{displayName:'Juniper bookkeeper',email:'juniper-books@example.test',role:'bookkeeper',portfolioIds:[portfolio.id,other.id]})
+  const bookkeeper=await h.accept('juniper-books@example.test')
+  const read=async(path,as=bookkeeper)=>{const response=await h.request(path,{as});assert.equal(response.status,200,await response.clone().text());return response.json()}
+  const reconcilePath='/api/reconcile?statementId='+statementId
+  const get=async()=> (await read(reconcilePath)).selected
+  const journal=filter=>read('/api/journal?'+new URLSearchParams(filter))
+  const snapshot=async()=>({resident:(await h.state(tenancy.id)).ledger,property:await journal({propertyId:property.id}),owner:await journal({ownerId:owner.id})})
+  const before=await snapshot()
+  const propertyEntry=receipt=>before.property.entries.find(entry=>entry.source_kind==='receipt'&&entry.source_id===receipt.id)
+  for(const [bankKey,receipt] of [['check-301',original],['check-302',separate]])await h.command('reconcile.match',{statementId,bankKey,sources:['journal:'+propertyEntry(receipt).id],reference:'Compared to bank evidence'},{as:bookkeeper})
+
+  const proposed=await get(),groups=proposed.exceptions.duplicateReceipts
+  assert.equal(groups.length,1)
+  assert.deepEqual(groups[0].proposedReceiptIds,[duplicate.id])
+  assert.deepEqual(new Set(groups[0].receipts.map(receipt=>receipt.id)),new Set([original.id,duplicate.id]))
+  for(const receipt of groups[0].receipts){
+   const residentSource=before.resident.receipts.find(row=>row.id===receipt.id)
+   const propertySource=propertyEntry(receipt),ownerSource=before.owner.entries.find(entry=>entry.id===propertySource.id)
+   assert.deepEqual([receipt.tenancyId,receipt.chargeId,receipt.reference,receipt.amountCents],[tenancy.id,residentSource.charge_id,residentSource.reference,residentSource.amount_cents])
+   assert.deepEqual(receipt.entries.map(entry=>[entry.id,entry.propertyId,entry.ownerId,entry.amountCents]),[[ownerSource.id,propertySource.property_id,ownerSource.owner_key,10000]])
+   assert.equal(receipt.entries[0].bankKey,receipt.id===original.id?'check-301':null)
+   assert.equal(receipt.entries[0].bankStatementId,receipt.id===original.id?statementId:null)
+  }
+  const later=await h.formCommand('reconcile.import',{bankId:bank.id,from:'2026-10-01',to:'2026-10-02',opening:'200',closing:'200',format:'csv',reviewed:'on',reference:'October bank carry-forward',file:new File(['id,date,amount,description\n'],'later.csv')})
+  const laterPath='/app?tab=reconcile&statementId='+later.statementId
+  const laterPage=await h.request(laterPath,{as:bookkeeper})
+  assert.equal(laterPage.status,200)
+  assert.ok((await laterPage.text()).includes(`statementId=${statementId}#bank-line-check-301`),'earlier bank matches still link to their evidence')
+  const page=await h.request('/app?tab=reconcile&statementId='+statementId,{as:bookkeeper})
+  assert.equal(page.status,200)
+  const html=await page.text(),duplicateEntry=propertyEntry(duplicate)
+  assert.match(html,/Proposed corrections/)
+  assert.match(html,/Suspected duplicate receipt/)
+  assert.match(html,/Exceptions prevent sign-off/)
+  assert.ok(html.includes('href="#bank-line-check-301"'))
+  assert.ok(html.includes(`tenancy=${tenancy.id}#receipt-${duplicate.id}`))
+  assert.ok(html.includes(`propertyId=${property.id}#entry-${encodeURIComponent(duplicateEntry.id)}`))
+  assert.ok(html.includes(`ownerId=${owner.id}#entry-${encodeURIComponent(duplicateEntry.id)}`))
+  assert.ok((await (await h.request('/app?tab=ledger&tenancy='+tenancy.id,{as:bookkeeper})).text()).includes(`id="receipt-${duplicate.id}"`))
+  assert.deepEqual(await snapshot(),before,'reading and proposing corrections leaves all three ledgers intact')
+  assert.deepEqual([proposed.bankCents,proposed.bookCents,proposed.beneficiaryCents,proposed.differenceCents,proposed.clean],[20000,30000,30000,-10000,false])
+  await h.command('reconcile.signoff',{statementId},{as:bookkeeper,status:409})
+  await h.command('reconcile.outstanding',{statementId,sourceKey:'journal:'+duplicateEntry.id,kind:'deposit',reference:'Needs review'},{as:bookkeeper})
+  assert.equal((await get()).differenceCents,0)
+  await h.command('reconcile.signoff',{statementId},{as:bookkeeper,status:409})
+  for(const item of ['receipts','deposits','exceptions'])await h.command('period.signoff',{month,item,note:'Reviewed checklist'})
+  assert.equal((await h.command('period.close',{month},{status:409})).error,'bank_reconciliation')
+
+  const reversal={receiptId:duplicate.id,day,reference:'Juniper duplicate corrected',reason:'Bank shows only one check 301'}
+  if(approveDuplicate)await approveDuplicate({h,bookkeeper,statementId,entryId:duplicateEntry.id,reversal})
+  else await h.command('rent.reverse-receipt',reversal,{as:bookkeeper})
+  const after=await snapshot(),residentReversal=after.resident.receipts.find(row=>row.reversal_of===duplicate.id)
+  assert.equal(residentReversal?.reference,reversal.reference)
+  const reversalEntry=after.owner.entries.find(entry=>entry.source_id===residentReversal.id)
+  assert.equal(after.resident.balanceCents,before.resident.balanceCents+10000)
+  assert.equal(after.property.entries.find(entry=>entry.id===reversalEntry.id).reversal_of,duplicateEntry.id)
+  const corrected=await get()
+  assert.deepEqual(corrected.exceptions.duplicateReceipts,[])
+  assert.equal(corrected.sources.find(source=>source.key==='journal:'+duplicateEntry.id).offsetBy,'journal:'+reversalEntry.id)
+  assert.deepEqual([corrected.bookCents,corrected.beneficiaryCents,corrected.differenceCents,corrected.clean],[20000,20000,0,true])
+  await h.command('reconcile.signoff',{statementId},{as:bookkeeper})
+  const originalSignoff=(await get()).currentSignoff.id
+
+  const repairDay=month+'-20',repair={propertyId:property.id,day:repairDay,reference:'Juniper plumbing invoice',lines:[{account:'expense',debit:2500,credit:0},{account:'payable',debit:0,credit:2500}]}
+  const wrong=await h.command('journal.post',{...repair,ownerId:owner.id},{as:bookkeeper})
+  const vendor=await h.command('vendor.add',{name:'Clear Plumbing',email:'plumbing@example.test',phone:'510-555-0101',specialties:'plumbing',serviceAreas:'Oakland',w9:'received',insuranceExpires:'2036-12-31',rate:'100.00',standing:'approved'})
+  const invoice={vendorId:vendor.id,invoiceNumber:'Juniper-119',date:month+'-18',lines:[{description:'Boiler service',code:'repairs',amount:'85.00',tax:'0'}],allocations:[{propertyId:property.id,amount:'75.00'},{propertyId:otherProperty.id,amount:'10.00'}]}
+  const bill=await h.command('bill.create',{...invoice,original:{name:'invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nSynthetic reviewed Juniper invoice\n%%EOF').toString('base64')}},{as:bookkeeper})
+  await h.command('bill.approve',{billId:bill.id,version:bill.version})
+  assert.ok((await get()).currentSignoff,'posted under ownership known at the time')
+  const jointOwnership=await h.command('ownership.set',{propertyId:property.id,effectiveFrom:month+'-15',reason:'Recorded partial sale',shares:[{ownerId:owner.id,percent:'60'},{ownerId:buyer.id,percent:'40'}]})
+  const datedOwnership=await h.command('ownership.set',{propertyId:property.id,effectiveFrom:month+'-19',reason:'Recorded completed sale',shares:[{ownerId:buyer.id,percent:'100'}]})
+  const disputed=await get(),allocations=disputed.exceptions.ownerMisallocations,allocation=allocations.find(item=>item.entryId===wrong.id)
+  assert.equal(allocations.length,2)
+  assert.deepEqual([allocation.entryId,allocation.reference,allocation.propertyId,allocation.ownerId,allocation.amountCents,allocation.ownershipId],[wrong.id,repair.reference,property.id,owner.id,2500,datedOwnership.id])
+  assert.deepEqual(allocation.expectedOwners,[{id:buyer.id,name:'New Owner',shareBp:10000}])
+  const billAllocation=allocations.find(item=>item.billId===bill.id)
+  assert.deepEqual([billAllocation.sourceKind,billAllocation.billVersion,billAllocation.amountCents,billAllocation.expectedCents,billAllocation.ownershipId],['bill',bill.version,7500,4500,jointOwnership.id])
+  assert.deepEqual([disputed.bookCents,disputed.differenceCents,disputed.currentSignoff,disputed.clean],[20000,0,null,false])
+  const allocationPage=await (await h.request('/app?tab=reconcile&statementId='+statementId,{as:bookkeeper})).text()
+  assert.match(allocationPage,/Suspected owner charge misallocation/)
+  assert.match(allocationPage,/New Owner \(100%\)/)
+  assert.ok(allocationPage.includes(`tab=bills#bill-${bill.id}`))
+  assert.ok((await (await h.request('/app?tab=bills',{as:bookkeeper})).text()).includes(`id="bill-${bill.id}"`))
+  await h.command('reconcile.signoff',{statementId},{as:bookkeeper,status:409})
+  assert.equal((await h.command('period.close',{month},{status:409})).error,'bank_reconciliation')
+  await h.command('operator.invite',{displayName:'Juniper reviewer',email:'juniper-reviewer@example.test',role:'bookkeeper',portfolioIds:[portfolio.id]})
+  const limited=await h.accept('juniper-reviewer@example.test')
+  const limitedView=(await read(reconcilePath,limited)).selected
+  const restricted=limitedView.exceptions.ownerMisallocations.find(item=>item.sourceKind==='bill')
+  assert.deepEqual([restricted.propertyId,restricted.billId,restricted.billVersion,restricted.reference],[property.id,null,null,'Restricted vendor bill'])
+  assert.ok(!JSON.stringify(limitedView).includes(otherProperty.id))
+  assert.ok(!(await (await h.request('/app?tab=reconcile&statementId='+statementId,{as:limited})).text()).includes(`tab=bills#bill-${bill.id}`))
+  await h.command('operator.invite',{displayName:'Other bookkeeper',email:'other-exceptions@example.test',role:'bookkeeper',portfolioIds:[other.id]})
+  const outOfScope=await h.accept('other-exceptions@example.test')
+  assert.equal((await h.request(reconcilePath,{as:outOfScope})).status,404)
+  assert.equal((await h.request('/app?tab=reconcile&statementId='+statementId,{as:outOfScope})).status,404)
+  await h.command('journal.reverse',{entryId:wrong.id,day:repairDay,reference:'Reverse plumbing charge for former owner'},{as:bookkeeper})
+  await h.command('journal.post',{...repair,ownerId:buyer.id},{as:bookkeeper})
+  const revision=await h.command('bill.revise',{...invoice,billId:bill.id,version:bill.version},{as:bookkeeper})
+  const pending=await get()
+  assert.deepEqual(pending.exceptions.ownerMisallocations.map(item=>[item.billId,item.awaitingBillApproval]),[[bill.id,true]])
+  assert.equal(pending.differenceCents,0)
+  await h.command('reconcile.signoff',{statementId},{as:bookkeeper,status:409})
+  await h.command('period.close',{month},{status:409})
+  await h.command('bill.approve',{billId:bill.id,version:revision.version})
+  assert.ok((await journal({ownerId:buyer.id})).entries.some(entry=>entry.source_kind==='bill'&&entry.reference===bill.id))
+  assert.deepEqual((await get()).exceptions.ownerMisallocations,[])
+  assert.equal((await get()).currentSignoff,null,'corrected noncash allocations require a new sign-off')
+  await h.command('reconcile.signoff',{statementId},{as:bookkeeper})
+  assert.notEqual((await get()).currentSignoff.id,originalSignoff)
+  await h.command('period.close',{month})
  }finally{await h.close()}
 }
