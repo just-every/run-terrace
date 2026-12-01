@@ -299,6 +299,17 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   assert.equal((await estimate('vendor1',{version:reassignedVersion})).status,404)
   assert.equal((await appointmentReply('vendor1',{version:'3'})).status,404)
   const declined=await respond('vendor2',{version:reassignedVersion,outcome:'declined'});assert.equal(declined.status,200,await declined.clone().text());assert.equal((await declined.json()).outcome,'declined')
+  const payeeCorrection=await billFor(river.id,np.id,'PAYEE-CORRECTION')
+  const priorFile=(await data('vendor1','/portal/api/vendor')).invoices.find(b=>b.id===payeeCorrection.id).files[0]
+  await r.command('bill.revise',{billId:payeeCorrection.id,version:1,vendorId:bay.id,invoiceNumber:'INV-PAYEE-CORRECTION',date:'2026-10-05',lines:[{description:'Repair',code:'repairs',amount:'100'}],allocations:[{propertyId:np.id,amount:'100'}],correctedOriginal:pdf('CORRECTED-PAYEE')})
+  for(const k of ['vendor1','vendor2'])assert.equal((await get(k,priorFile.url)).status,401)
+  await again('vendor1','river@example.test');await again('vendor2','bay@example.test')
+  const payeeFiles=(await data('vendor2','/portal/api/vendor')).invoices.find(b=>b.id===payeeCorrection.id).files
+  assert.deepEqual(payeeFiles.map(f=>f.name),['invoice-CORRECTED-PAYEE.pdf'])
+  assert.equal((await get('vendor2',priorFile.url)).status,404,'a corrected payee cannot download the previous supplier’s original')
+  assert.equal((await get('vendor1',payeeFiles[0].url)).status,404)
+  assert.equal((await get('vendor2',payeeFiles[0].url)).status,200)
+  assert.equal((await r.request('/api/bill-attachment?id='+priorFile.id)).status,200,'staff retain access to both originals')
   await inspect?.({phase:'portal-people',r,north,cookies})
   // Revoking one grant ends that record at once; revoking a person ends their sessions, links and every grant.
   const delegateId=(await data('delegate','/portal/api/me')).grants[0].id,revokeAs=(k,grantId,opts={})=>r.request('/portal/delegate/revoke',{method:'POST',as:cookies[k],form:new URLSearchParams({grantId}),...opts})

@@ -832,17 +832,20 @@ test('PORT-001: a US company in USD, two property time zones across daylight sav
  // REPORT-001: an as-of rent roll before and after a scheduled move-in and renewal, its downloads, and one month's collections.
  await h.command('unit.update',{unitId:upper.id,bedrooms:'2',bathrooms:'1',amenities:'Washer/dryer, Parking',marketRent:'2500.00'})
  await h.command('unit.update',{unitId:lower.id,bedrooms:'3',bathrooms:'1.5',amenities:'Yard',marketRent:'2950.00'})
- const moveIn=await h.command('tenancy.create',{...tenancyInput,unitId:upper.id,tenantName:'Kai Moreno',tenantEmail:'kai@example.test',startDate:'2026-12-01',endDate:'2027-11-30',rent:'2550.00',cadence:'monthly'})
+ // The scheduled move-in starts on the first of the month after next, so it stays ahead of today and is never this month's new lease (ACCT-009 below).
+ const monthStart=n=>{const d=new Date(Date.parse(local.slice(0,8)+'01T00:00:00Z'));d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,10)}
+ const kaiStart=monthStart(2),kaiEnd=new Date(Date.parse(monthStart(14)+'T00:00:00Z')-864e5).toISOString().slice(0,10),beforeKai=monthStart(1).slice(0,8)+'15',afterKai=kaiStart.slice(0,8)+'15'
+ const moveIn=await h.command('tenancy.create',{...tenancyInput,unitId:upper.id,tenantName:'Kai Moreno',tenantEmail:'kai@example.test',startDate:kaiStart,endDate:kaiEnd,rent:'2550.00',cadence:'monthly'})
  const renewal=await h.command('renewal.prepare',{tenancyId:transfer.id,endDate:'2037-05-31',rent:'2500.00',source:'Renewal letter'},{as:member});await h.command('proposal.approve',{proposalId:renewal.id})
  const roll=async asOf=>(await(await h.request(`/api/rent-roll?asOf=${asOf}&propertyId=${duplex.id}`)).json())
- const before=await roll('2026-11-15'),after=await roll('2026-12-15'),renewed=await roll('2036-06-15')
+ const before=await roll(beforeKai),after=await roll(afterKai),renewed=await roll('2036-06-15')
  const st=(r,id)=>r.rows.find(x=>x.unitId===id)
  assert.deepEqual([before.totals.units,before.totals.occupiedUnits,before.totals.vacantUnits,before.totals.contractRent],[2,1,1,[{currency:'USD',cents:240000}]])
  assert.deepEqual([st(before,upper.id).state,st(before,upper.id).nextLease.tenancyId],['vacant, leased',moveIn.id])
  assert.deepEqual([after.totals.occupiedUnits,after.totals.vacantUnits,after.totals.contractRent,after.totals.marketRent],[2,0,[{currency:'USD',cents:495000}],[{currency:'USD',cents:545000}]])
  assert.deepEqual([st(renewed,lower.id).contractRentCents,st(after,lower.id).contractRentCents],[250000,240000],'the renewed rent applies after the earlier period ends')
- const vacantOnly=await(await h.request(`/api/rent-roll?asOf=2026-11-15&propertyId=${duplex.id}&occupancy=vacant`)).json();assert.deepEqual(vacantOnly.rows.map(x=>x.unitId),[upper.id])
- const dl=async f=>Buffer.from(await(await h.request(`/api/rent-roll?asOf=2026-11-15&propertyId=${duplex.id}&occupancy=vacant&format=${f}`)).arrayBuffer())
+ const vacantOnly=await(await h.request(`/api/rent-roll?asOf=${beforeKai}&propertyId=${duplex.id}&occupancy=vacant`)).json();assert.deepEqual(vacantOnly.rows.map(x=>x.unitId),[upper.id])
+ const dl=async f=>Buffer.from(await(await h.request(`/api/rent-roll?asOf=${beforeKai}&propertyId=${duplex.id}&occupancy=vacant&format=${f}`)).arrayBuffer())
  const [rollCsv,rollXlsx,rollPdf]=[await dl('csv'),await dl('xlsx'),await dl('pdf')]
  assert.match(rollCsv.toString(),/"East Bay","Linden Duplex","A","2","vacant, leased"/);assert.ok(!rollCsv.toString().includes('"B"'),'the download keeps the filter')
  assert.equal(rollXlsx.subarray(0,2).toString(),'PK');assert.ok(rollXlsx.toString('latin1').includes('<t>vacant, leased</t>'))
@@ -861,8 +864,8 @@ test('PORT-001: a US company in USD, two property time zones across daylight sav
  const usd=month.totals.find(x=>x.currency==='USD'),aud=month.totals.find(x=>x.currency==='AUD'),mine=month.leases.filter(l=>l.currency==='USD')
  assert.deepEqual([usd.billedCents,usd.collectedCents,usd.paidInFull,usd.leases,usd.pendingCents],[mine.reduce((s,l)=>s+l.billedCents,0),mine.reduce((s,l)=>s+l.collectedCents,0),mine.filter(l=>l.paidInFull).length,mine.length,0])
  assert.deepEqual([aud.billedCents,aud.collectedCents,aud.paidInFull],[185000,185000,1])
- const rollPage=await(await h.request(`/app?tab=properties&asOf=2026-12-15&propertyId=${duplex.id}&month=2026-02`)).text()
- assert.ok(rollPage.includes('As of Dec 15, 2026: 2 units · 2 occupied · 0 vacant'));assert.ok(rollPage.includes('A$1,850.00 collected of A$1,850.00 billed · 1 of 1 leases paid in full'))
+ const rollPage=await(await h.request(`/app?tab=properties&asOf=${afterKai}&propertyId=${duplex.id}&month=2026-02`)).text()
+ assert.ok(rollPage.includes(`As of ${new Date(afterKai+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}: 2 units · 2 occupied · 0 vacant`));assert.ok(rollPage.includes('A$1,850.00 collected of A$1,850.00 billed · 1 of 1 leases paid in full'))
  // ACCT-009: a dated 2026 fee schedule on the duplex; February's rent receipt and a new lease, then this month's approved renewal; replay charges nothing twice; the owner's override holds; each owner statement names the agreement.
  await h.command('agreement.set',{propertyId:duplex.id,starts:'2026-02-01',feePercent:'8',reserve:'500.00',leasingFee:'1000.00',renewalFee:'250.00',minimumFee:'300.00',feeTaxPercent:'4.5',markupPercent:'10',reference:'Management agreement 2026, schedule A'})
  const jo=await h.command('tenancy.create',{...tenancyInput,unitId:upper.id,tenantName:'Jo Lane',tenantEmail:'jo@example.test',startDate:'2026-02-15',endDate:'2026-11-30',rent:'2400.00',cadence:'monthly'})
@@ -873,8 +876,7 @@ test('PORT-001: a US company in USD, two property time zones across daylight sav
  assert.deepEqual([febFees.lines[0].sourceLabel,febFees.lines[0].baseCents,febFees.lines[0].rateBp,febFees.lines[0].agreementReference],['Receipt ACH-ROSA-02',160008,800,'Management agreement 2026, schedule A'],'each line shows its source and agreement')
  assert.equal((await h.command('fees.run',{propertyId:duplex.id,month:'2026-02'})).posted,0,'a replayed run charges nothing twice')
  const renewalMonth=local.slice(0,7),nowFees=await h.command('fees.run',{propertyId:duplex.id,month:renewalMonth})
- const moveInFees=renewalMonth==='2026-12'?[['leasing',ito.id,66670,3000],['leasing',holdings.id,33330,1500]]:[]
- assert.deepEqual(nowFees.lines.map(feeLine),[...moveInFees,['renewal',ito.id,16668,750],['renewal',holdings.id,8332,375]],'current-month renewal and any new lease, with no minimum until month end')
+ assert.deepEqual(nowFees.lines.map(feeLine),[['renewal',ito.id,16668,750],['renewal',holdings.id,8332,375]],'the renewal approved this month; no minimum until the month ends')
  const feeRows=(await(await h.mf.getD1Database('DB')).prepare("SELECT id,owner_id,kind FROM tt_fees WHERE property_id=? AND month='2026-02'").bind(duplex.id).all()).results,waived=feeRows.find(f=>f.kind==='minimum'&&f.owner_id===holdings.id)
  await h.command('fee.override',{feeId:waived.id,amount:'0',reason:'Minimum waived per owner email'},{as:member,status:403})
  await h.command('fee.override',{feeId:waived.id,amount:'0',reason:'Minimum waived per owner email'})
@@ -883,15 +885,11 @@ test('PORT-001: a US company in USD, two property time zones across daylight sav
  const feeStatement=async o=>(await(await h.request(`/api/owner-statement?ownerId=${o.id}&from=2026-02-01&to=${local}`)).json())
  const [itoFees,holdingsFees]=[await feeStatement(ito),await feeStatement(holdings)]
  assert.deepEqual(itoFees.rows.map(r=>[r.reference,r.allocatedCents,r.agreementReference]),[['ACH-ROSA-02',160008,'Management agreement 2026, schedule A']])
- const agreementLabel='Management agreement 2026, schedule A'
- const moveInFee=moveInFees.length?[['leasing',66670,agreementLabel]]:[]
- assert.deepEqual(itoFees.fees.map(f=>[f.kind,f.amountCents,f.agreementReference]),[['management',12801,agreementLabel],['leasing',66670,agreementLabel],['minimum',7201,agreementLabel],...moveInFee,['renewal',16668,agreementLabel]])
+ assert.deepEqual(itoFees.fees.map(f=>[f.kind,f.amountCents,f.agreementReference]),[['management',12801,'Management agreement 2026, schedule A'],['leasing',66670,'Management agreement 2026, schedule A'],['minimum',7201,'Management agreement 2026, schedule A'],['renewal',16668,'Management agreement 2026, schedule A']])
  assert.deepEqual(holdingsFees.fees.filter(f=>f.kind==='minimum').map(f=>[f.amountCents,f.taxCents,f.override]),[[3599,162,null],[-3599,-162,'Minimum waived per owner email']])
- const expectedCash=[160008-103340-4650-33335-(moveInFees.length?69670:0),79992-48061-2163-16665-(moveInFees.length?34830:0)]
- assert.deepEqual([itoFees.cash.availableCents,holdingsFees.cash.availableCents],expectedCash,'owner cash after fees, tax and the reserve floor')
+ assert.deepEqual([itoFees.cash.availableCents,holdingsFees.cash.availableCents],[160008-103340-4650-33335,79992-48061-2163-16665],'owner cash after fees, tax and the reserve floor')
  const feeCsv=await(await h.request(`/api/owner-statement?ownerId=${holdings.id}&from=2026-02-01&to=${local}&format=csv`)).text()
- const cashCell=(expectedCash[1]/100).toFixed(2).replace(/^-/,"'-")
- for(const text of [agreementLabel,'Minimum waived per owner email',`"${cashCell}"`])assert.ok(feeCsv.includes(text),text)
+ for(const text of ['Management agreement 2026, schedule A','Minimum waived per owner email','"131.03"'])assert.ok(feeCsv.includes(text),text)
  assert.ok((await(await h.request('/app?tab=properties')).text()).includes('leasing fee $1,000.00 · renewal fee $250.00 · monthly minimum $300.00 · tax on fees 4.50% · vendor bill markup 10%'))
  // ACCT-016: March's water invoice split by occupant-days across the duplex's leases that authorize water recovery, approved by a second person; a reviewed parking tax rule taxes parking, not storage; tax collected is never owner income.
  const bk=await h.signIn('bookkeeper@example.test'),ac=await h.signIn('accountant@example.test')

@@ -42,6 +42,12 @@ export async function billCommand(c: Context,command: string,p: Row): Promise<Ro
  insist(Number(p.version)===b.version,'conflict','Reload the current bill revision.',409)
  if(command==='bill.revise'||command==='bill.attach') {
   const terms=command==='bill.revise'?{...await input(c,p),attachments:b.parsed.attachments??[]}:structuredClone(b.parsed)
+  if(command==='bill.revise') {
+   for(const a of b.parsed.allocations)if(a.jobId) {
+    insist(terms.allocations.some((next:Row)=>next.propertyId===a.propertyId&&next.jobId),
+     'work_link_required','Keep a linked work order on each existing repair allocation when revising this invoice.',409)
+   }
+  }
   await unique(c,terms,b.id)
   const version=b.version+1,corrected=p.correctedOriginal??(p.correctedInvoice instanceof File&&p.correctedInvoice.name?p.correctedInvoice:null)
   const a=command==='bill.attach'?await attachment(c,b.id,version,p.attachment??p.invoice,false):corrected?await attachment(c,b.id,version,corrected,true):null

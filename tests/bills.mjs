@@ -106,6 +106,10 @@ export async function journey() {
   assert.deepEqual(unmatched.authority.workReview.matches.map(m=>[m.line,m.completionId,m.source]),[[1,completion.id,'quote']])
   assert.equal((await h.command('bill.approve',{billId:workBill.id,version:1},{as:manager,status:409})).error,'bill_held')
   assert.equal(unmatched.expenses.length,0)
+  assert.equal((await h.command('bill.revise',{...base,billId:workBill.id,version:1,date:workDate,invoiceNumber:'WORK-LINK',lines:[repairLine],allocations:[{propertyId:a.id,amount:'25'}]},{status:409})).error,'work_link_required')
+  const repeatedLocation=await h.command('bill.create',{...base,date:workDate,invoiceNumber:'DUPLICATE-LOCATION',lines:[repairLine,{...repairLine,amount:'5',invoiceLocation:'PAGE 1,  ROW 1'}],allocations:[{propertyId:a.id,amount:'30',jobId:work.id}],original:pdf('duplicate-location')})
+  assert.match((await read()).bills.find(b=>b.id===repeatedLocation.id).authority.blockers.join(' '),/Line 2: this invoice location is already matched/)
+  assert.equal((await h.command('bill.approve',{billId:repeatedLocation.id,version:1},{as:manager,status:409})).error,'bill_held')
   const heldPage=await(await h.request('/app?tab=bills',{as:manager})).text()
   assert.match(heldPage,/Repair invoice review/)
   assert.match(heldPage,/Line 2: charge is unsupported/)
@@ -184,6 +188,12 @@ export async function journey() {
    const rows=await(await fresh.request('/api/bills')).json();assert.equal(rows.bills.length,(await read()).bills.length)
    const copy=await fresh.request('/api/bill-attachment?id='+attachment.id);assert.equal(await copy.text(),Buffer.from(base.original.base64,'base64').toString())
    assert.ok(rows.bills.find(x=>x.id===bill.id).approvals.length>=3)
+   const restoredReview=rows.bills.find(x=>x.id===workBill.id)
+   assert.deepEqual(restoredReview.revisions,corrected.revisions)
+   assert.deepEqual(restoredReview.approvals,corrected.approvals)
+   assert.deepEqual(restoredReview.expenses,corrected.expenses)
+   const correctedCopy=await fresh.request('/api/bill-attachment?id='+correctedOriginal.id)
+   assert.deepEqual(Buffer.from(await correctedCopy.arrayBuffer()),Buffer.from(pdf('corrected-work').base64,'base64'))
   }finally{await fresh.close()}
   return {billId:bill.id,generated:generated.map(x=>x.id)}
  }finally{await h.close()}

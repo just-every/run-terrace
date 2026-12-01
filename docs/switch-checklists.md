@@ -8919,7 +8919,7 @@ Acceptance source SHA-256: `ef3b6e006fd460efa9671c45e3eaafdc89ce53c20361aa5acf47
 
 **Match invoice work and owner charge — missing.**
 
-**Evidence:** `tests/bills.mjs`, through the ACCT-007 and WORK-009 journey in `tests/terrace.test.mjs`: staff cite locations in the retained invoice and match repair lines to the approved quote or recorded labor and materials on completed work. An unsupported charge below the spending limit holds approval; the corrected revision posts one owner expense. `src/terrace/bills-input.ts`; `src/terrace/bills-authority.ts`; `src/terrace/bills-view.ts`; `migrations/core/0119_bill_work_review.sql` preserve the review and redact invoice locations under SAFE-004.
+**Evidence:** `tests/bills.mjs`, through the ACCT-007 and WORK-009 journey in `tests/terrace.test.mjs`: staff cite locations in the retained invoice and match repair lines to the approved quote or recorded labor and materials on completed work. An unsupported charge below the spending limit holds approval, and the corrected revision posts one owner expense. Revisions preserve repair links, each repair line on a property has a distinct original location, and backup and restore retain the exact review evidence and corrected original. `src/terrace/bills-input.ts`; `src/terrace/bills-authority.ts`; `src/terrace/bills-view.ts`; `migrations/core/0119_bill_work_review.sql` preserve the review and redact invoice locations under SAFE-004.
 
 **Remaining clause gap:** Automatic invoice extraction, settlement linkage and invoiced maintenance-report costs remain outstanding. WORK-009 remains missing until ACCT-008 and ACCT-012 ship.
 

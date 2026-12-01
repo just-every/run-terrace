@@ -38,7 +38,9 @@ export async function billAuthority(c: Context, b: Row) {
  const terms=b.parsed, data=await ownershipData(c), reasons:string[]=[], blockers:string[]=[], properties:Row[]=[],guards:D1PreparedStatement[]=[]
  const working=b.state==='pending'&&terms.allocations.some((a:Row)=>a.jobId)
  const invoice=terms.invoiceSource
- const original=working&&invoice ? await one(c,'SELECT id,name,sha256 FROM tt_bill_attachments WHERE bill_id=? AND id=? AND sha256=? AND original=1',b.id,invoice.id,invoice.sha256) : null
+ const original=!working ? null : invoice
+  ? await one(c,'SELECT id,name,sha256 FROM tt_bill_attachments WHERE bill_id=? AND id=? AND sha256=? AND original=1',b.id,invoice.id,invoice.sha256)
+  : await one(c,'SELECT id,name,sha256 FROM tt_bill_attachments WHERE bill_id=? AND original=1 AND version<=? ORDER BY version DESC LIMIT 1',b.id,b.version)
  const items:Row[] = working ? terms.lines.map((line:Row,i:number)=>({line,index:i+1,propertyId:line.match?.propertyId??(terms.allocations.length===1?terms.allocations[0].propertyId:null)})) : []
  const matches:Row[]=[],workSources:Row[]=[]
  for(const item of items)if(!terms.allocations.some((a:Row)=>a.propertyId===item.propertyId))blockers.push(`Line ${item.index}: assign the charge to a property allocation`)
@@ -94,9 +96,13 @@ export async function billAuthority(c: Context, b: Row) {
      .filter(m=>m.jobId===j.id&&m.completionId===completion?.id&&m.source==='labor')
      .reduce((sum,m)=>sum+m.minutes,0) : 0
     let laborLeft=(actual?.laborMinutes??0)-used
+    const locations=new Set<string>()
     for(const {line,index} of allocated){
      const problem=lineProblem(line,original,evidence,laborLeft)
      if(problem){blockers.push(`Line ${index}: ${problem}`);continue}
+     const location=line.match.invoiceLocation.toLowerCase().replace(/\s+/g,' ')
+     if(locations.has(location)){blockers.push(`Line ${index}: this invoice location is already matched to another line on this property`);continue}
+     locations.add(location)
      const {source,minutes}=line.match
      if(source==='labor')laborLeft-=minutes
      matches.push({line:index,propertyId:a.propertyId,jobId:j.id,approvalId:approval!.id,approvalSha256:approval!.sha256,completionId:completion!.id,source,quoteId:source==='quote'?quote.id:null,minutes,attachmentId:original!.id})

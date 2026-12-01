@@ -1,11 +1,10 @@
 {
-  "version": "0.1.6",
-  "publicReleaseNotes": "Terrace can be hosted without outbound email. Owners sign in with rer signin. The Base agent door authenticates MCP discovery, negotiates MCP versions, renews signed policy, and stops Business access after detachment. Vendor bills show where repair charges appear in the original invoice and hold approval until each charge matches completed work (WORK-009).",
+  "version": "0.1.7",
+  "publicReleaseNotes": "An outside agent deploys Terrace with mail.sender's answer in an env file and edits nothing: RER 0.2.153 binds MAIL_PROVIDER, MAIL_FROM, MAIL_RELAY_URL, TEXT_RELAY_URL and MAIL_API_KEY as given, so relay sign-in mail works instead of answering mail_unavailable. OPERATIONS.md and AGENTS.md say where mail settings go. Vendor bills hold work-linked invoices for line review and save the invoice location and work evidence with the approved expense (WORK-009).",
   "migrations": [
-    "0118_agent_door_relay.sql",
     "0119_bill_work_review.sql"
   ],
   "breaking": false,
-  "agentUpdateInstructions": "Back up and exercise a restored copy before adopting. Install the frozen dependencies with RER CLI 0.2.144, then run the normal deployment update to apply migrations 0118_agent_door_relay.sql and 0119_bill_work_review.sql. For outbound email, supply MAIL_FROM again when coming from 0.1.5 because it was a plain setting. Resend remains the default. The existing MAIL_API_KEY secret is inherited. With MAIL_PROVIDER=none, leave mail credentials unset and run rer signin in the deployment checkout. The new Business relay begins with new decisions; existing audit rows remain in the local audit. See OPERATIONS.md to turn mail off on a deployment that already has mail. WORK-009 uses existing bill revisions. Use Vendor bills to revise pending work-linked invoices with their line references before approval. tests/bills.mjs exercises the approval hold and single corrected expense.",
-  "previousVersion": "0.1.5"
+  "agentUpdateInstructions": "Back up first. Install the frozen dependencies with RER CLI 0.2.153 and run the normal deployment update; the update applies migration 0119_bill_work_review.sql. Use Vendor bills to add line references on pending work-linked invoices. Existing approved bills retain their approvals and expenses. Mail settings (mail.sender's answer or your own provider) go in an owned mode-0600 --env-file passed to rer deploy, never in deploy.json; if an earlier agent wrote MAIL_PROVIDER or MAIL_RELAY_URL into deploy.json, remove them and give them in the env file. A Worker that already holds mail keeps it; change it with rer deploy --env-file FILE --set-secret and the names that change.",
+  "previousVersion": "0.1.6"
 }
