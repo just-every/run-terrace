@@ -10,9 +10,15 @@ const label = (v: string) => v.replace(/_/g, ' ')
 const sourceName = (v: string) => SOURCES.find(x => x[0] === v)?.[1] ?? v
 const channels: [string, string][] = CHANNELS.map(c => [c, c])
 
+function preferenceSummary(pr: Row) {
+ return [pr.bedrooms != null ? `${pr.bedrooms} bed` : '', pr.occupants != null ? `${pr.occupants} occupants` : '',
+  pr.moveIn ? `move-in ${pr.moveIn}` : '', pr.budgetCents != null ? `budget ${money(pr.budgetCents, 'USD')}` : '',
+  pr.pets ? `pets: ${pr.pets}` : ''].filter(Boolean).join(' · ')
+}
+
 function card(x: Row, d: Row, may: (a: string) => boolean, who: (id: string) => string) {
  const f = { prospectId: x.id, version: x.version }, pr = x.preferences, open = !['leased', 'lost'].includes(x.stage)
- const prefs = [pr.bedrooms !== null ? `${pr.bedrooms} bed` : '', pr.occupants !== null ? `${pr.occupants} occupants` : '', pr.moveIn ? `move-in ${pr.moveIn}` : '', pr.budgetCents !== null ? `budget ${money(pr.budgetCents, 'USD')}` : '', pr.pets ? `pets: ${pr.pets}` : ''].filter(Boolean).join(' · ')
+ const prefs = preferenceSummary(pr)
  let actions = ''
  if (x.review === 'possible_duplicate' && may('prospect.review')) actions += form('prospect.review', `<p class="state red">Possible duplicate of another open prospect. A person decides.</p>${select('Decision', 'decision', [['merge', 'Merge into the matching prospect'], ['separate', 'Keep separate']])}${field('Review note', 'reference', 'maxlength="500" required')}<button type="submit">Record review</button>`, f)
  else if (open) {
@@ -23,8 +29,12 @@ function card(x: Row, d: Row, may: (a: string) => boolean, who: (id: string) => 
  }
  if (may('prospect.consent')) actions += `<details><summary>Record consent</summary>${form('prospect.consent', `${select('Channel', 'channel', channels)}${select('Consent', 'state', [['granted', 'granted'], ['refused', 'refused'], ['unknown', 'unknown']])}${field('Consent source', 'reference', 'maxlength="500" required')}<button type="submit">Save consent</button>`, f)}</details>`
  if(may('application.open')&&open&&x.review!=='possible_duplicate')actions+=`<details><summary>Prepare online application</summary>${form('application.open',`${field('Adult name','adultName','maxlength="200" required')}${field('Adult email','adultEmail','type="email" required')}${field('Co-applicant name (optional)','coName')}${field('Co-applicant email (optional)','coEmail','type="email"')}${field('Household fee in USD','fee','inputmode="decimal" required')}${field('Reviewed invitation and fee authority','reference','maxlength="1000" required')}<label><input type="checkbox" name="consent" value="PREPARE APPLICATION" required> I reviewed the adult roster, disclosure pack and one household fee.</label><button>Prepare application</button>`,f)}</details>`
- const history = x.history.map((h: Row) => `<li>${e(h.recorded_at)} · ${e(who(h.recorded_by))} · ${e(label(h.kind))}${h.kind === 'stage' ? ' → ' + e(label(h.detail.to)) : h.kind === 'email' ? ' → ' + e(h.detail.to) + ': ' + e(h.detail.subject) : ''}<br>${e(h.reference)}<br><span class="muted">${e(h.label)}</span></li>`).join('')
- return `<article class="card"><h3>${e(x.name)} <span class="pill${x.review === 'possible_duplicate' ? ' overdue' : x.stage === 'lost' ? '' : ' pending'}">${e(x.review === 'possible_duplicate' ? 'possible duplicate' : label(x.stage))}</span></h3><p>${e(x.property)} · ${e([x.email, x.phone].filter(Boolean).join(' · '))}</p><p>Source: ${x.sources.map((s: string) => e(sourceName(s))).join(', then ')} · Assigned: ${x.assigned_to ? e(who(x.assigned_to)) : 'nobody'}</p>${prefs ? `<p>${e(prefs)}</p>` : ''}<p>Consent: ${CHANNELS.map(ch => `${ch} ${e(x.consent[ch].state)}`).join(' · ')}</p>${x.stage === 'lost' ? `<p>Lost: ${e(label(x.lost_reason))}${x.lost_note ? ' · ' + e(x.lost_note) : ''}</p>` : ''}<p class="muted">Kept through ${e(x.retainedThrough)}.</p>${actions}${history ? `<details><summary>History</summary><ol>${history}</ol></details>` : ''}</article>`
+ const history = x.history.map((h: Row) => {
+  const laterPreferences = h.kind === 'source' && h.detail.preferences
+  const details = laterPreferences ? [preferenceSummary(laterPreferences), laterPreferences.notes].filter(Boolean) : []
+  return `<li>${e(h.recorded_at)} · ${e(h.recorded_by === 'public:vacancy-enquiry' ? 'Own-site visitor' : who(h.recorded_by))} · ${e(label(h.kind))}${h.kind === 'stage' ? ' → ' + e(label(h.detail.to)) : h.kind === 'email' ? ' → ' + e(h.detail.to) + ': ' + e(h.detail.subject) : ''}<br>${e(h.reference)}<br><span class="muted">${e(h.label)}</span>${details.map(value => `<p>${e(value)}</p>`).join('')}</li>`
+ }).join('')
+ return `<article class="card"><h3>${e(x.name)} <span class="pill${x.review === 'possible_duplicate' ? ' overdue' : x.stage === 'lost' ? '' : ' pending'}">${e(x.review === 'possible_duplicate' ? 'possible duplicate' : label(x.stage))}</span></h3><p>${e(x.property)} · ${e([x.email, x.phone].filter(Boolean).join(' · '))}</p><p>Source: ${x.sources.map((s: string) => e(sourceName(s))).join(', then ')} · Assigned: ${x.assigned_to ? e(who(x.assigned_to)) : 'nobody'}</p>${prefs ? `<p>${e(prefs)}</p>` : ''}${pr.notes ? `<p><strong>Enquiry notes</strong> ${e(pr.notes)}</p>` : ''}<p>Consent: ${CHANNELS.map(ch => `${ch} ${e(x.consent[ch].state)}`).join(' · ')}</p>${x.stage === 'lost' ? `<p>Lost: ${e(label(x.lost_reason))}${x.lost_note ? ' · ' + e(x.lost_note) : ''}</p>` : ''}<p class="muted">Kept through ${e(x.retainedThrough)}.</p>${actions}${history ? `<details><summary>History</summary><ol>${history}</ol></details>` : ''}</article>`
 }
 
 export function prospectView(d: Row, may: (a: string) => boolean, who: (id: string) => string) {

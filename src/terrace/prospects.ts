@@ -6,7 +6,7 @@ import { workflowSendClaim } from './workflow-mail'
 // Showings and applications are staff-recorded stages until LEASE-006 and LEASE-007 carry them. Staff email a prospect
 // from the record through the installation's mail provider only with email consent granted (ct ruling 19:01Z);
 // phone and text stay staff-recorded until PORTAL-005.
-import { all, allow, cents, commit, date, email, guard, id, insist, one, reachesPortfolio, sql, text, type Context, type Row } from './core'
+import { all, allow, audit, cents, commit, date, email, Fault, guard, id, insist, one, reachesPortfolio, sql, text, type Context, type Row } from './core'
 
 export const PROSPECT_COMMANDS = ['prospect.add', 'prospect.email', 'prospect.review', 'prospect.assign', 'prospect.respond', 'prospect.stage', 'prospect.consent', 'prospect.erase']
 export const SOURCES: [string, string][] = [['own_site', 'Own site listing'], ['marketplace', 'Marketplace listing'], ['email', 'Email'], ['phone', 'Phone'], ['walk_in', 'Walk-in'], ['referral', 'Referral']]
@@ -38,22 +38,57 @@ async function prospect(c: Context, v: unknown) {
 const versionGuard = (c: Context, r: Row) => guard(c, 'EXISTS(SELECT 1 FROM tt_prospects WHERE id=? AND version=?)', r.id, r.version)
 const touch = (c: Context, r: Row, set = '', ...values: unknown[]) => sql(c, `UPDATE tt_prospects SET ${set ? set + ',' : ''}version=version+1,last_activity_at=? WHERE id=?`, ...values, c.now, r.id)
 
+async function recordEnquiry(c: Context, property: Row, p: Row, listing?: { unitId: string; revision: string; guard: D1PreparedStatement }) {
+ const mail = emailOf(p.email), phone = phoneOf(p.phone), from = source(p.source)
+ const reference = text(p.reference, 'Listing, message or call reference', 500)
+ insist(listing ? mail : mail || phone, 'invalid_input', listing ? 'Enter an email address.' : 'Record an email or a phone number.')
+ const consent = Object.fromEntries(CHANNELS.map(ch => [ch, { state: consentState(p[`consent_${ch}`]), at: c.now, source: reference }]))
+ const detail = { source: from, propertyId: property.id, ...(listing ? { unitId: listing.unitId, publicationId: listing.revision } : {}) }
+ const key = id(), action = listing ? 'prospect.listing_enquiry' : 'prospect.add'
+ c.source = reference
+ // Select the possible match in the same write transaction, including when two
+ // browser enquiries for the same person arrive together.
+ const writes = [
+  sql(c, `WITH candidate AS (
+   SELECT id FROM tt_prospects WHERE portfolio_id=? AND merged_into IS NULL AND stage NOT IN ('leased','lost')
+    AND (email=? OR phone=?) ORDER BY created_at,rowid LIMIT 1
+  ) INSERT INTO tt_prospects(id,property_id,portfolio_id,name,email,phone,first_source,first_reference,preferences,consent,review,duplicate_of,created_by,created_at,last_activity_at)
+   SELECT ?,?,?,?,?,?,?,?,?,?,CASE WHEN candidate.id IS NULL THEN 'clear' ELSE 'possible_duplicate' END,candidate.id,?,?,?
+   FROM (SELECT 1) LEFT JOIN candidate ON 1=1`, property.portfolio_id, mail, phone, key, property.id, property.portfolio_id,
+   text(p.name, 'Name', 200), mail, phone, from, reference, JSON.stringify(preferences(p)), JSON.stringify(consent), c.actor.id, c.now, c.now),
+  event(c, key, 'enquiry', detail, reference, listing ? 'submitted by a visitor on your vacancy page' : RECORDED),
+  sql(c, `INSERT INTO tt_prospect_events(id,prospect_id,kind,detail,reference,label,recorded_by,recorded_at)
+   SELECT ?,id,'duplicate_held',json_object('duplicateOf',duplicate_of),?,'held for a person to review; not merged',?,?
+   FROM tt_prospects WHERE id=? AND duplicate_of IS NOT NULL`, id(), reference, c.actor.id, c.now, key),
+ ]
+ if (listing) {
+  try { await c.db.batch([listing.guard, ...writes, audit(c, action, key)]) }
+  catch (error) {
+   if (String(error).includes('CHECK constraint failed: ok')) throw new Fault('listing_changed', 'This listing changed before your enquiry could be sent. Check current vacancies.', 409)
+   throw error
+  }
+  return
+ }
+ await commit(c, writes, action, key)
+ const record = await one(c, 'SELECT review,duplicate_of FROM tt_prospects WHERE id=?', key)
+ return { id: key, version: 1, review: record?.review, duplicateOf: record?.duplicate_of ?? null, tab: 'prospects',
+  notice: record?.review === 'possible_duplicate' ? 'Held as a possible duplicate of an open prospect. Review it before working it.' : 'Prospect recorded.' }
+}
+
+export function submitListingEnquiry(c: Context, row: Row, unitId: string, reference: string, p: Row, guard: D1PreparedStatement) {
+ const { name, email: mail, phone, moveIn, notes } = p
+ return recordEnquiry(c, { id: row.property_id, portfolio_id: row.portfolio_id },
+  { name, email: mail, phone, moveIn, notes, source: 'own_site', reference, consent_email: p.emailConsent === 'yes' ? 'granted' : 'unknown' },
+  { unitId, revision: row.id, guard })
+}
+
 export async function prospectCommand(c: Context, command: string, p: Row): Promise<Row | undefined> {
  if (!PROSPECT_COMMANDS.includes(command)) return
  allow(c, command)
  if (command === 'prospect.add') {
   const property = await one(c, 'SELECT id,portfolio_id,name FROM tt_properties WHERE id=?', text(p.propertyId, 'Property', 100))
   insist(property && reachesPortfolio(c, property.portfolio_id), 'not_found', 'Property not found.', 404)
-  const mail = emailOf(p.email), phone = phoneOf(p.phone), from = source(p.source), reference = text(p.reference, 'Listing, message or call reference', 500)
-  insist(mail || phone, 'invalid_input', 'Record an email or a phone number.')
-  const consent = Object.fromEntries(CHANNELS.map(ch => [ch, { state: consentState(p[`consent_${ch}`]), at: c.now, source: reference }]))
-  // Possible duplicate: an open, unmerged prospect in the same portfolio with the same email or phone.
-  const match = await one(c, "SELECT id FROM tt_prospects WHERE portfolio_id=? AND merged_into IS NULL AND stage NOT IN ('leased','lost') AND ((? IS NOT NULL AND email=?) OR (? IS NOT NULL AND phone=?)) ORDER BY created_at LIMIT 1", property.portfolio_id, mail, mail, phone, phone)
-  const key = id()
-  c.source = reference
-  await commit(c, [sql(c, 'INSERT INTO tt_prospects(id,property_id,portfolio_id,name,email,phone,first_source,first_reference,preferences,consent,review,duplicate_of,created_by,created_at,last_activity_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', key, property.id, property.portfolio_id, text(p.name, 'Name', 200), mail, phone, from, reference, JSON.stringify(preferences(p)), JSON.stringify(consent), match ? 'possible_duplicate' : 'clear', match?.id ?? null, c.actor.id, c.now, c.now),
-   event(c, key, 'enquiry', { source: from, propertyId: property.id }, reference), ...(match ? [event(c, key, 'duplicate_held', { duplicateOf: match.id }, reference, 'held for a person to review; not merged')] : [])], command, key)
-  return { id: key, version: 1, review: match ? 'possible_duplicate' : 'clear', duplicateOf: match?.id ?? null, tab: 'prospects', notice: match ? 'Held as a possible duplicate of an open prospect. Review it before working it.' : 'Prospect recorded.' }
+  return recordEnquiry(c, property, p)
  }
  const r = await prospect(c, p.prospectId), version = Number(p.version)
  insist(Number.isInteger(version) && version === r.version, 'conflict', 'Reload the current prospect.', 409)

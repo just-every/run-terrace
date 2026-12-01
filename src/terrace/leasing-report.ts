@@ -11,7 +11,7 @@ export async function leasingReport(c: Context, q: Row) {
  insist(to >= from && dayDistance(from, to) < 732, 'invalid_window', 'Choose an inclusive window of 1 to 732 days, with To on or after From.')
  const propertyId = q.propertyId ? text(q.propertyId, 'Property', 100) : null
  const unitId = q.unitId ? text(q.unitId, 'Unit', 100) : null
- const [propertyRows, unitRows, leaseRows, historyRows, proposalRows, prospectRows, events, receipts, boards, campaignRows] = await Promise.all([
+ const [propertyRows, unitRows, leaseRows, historyRows, proposalRows, prospectRows, events, receipts, boards, campaignRows, publicationRows] = await Promise.all([
   all(c, 'SELECT id,portfolio_id,name,time_zone FROM tt_properties ORDER BY name,id'),
   all(c, 'SELECT id,property_id,identifier,rentable,market_rent_cents,created_at,version,available_on FROM tt_units ORDER BY identifier,id'),
   all(c, 'SELECT id,unit_id,start_date,end_date,ended_on,created_at,currency,currency_confirmed FROM tt_tenancies WHERE unit_id IS NOT NULL ORDER BY start_date,id'),
@@ -27,6 +27,9 @@ export async function leasingReport(c: Context, q: Row) {
    ORDER BY r.received_date,r.id`, from, to),
   turnoverData(c),
   all(c, 'SELECT e.id,e.kind,e.happened_on,e.detail,e.reference,e.label,e.recorded_at,r.tenancy_id,r.lease_end FROM tt_renewal_events e JOIN tt_renewals r ON r.id=e.renewal_id ORDER BY e.renewal_id,e.sequence'),
+  all(c, `SELECT id,unit_id,kind,reason,recorded_at,json_extract(snapshot,'$.availableOn') AS available_on,
+   json_extract(snapshot,'$.rentCents') AS rent_cents
+   FROM tt_vacancy_revisions WHERE kind<>'draft' ORDER BY unit_id,revision`),
  ])
  const visibleProperties = propertyRows.filter(p => reachesPortfolio(c, p.portfolio_id))
  insist(!propertyId || visibleProperties.some(p => p.id === propertyId), 'not_found', 'Property not found.', 404)
@@ -42,6 +45,16 @@ export async function leasingReport(c: Context, q: Row) {
  const unitMap = new Map(inventory.map(u => [u.id, u])), ids = new Set(inventory.map(u => u.id))
  const leases = leaseRows.filter(t => ids.has(t.unit_id)), tenancyIds = new Set(leases.map(t => t.id))
  const history = historyRows.filter(h => tenancyIds.has(h.tenancy_id)), proposals = proposalRows.filter(p => tenancyIds.has(p.tenancy_id))
+ const publicationByUnit = new Map<string, Row[]>()
+ for (const row of publicationRows) {
+  if (!ids.has(row.unit_id)) continue
+  const history = publicationByUnit.get(row.unit_id) ?? []
+  const date = localDate(row.recorded_at, unitMap.get(row.unit_id)!.time_zone)
+  if (date > to) continue
+  history.push({ publicationId: row.id, unitId: row.unit_id, channel: 'own_site', status: row.kind,
+   date, recordedAt: row.recorded_at, reason: row.reason, rentCents: row.rent_cents, availableOn: row.available_on })
+  publicationByUnit.set(row.unit_id, history)
+ }
  const gaps: Row[] = [], sources: Row[] = []
  let totalPotential = 0n, totalReceipts = 0, economicUnits = 0
  const units = inventory.map(u => {
@@ -83,12 +96,20 @@ export async function leasingReport(c: Context, q: Row) {
     readyByWindowEnd: publishedByEnd && b.available_on <= to, taskIds: b.tasks.map((t: Row) => t.id), listingFreshness: 'unknown' }
   })
   sources.push(...turnovers.map(t => ({ kind: 'turnover', unitId: u.id, ...t })))
-  gaps.push({ code: 'listing_freshness_unknown', unitId: u.id, message: 'LEASE-001 listing publication and freshness are not recorded; ready does not mean listed or fresh.' })
+  const publicationHistory = publicationByUnit.get(u.id) ?? []
+  const listingStatus = publicationHistory.at(-1)?.status ?? 'not_recorded'
+  const lastPublished = publicationHistory.findLast(event => event.status === 'published')
+  const listingFreshness = listingStatus === 'published' ? 'publication_recorded' : lastPublished ? 'withdrawn' : 'unknown'
+  const listingEvents = publicationHistory.filter(event => event.date >= from)
+  sources.push(...listingEvents.map(event => ({ kind: 'vacancy_publication', ...event })))
+  if (listingFreshness === 'unknown') gaps.push({ code: 'listing_freshness_unknown', unitId: u.id, message: 'No own-site publication recorded by To; readiness alone does not establish a listing.' })
   const economic = eligible ? economicMetrics(potential, rentReceiptsCents) : { potentialRentCents: null, potentialRentExact: null, rentReceiptsCents: null, economicVacancyCents: null, economicVacancyPercent: null }
   return { unitId: u.id, propertyId: u.property_id, property: propertyMap.get(u.property_id)!.name, timeZone: u.time_zone, identifier: u.identifier,
    rentable, ...counted, marketRentCents: u.market_rent_cents, marketRentAsOf: c.now, ...economic, economicIncluded: eligible,
    economicCoverage: excludedReceipts.some(r => r.reason !== 'non_rent_charge') ? 'partial' : eligible ? 'recorded_rent_receipts_only' : 'excluded',
-   receipts: paid, excludedReceipts, turnovers, listingFreshness: 'unknown' }
+   receipts: paid, excludedReceipts, turnovers, listingFreshness, listingStatus, listingEvents,
+   listingLastPublishedAt: lastPublished?.recordedAt ?? null,
+   listingDaysSincePublished: listingStatus === 'published' && lastPublished ? dayDistance(lastPublished.date, to) : null }
  })
  const eligibleUnits = units.filter(u => u.rentable), rentableDays = eligibleUnits.reduce((n, u) => n + u.rentableDays, 0)
  const occupiedDays = eligibleUnits.reduce((n, u) => n + u.occupiedDays, 0)
@@ -127,7 +148,8 @@ export async function leasingReport(c: Context, q: Row) {
    leadConversion: 'Leased / leads × 100 in first-source cohorts created within the inclusive window. Merged and held duplicate rows are excluded; reviewed separate leads remain distinct. Only stage events with effective and recorded local dates on or before To count. Stages are staff-recorded, not independently verified; skipped stages are never fabricated.',
    dropoff: 'Showing drop-off counts leads with a shown event but no applied event; application drop-off counts leads with an applied event but no leased event. Percentages divide by shown and applied leads respectively; no inferred intermediate events.',
    retention: 'Accepted approved recorded renewals / original lease-term expiries in the window × 100. Prior ends come from tt_lease_history and current/ended tenancies. Approval must be recorded locally on or before To and linked to the original term history. Pending, rejected and nonrenewed are separate. LEASE-012 campaign offers count as accepted only once their staff-recorded signed renewal activated by To; scheduling, mail-provider results, staff-recorded replies and outcomes are dated sources. A provider acceptance is never delivery, and a signature is staff-recorded, never electronic-signature evidence.',
-   turnover: 'availableOn is the published actual availability record; forecastReadyDate is the current task plan as of the report instant. Ready-by-window-end also requires publication and availability by To. Listing publication and freshness are unknown (LEASE-001).',
+   turnover: 'availableOn is the published actual availability record; forecastReadyDate is the current task plan as of the report instant. Ready-by-window-end also requires publication and availability by To. Own-site publication is tracked separately.',
+   listing: 'The latest own-site publication or withdrawal through To sets channel status. Freshness is property-local days from the last publication date to To while published. Drafts and make-ready checks do not count as publication.',
   }, gaps,
  }
 }

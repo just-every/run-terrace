@@ -24,6 +24,10 @@
       ]
     },
     {
+      "id": "own-site-vacancies",
+      "clauses": ["LEASE-001"]
+    },
+    {
       "id": "move-in-and-custody",
       "clauses": [
         "TER-009",
@@ -34,7 +38,7 @@
   ],
   "nonGoals": [
     "Trust accounting and money movement",
-    "Rent collection, bond lodgement, screening and listings",
+    "Rent collection, bond lodgement, screening and marketplace syndication",
     "Automatic external delivery"
   ],
   "externals": [
@@ -57,6 +61,7 @@
       "/signin",
       "/portal",
       "/apply",
+      "/vacancies",
       "/api/stripe/events",
       "/api/resident-mail/events",
       "/api/repair-mail/events",

@@ -3,7 +3,7 @@ import {generateSwitchChecklist} from './switch-checklists.mjs'
 import {parseContract} from '../src/base/seed-contract.mjs'
 
 // Preserve the legacy acceptance document while migrating one clause projection at a time.
-const ids=['LEASE-009','LEASE-007','MOVE-001','MOVE-002','MOVE-010','MOVE-011','PORTAL-001','OPS-004','BOUND-002','SAFE-003','SAFE-006','SAFE-008','PORTAL-009','MOVE-008','PORTAL-008','PAY-011','ACCT-003','ACCT-010','PORTAL-010','AGENT-009'],mode=process.argv[2]
+const ids=['LEASE-009','LEASE-007','MOVE-001','MOVE-002','MOVE-010','MOVE-011','PORTAL-001','OPS-004','BOUND-002','SAFE-003','SAFE-006','SAFE-008','PORTAL-009','MOVE-008','PORTAL-008','PAY-011','ACCT-003','ACCT-010','PORTAL-010','AGENT-009','LEASE-001'],mode=process.argv[2]
 if(!['write','check'].includes(mode))throw Error('Use contract-docs.mjs write or check')
 ids.push('MOVE-003')
 let source=await readFile('CONTRACT.md','utf8')
@@ -29,6 +29,7 @@ source=source.replace(/raw clause statuses agree id for id in both documents: \d
 if(mode==='write')await writeFile('CONTRACT.md',source)
 else if(source!==original)throw Error('Stale homepage claim statuses in CONTRACT.md')
 let acceptance=await readFile('ACCEPTANCE.md','utf8')
+if(states.get('LEASE-001')!=='missing')acceptance=acceptance.replace('listing status is “listing not recorded (LEASE-001); freshness unknown”;','units without a dated publication report unknown freshness. Own-site publication, changes and withdrawals are dated sources tested under LEASE-001;')
 for(const id of ids){
  const clause=contract.clauses.find(c=>c.id===id)
  if(!clause)throw Error('Missing contract clause '+id)

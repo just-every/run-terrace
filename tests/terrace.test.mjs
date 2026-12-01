@@ -1,4 +1,5 @@
 import {journey as distributionJourney} from './distributions.mjs'
+import {journey as vacancyJourney} from './vacancies.mjs'
 import {journey as operatingRiskJourney,name as operatingRiskName} from './operating-risks.mjs'
 import {journey as buildiumImportJourney} from './buildium-import.mjs'
 import {journey as integrationHealthJourney} from './integration-health.mjs'
@@ -51,6 +52,7 @@ before(async()=>{h=await installation();member=await h.invite('member','preparer
 after(async()=>{await h?.close()})
 test(operatingRiskName,operatingRiskJourney)
 test('MOVE-002: AppFolio Tenant Directory move-in reviews and imports once within its installation',appfolioImportJourney)
+test('LEASE-001: staged own-site publication, duplicate-safe public intake, scoped dated history and restore',vacancyJourney)
 test('OPS-004: owner-only metadata, redacted provider diagnostics, durable counts and inert restore',integrationHealthJourney)
 test('PORTAL-005: approved repair communication, signed replies, arrival confirmation and opt-out survive restore',messageJourney)
 test('PAY-003 and SAFE-006: hosted consent, provider receipts and durable interrupted-payment recovery',cardJourney)
