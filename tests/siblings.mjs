@@ -41,10 +41,15 @@ export async function journey() {
 
   // The residential ledger and export are unchanged by links and hold no reservation or guest records.
   assert.equal(await statement(),before)
-  const bytes=Buffer.from(await(await h.request('/api/readable-export')).arrayBuffer()),names=[]
-  for(let o=0;bytes.readUInt32LE(o)===0x04034b50;){const n=bytes.readUInt16LE(o+26),x=bytes.readUInt16LE(o+28),size=bytes.readUInt32LE(o+18);names.push(bytes.subarray(o+30,o+30+n).toString());o+=30+n+x+size}
-  assert.ok(names.includes('tables/tt_charges.csv')&&names.includes('tables/tt_receipts.csv')&&names.includes('tables/tt_sibling_links.csv'))
-  assert.ok(!names.some(n=>/reservation|booking|guest/i.test(n)),'no short-stay records are kept in Terrace')
+  const bytes=Buffer.from(await(await h.request('/api/readable-export')).arrayBuffer()),entries=new Map()
+  for(let o=0;bytes.readUInt32LE(o)===0x04034b50;){
+   const n=bytes.readUInt16LE(o+26),x=bytes.readUInt16LE(o+28),size=bytes.readUInt32LE(o+18),start=o+30+n+x
+   entries.set(bytes.subarray(o+30,o+30+n).toString(),bytes.subarray(start,start+size));o=start+size
+  }
+  assert.ok(entries.has('tables/tt_charges.csv')&&entries.has('tables/tt_receipts.csv')&&entries.has('tables/tt_sibling_links.csv'))
+  const showings='tables/tt_showing_bookings.csv'
+  assert.equal(entries.get(showings)?.toString().trim(),'"id","offer_id","state","booked_at","changed_at"','the native showing table is empty after linking a short-stay property')
+  assert.ok(![...entries.keys()].some(name=>name!==showings&&/reservation|booking|guest/i.test(name)),'no short-stay records are kept in Terrace')
   await h.command('sibling.unlink',{linkId:cabin.id},{as:staff.mixedpm})
   assert.equal((await h.state()).siblings.links.length,1)
  }finally{await h.close()}

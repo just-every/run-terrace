@@ -33,3 +33,17 @@ export function dayStart(day: string, zone: string) {
  const a = Math.abs(off)
  return `${day}T00:00:00${off < 0 ? '-' : '+'}${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`
 }
+
+/** A property-local minute that occurs exactly once on the selected calendar day. */
+export function localMinute(day: string, value: unknown, label: string, zone: string) {
+ const time = text(value, label, 5)
+ insist(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time), 'invalid_time', `${label} must be a 24-hour time.`)
+ const minute = `${day}T${time}`, nominal = Date.parse(minute + 'Z')
+ const offsets = new Set([offset(nominal - 86400000, zone), offset(nominal + 86400000, zone)])
+ const matches = [...offsets].map(o => nominal - o * 60000).filter(instant => {
+  const p = parts(instant, zone)
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}` === minute
+ })
+ insist(matches.length === 1, 'invalid_time', `${label} is skipped or repeated in ${zone}. Choose another time.`)
+ return new Date(matches[0]).toISOString()
+}

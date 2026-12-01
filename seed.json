@@ -62,6 +62,7 @@
       "/portal",
       "/apply",
       "/vacancies",
+      "/showing",
       "/api/stripe/events",
       "/api/resident-mail/events",
       "/api/repair-mail/events",

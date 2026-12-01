@@ -1036,7 +1036,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for comparable-data rent pricing. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-006](#clause-lease-006) (missing)
+**Related replacements:** [LEASE-006](#clause-lease-006) (partial)
 
 **Official source:** [af-marketing](https://www.appfolio.com/property-manager/marketing-leasing), captured 2026-11-05; section “Leasing Signals”, [capture](switch-checklist-sources/af-marketing.txt) line 60.
 
@@ -1046,7 +1046,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for adjustable pricing suggestions. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-006](#clause-lease-006) (missing)
+**Related replacements:** [LEASE-006](#clause-lease-006) (partial)
 
 **Official source:** [af-marketing](https://www.appfolio.com/property-manager/marketing-leasing), captured 2026-11-05; section “Leasing Signals”, [capture](switch-checklist-sources/af-marketing.txt) line 64.
 
@@ -1216,7 +1216,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for bulk unit and campaign pricing. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-006](#clause-lease-006) (missing)
+**Related replacements:** [LEASE-006](#clause-lease-006) (partial)
 
 **Official source:** [af-marketing](https://www.appfolio.com/property-manager/marketing-leasing), captured 2026-11-05; section “Bulk Pricing”, [capture](switch-checklist-sources/af-marketing.txt) line 104.
 
@@ -8363,17 +8363,17 @@ Acceptance source SHA-256: `2b31db16654f192d9b47a68e6b803d4ae34e9b5b8cbf284164ba
 
 **Remaining clause gap:** None in the clause; same-capability checklist qualification still required.
 
-Acceptance source SHA-256: `eb9c2afb79465bcb464aad352fd03ba06dc20a165aceb30fff635636f81a6e6b`.
+Acceptance source SHA-256: `35be715bad10344eb2df52b019923c13e8b4578fcd5eb78a57551b1821530840`.
 
 ### Clause LEASE-006
 
-**Coordinate tours and showing access — missing.**
+**Coordinate tours and showing access — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `migrations/core/0119_showings.sql`; `src/terrace/showings.ts`; `src/terrace/showing-view.ts`; `tests/prospects.mjs`; `tests/terrace.test.mjs`
 
-**Remaining clause gap:** Showing scheduling and named scheduler and calendar connections are absent.
+**Remaining clause gap:** Native vacancy offers, private booking, rescheduling and cancellation work. Reminders, no-show follow-up, occupied-unit notice and access rules, and Tenant Turner, Showings Coordinator, Google Calendar and Microsoft 365 connections remain.
 
-Acceptance source SHA-256: `cbd6460326c8b4a94846fb741a3bdd8b6eec273d8df645715f13ec9d188d3fd7`.
+Acceptance source SHA-256: `cc4405684ff32f9d25a8e37177705512390cf2b552afa3c165a5908f5e6606e5`.
 
 ### Clause LEASE-007
 

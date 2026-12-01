@@ -22,6 +22,7 @@ export const RECONNECT = [
  'Office prints: frozen PDFs, manifests, approvals and service photographs are retained as evidence. Restored batches grant no printing or service authority; invite recipients again and prepare and approve a new batch.',
  'Applications: answers, originals, revisions and provider outcomes are retained. Applicant sign-in links, sessions and active Checkout destinations are installation-local. Restore never permits another collection; invite each adult again explicitly.',
  'Lease drafts: issued copies and approval history remain available after restore. Prepare and approve a revision in the destination before issuing a new copy.',
+ 'Vacancy showings: offers and booking history retain their times and links to prospects and units. Copy a new private showing link from the destination prospect record for future bookings.',
  'Repair messages: archived content, frozen mail providers and recipients, verified delivery receipts and opt-outs are evidence only. Reconfigure mail verification and Twilio privately, record consent again and prepare new messages; restored callbacks and messages never authorize actions.',
  'Resident document delivery: frozen documents and delivery evidence are retained, but restored deliveries never authorize a send or a recipient. Invite the resident again and prepare a new reviewed document.',
  'Mail delivery: set MAIL_PROVIDER, MAIL_FROM and the provider key on the new installation; invitations and sign-in links use it.',
