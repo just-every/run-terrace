@@ -133,6 +133,23 @@ export async function leaseCommand(c: Context, command: string, p: Row): Promise
  return {leaseId: v.id, tenancyId: t.id, approvalLabel: independent.label, fingerprint: r.run.fingerprint, notice: renewal ? 'Renewal activated: the tenancy now runs through ' + renewal.endDate + '. Post the ordinary charge run to record the reviewed charges.' : 'Lease version approved. Post the ordinary charge run to record the reviewed charges.'}
 }
 
+const depositVersion = 'SELECT id,signed_date,payload FROM tt_lease_versions WHERE tenancy_id=? AND approved_at IS NOT NULL AND effective<=? ORDER BY effective DESC LIMIT 1'
+
+/** Choose the complete approved lease effective on the receipt day, then its dated deposit term. */
+export async function signedDeposit(c: Context, tenancyId: string, day: string) {
+ const version = await one(c, depositVersion, tenancyId, day)
+ if (!version || version.signed_date > day) return null
+ const obligations: Row[] = JSON.parse(version.payload).obligations
+ const matches = obligations.map((term, index) => ({term, index})).filter(({term}) =>
+  term.kind === 'deposit' && term.starts <= day && (!term.ends || term.ends >= day))
+ if (matches.length !== 1 || !Number.isSafeInteger(matches[0].term.amountCents)) return null
+ const {term, index} = matches[0]
+ return {versionId: version.id as string, index, amountCents: term.amountCents as number, sourceClause: term.sourceClause as string}
+}
+
+export const signedDepositGuard = (c: Context, tenancyId: string, day: string, versionId: string) =>
+ guard(c, `EXISTS(SELECT 1 FROM (${depositVersion}) WHERE id=?)`, tenancyId, day, versionId)
+
 /** Scoped metadata and complete parsed terms, without original file bytes. */
 export async function leaseData(c: Context, tenancyId: string) {
  if(!can(c,'lease.read'))allow(c,'lease.metadata')
