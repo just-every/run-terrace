@@ -3,7 +3,7 @@ import {installation,tenancyInput} from './api/harness.mjs'
 
 const email=name=>['synthetic-terrace-'+name.toLowerCase().replaceAll(' ','-'),'example.test'].join('@')
 export const name='AGENT-007: owner approves a sourced preventive forecast and compares later HVAC callbacks independently of leasing'
-export async function journey({inspect,approve,assets=false}={}){
+export async function journey({inspect,approve,inspectApproved,assets=false}={}){
  const h=await installation({assets,now:'2026-10-27T06:30:00.000Z',asyncDatabase:true,stripeKey:'synthetic-terrace-9100',stripeRequest:()=>{assert.fail('Analysis must not request a provider')}})
  try{
   const make=async(label)=>{
@@ -63,6 +63,10 @@ export async function journey({inspect,approve,assets=false}={}){
   assert.equal(a.settledCostCents,null);assert.equal(a.realizedSavingsCents,null)
   assert.deepEqual([data.assumptions.grossBenefitCents,data.assumptions.netBenefitCents],[16004,6003])
   const {proposal}=data.preventive,forecast=proposal.forecast
+  const initialTask=(await read()).preventive.proposal
+  assert.deepEqual(initialTask.task.baseline,forecast.baseline)
+  assert.equal(initialTask.forecast,null)
+  assert.equal(initialTask.canApprove,false)
   assert.ok(proposal.canApprove)
   assert.deepEqual(forecast.baseline.sources.map(x=>x.attemptId).sort(),a.jobs[0].attempts.slice(1).map(x=>x.id).sort())
   assert.ok(forecast.baseline.sources.every(x=>x.jobId===repair.id))
@@ -185,7 +189,8 @@ export async function journey({inspect,approve,assets=false}={}){
   assert.equal(result.actual.variance,1)
   assert.deepEqual(result.forecast,forecast)
   const finalPage=await h.request('/app?tab=operating-risks&propertyId='+local.p.id)
-  assert.match(await finalPage.text(),/1 recorded callbacks vs 0 forecast/)
+  assert.match(await finalPage.text(),/Recorded: 1 callback[.] Forecast: 0 callbacks/)
+  if(inspectApproved)await inspectApproved({h,propertyId:local.p.id,result})
   const ownerSession=await h.signIn(['owner','example.test'].join('@'))
   await read(q,{as:ownerSession})
   assert.equal((await h.request('/auth/signout',{method:'POST',as:ownerSession,body:{}})).status,204)

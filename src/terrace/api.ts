@@ -318,7 +318,7 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
    if(name==='privacy.review')return await render(c,dest,result.notice,result,200,request,env)
    if(name==='migration.preview'||name==='migration.journal'||name==='migration.apply'||name==='import.preview'||name==='import.journal'||name==='credential.mint'||name==='credential.rotate'||name==='factor.start'||name==='factor.confirm'||name==='lease.preview'||name==='hap.change.preview'||name==='latefee.preview')return await render(c,dest,result.notice??'Review the result below.',result)
    if(name==='delinquency.assign'){dest.searchParams.set('tab','delinquency');for(const key of ['asOf','propertyId','ownerId'])if(p[key])dest.searchParams.set(key,String(p[key]))}
-   if(name===PREVENTIVE_APPROVAL){dest.searchParams.set('propertyId',result.propertyId);dest.hash='preventive-plans'}
+   if(name===PREVENTIVE_APPROVAL){dest.searchParams.set('tab',result.tab);dest.searchParams.delete('tenancy');dest.searchParams.set('propertyId',result.propertyId);dest.hash='preventive-plans'}
    if(result.tab==='shadow')dest.searchParams.set('tab','shadow')
    if(result.bankVendorId)dest.searchParams.set('bankVendor',result.bankVendorId)
    if(result.statementId)dest.searchParams.set('statementId',result.statementId)

@@ -12,10 +12,13 @@ export const PREVENTIVE_APPROVAL='preventive.approve'
 export const hvacKind=(kind:string)=>/\b(hvac|heating|cooling|air condition(?:er|ing))\b/i.test(kind)
 const PLAN_TASK='Inspect the HVAC equipment and review the repeat-repair cases. Document what needs preventive servicing.'
 
-type Forecast = {
+type PreventiveTask = {
  propertyId:string,assetId:string,timeZone:string,task:string,
  baseline:{from:string,to:string,callbacks:number,sources:CallbackSource[]},
- followUp:{from:string,to:string},expectedCallbacks:number,
+ followUp:{from:string,to:string},
+}
+type Forecast = PreventiveTask & {
+ expectedCallbacks:number,
  assumptions:{asOf:string,reference:string,currency:string,preventiveCostCents:number,callbackCostCents:number,
   avoidedCallbacks:number,grossBenefitCents:number,netBenefitCents:number}
 }
@@ -23,18 +26,18 @@ type Forecast = {
 const beforeDay=(day:string,zone:string)=>new Date(dayStart(day,zone)).toISOString()
 const fingerprint=(forecast:Forecast)=>sha256(new TextEncoder().encode(JSON.stringify(forecast)))
 
-async function preventiveProposal(c:Context,property:Row,asset:Row,from:string,to:string,assumptions:Forecast['assumptions']) {
+async function preventiveProposal(c:Context,property:Row,asset:Row,from:string,to:string,assumptions:Forecast['assumptions']|null) {
  if(asset.state!=='in_service'||await approvedPreventivePlan(c,asset.id,from,to))return null
  const today=localDate(c.now,property.time_zone)
  const baseline:CallbackScope=[property.id,asset.id,from,to,beforeDay(shiftDay(to,1),property.time_zone)]
  const sources=await callbackSources(c,baseline,'')
  if(sources.length<2)return null
  const followUp={from:shiftDay(today,1),to:shiftDay(today,dayDistance(from,to)+1)}
- const forecast:Forecast={propertyId:property.id,assetId:asset.id,timeZone:property.time_zone,task:PLAN_TASK,
-  baseline:{from,to,callbacks:sources.length,sources},followUp,
-  expectedCallbacks:Math.max(0,sources.length-assumptions.avoidedCallbacks),assumptions}
- const canApprove=assumptions.avoidedCallbacks<=sources.length
- return {forecast,baseline,fingerprint:await fingerprint(forecast),canApprove}
+ const task:PreventiveTask={propertyId:property.id,assetId:asset.id,timeZone:property.time_zone,task:PLAN_TASK,
+  baseline:{from,to,callbacks:sources.length,sources},followUp}
+ if(!assumptions||assumptions.avoidedCallbacks>sources.length)return {task,forecast:null,fingerprint:null,baseline}
+ const forecast:Forecast={...task,expectedCallbacks:sources.length-assumptions.avoidedCallbacks,assumptions}
+ return {task,forecast,baseline,fingerprint:await fingerprint(forecast)}
 }
 
 export async function preventiveCommand(c:Context,name:string,p:Row) {
@@ -47,7 +50,7 @@ export async function preventiveCommand(c:Context,name:string,p:Row) {
  const {from,to}=riskWindow(c,p,property)
  const assumptions=riskAssumptions(c,p,property)
  const proposal=assumptions&&await preventiveProposal(c,property,asset,from,to,assumptions)
- insist(proposal?.canApprove&&p.fingerprint===proposal.fingerprint,'review_changed','The preventive forecast is unavailable or has changed. Reopen Operating risks and review the proposal again.',409)
+ insist(proposal?.forecast&&proposal.fingerprint&&p.fingerprint===proposal.fingerprint,'review_changed','The preventive forecast is unavailable or has changed. Reopen Operating risks and review the proposal again.',409)
  const planId=id()
  await savePreventivePlan(c,name,planId,proposal.baseline,property.time_zone,proposal.forecast.baseline.sources,
   JSON.stringify(proposal.forecast),proposal.fingerprint)
@@ -62,7 +65,7 @@ async function approvedPlans(c:Context,propertyId:string,assets:Row[]) {
   const {from,to}=forecast.followUp,today=localDate(c.now,forecast.timeZone)
   const through=today<to?today:to
   const sources=today<from?[]:await callbackSources(c,[propertyId,asset.id,from,through,
-   beforeDay(shiftDay(today,1),forecast.timeZone)],p.approved_at)
+   new Date(Date.parse(c.now)+1).toISOString()],p.approved_at)
   return {id:p.id,asset:{id:asset.id,kind:asset.kind,location:asset.location},forecast,
    approvedAt:p.approved_at,approvedBy:p.approved_by,actual:{
     state:today<from?'upcoming':today<=to?'in_progress':'window_ended',
@@ -150,11 +153,11 @@ export async function operatingRisks(c:Context,q:Row){
  const inputs=riskAssumptions(c,q,property)
  const assumptions=inputs?{...inputs,basis:'Owner-supplied scenario: assumed avoided callbacks multiplied by assumed cost per callback, less assumed preventive cost. Costs and savings remain forecasts.'}:null
  const [proposal,plans]=await Promise.all([
-  inputs&&assets.length===1?preventiveProposal(c,property,assets[0],from,to,inputs):null,
+  assets.length===1?preventiveProposal(c,property,assets[0],from,to,inputs):null,
   approvedPlans(c,propertyId,assets),
  ])
  return {asOf:c.now,property:{id:propertyId,name:property.name,timeZone:property.time_zone},from,to,hvac,
-  preventive:{proposal:proposal?{forecast:proposal.forecast,fingerprint:proposal.fingerprint,canApprove:proposal.canApprove}:null,plans},
+  preventive:{proposal:proposal?{task:proposal.task,forecast:proposal.forecast,fingerprint:proposal.fingerprint,canApprove:!!proposal.forecast}:null,plans},
   leasing:{funnel:leasing.funnel,prospects,excludedProspects:leasing.excludedProspects,reviewedSeparate:leasing.reviewedSeparate,
    showingToApplication:transition(shown.length,showingGaps),applicationToLease:transition(applied.length,applicationGaps),
    hypothesis:showingGaps.length||applicationGaps.length?'Possible leasing bottleneck; recorded drop-off does not establish its cause or a lost lease.':null,

@@ -30,8 +30,8 @@ callback count. Gross benefit is that count multiplied by the assumed callback
 cost; net benefit subtracts assumed preventive cost. Current approved repair estimates are grouped by currency. The forecast
 uses the owner's explicit cost assumptions.
 
-To review a preventive task, select one in-service HVAC asset and enter the
-dated assumptions. The preventive baseline counts recorded callbacks completed
+To review a preventive task, select one in-service HVAC asset. Add dated
+assumptions to review a forecast that you can approve. The preventive baseline counts recorded callbacks completed
 during the selected dates and known by the baseline's end, including visits
 on jobs prepared earlier. Two or more callbacks on the same asset surface an
 inspection and preventive-service review. The proposal links to the exact repair

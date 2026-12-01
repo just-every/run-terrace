@@ -494,9 +494,9 @@ Each read recomputes from current native records and returns
 `Cache-Control: no-store`.
 
 For exactly one in-service asset with at least two callbacks in the selected
-baseline dates and complete assumptions, `preventive.proposal` contains the
-task, baseline evidence, follow-up dates, estimated cost and benefit, and
-a review fingerprint. Submit `preventive.approve` through `POST /api/commands`
+baseline dates, `preventive.proposal` contains the task and baseline evidence.
+Complete assumptions yield a forecast with follow-up dates, estimated cost and
+benefit, and a review fingerprint. Submit `preventive.approve` through `POST /api/commands`
 with the same query fields and fingerprint. Approval requires a current
 installation-owner session. Changed inputs or sources, a changed follow-up
 start date and repeated approval of the same asset and baseline are refused
