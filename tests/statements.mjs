@@ -64,6 +64,10 @@ async function repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,oth
  await h.command('completion.check',{jobId:job.id,outcome:'unresolved',note:'The leak returned'})
  assert.deepEqual(await read(buyerCookie),[],'a recurrence withdraws the existing update')
  assert.equal((await h.request(detail,{as:buyerCookie})).status,404)
+ await h.command('completion.close',{jobId:job.id,reason:'Staff closed the work order without another visit'})
+ assert.deepEqual(await read(buyerCookie),[],'administrative closure cannot publish the visit the resident reported unresolved')
+ assert.equal((await h.request(detail,{as:buyerCookie})).status,404)
+ assert.equal((await h.request(photo(after.photoId),{as:buyerCookie})).status,404)
 }
 
 export async function journey({assets=false,inspect}={}){

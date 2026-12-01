@@ -94,13 +94,14 @@ export function ownerRepairCompletions(c: Context, ownerId: string, jobId?: stri
  return all(c, `SELECT j.id, j.title, t.id AS tenancy_id, u.identifier AS unit, p.id AS property_id,
   p.name AS property, a.completed_date, a.summary, a.field_evidence, j.resolution
   FROM tt_maintenance_jobs j
-  JOIN tt_tenancies t ON t.id=j.tenancy_id AND t.erased_at IS NULL
+  JOIN tt_tenancies t ON t.id=j.tenancy_id AND t.erased_at IS NULL AND t.custody_retired_at IS NULL
   JOIN tt_units u ON u.id=t.unit_id
   JOIN tt_properties p ON p.id=u.property_id
   JOIN tt_completion_attempts a ON a.id=(SELECT id FROM tt_completion_attempts WHERE job_id=j.id ORDER BY attempt DESC LIMIT 1)
   JOIN tt_ownership_shares h ON h.set_id=(SELECT id FROM tt_ownership_sets
     WHERE property_id=p.id AND effective_from<=a.completed_date ORDER BY effective_from DESC LIMIT 1)
   WHERE h.owner_id=? AND j.state='sent' AND j.resolution IN ('resolved','closed')
+  AND NOT EXISTS(SELECT 1 FROM tt_resident_checks r WHERE r.attempt_id=a.id AND r.outcome='unresolved')
   ${jobId === undefined ? '' : 'AND j.id=?'}
   ORDER BY a.completed_date DESC, j.id`, ownerId, ...(jobId === undefined ? [] : [jobId]))
 }

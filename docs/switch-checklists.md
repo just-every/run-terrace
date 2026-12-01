@@ -8699,7 +8699,7 @@ Acceptance source SHA-256: `701e3f2118014a410a625541b98314df2cf2c32cc52dfc9dd6e1
 
 **Tell owners what was fixed, at what cost, with photos — partial.**
 
-**Evidence:** The PORTAL-010 journey in `tests/statements.mjs` runs through `tests/terrace.test.mjs`. The owner portal shows one confirmed repair with the final visit’s photo originals, approved cost and the linked statement expense. An unresolved repair, replay, superseded approval and direct requests by former and unrelated owners exercise the same public doors.
+**Evidence:** The PORTAL-010 journey in `tests/statements.mjs` runs through `tests/terrace.test.mjs`. The owner portal shows one confirmed repair with the final visit’s photo originals, approved cost and the linked statement expense. The public doors reject unresolved repairs even after an administrative closure, suppress duplicate updates on replay, withdraw superseded approvals and deny former and unrelated owners.
 
 **Remaining clause gap:** Portal updates use the ownership on the completion and invoice dates and the current payable approval. Owner email delivery and failed-delivery follow-up remain unbuilt. Full invoice matching and owner statement publication remain covered by WORK-009 and ACCT-012.
 
