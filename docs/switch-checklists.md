@@ -8543,7 +8543,7 @@ Acceptance source SHA-256: `cf32ec18db5fde3d83cb1e9d3515a31ff9cc62210cbcc260a668
 
 **Remaining clause gap:** Processor failure and canceled-attempt handling, NSF fees, card disputes and chargebacks, evidence submission, resident communication and mandate-aware retries remain.
 
-Acceptance source SHA-256: `4fcf6c9647ffab6bf28cb254c2346460ec6628298cdaf891d5a8708d9fbcefef`.
+Acceptance source SHA-256: `9f23c5ab660a9f951bfb469d1005a271a43e4c4d131cc1a559c3d8b7ae3f9e69`.
 
 ### Clause PAY-010
 
@@ -8793,7 +8793,7 @@ Acceptance source SHA-256: `1b06c59b9a915e3691b418ef723a275364feef3a98c172ac34bf
 
 **Remaining clause gap:** None in the clause; same-capability checklist qualification still required.
 
-Acceptance source SHA-256: `54ec39c7475ec3ea44f32f0ba43178448adaff19289e0cd8e43d6e112200d0ab`.
+Acceptance source SHA-256: `4199192ca96c651cf0b5a2504a5c60dc291a97360bfd9233890a58806d4e880c`.
 
 ### Clause SAFE-003
 

@@ -1,7 +1,7 @@
 import {effectiveCharges,hapEffects} from './hap-balances'
 import {phaReceipts} from './hap-reconciliation'
 import {hapData} from './hap-charges'
-import {achReturnsAsOf,externalFundsAsOf} from './payments'
+import {achReturnSources,externalFundsAsOf} from './payments'
 import { all, allow, can, commit, date, guard, id, insist, one, reaches, reachesPortfolio, sql, tenancy, text, type Context, type Row } from './core'
 import { ageReceivables } from './delinquency-math'
 import { ownershipData, sharesOn } from './owners'
@@ -47,12 +47,14 @@ export async function delinquencyReport(c: Context, q: Row) {
  allow(c, 'reports.read')
  const asOf = date(q.asOf, 'As of date'), propertyId = q.propertyId ? text(q.propertyId, 'Property', 100) : null
  const tenancyId = q.tenancyId ? text(q.tenancyId, 'Tenancy', 100) : null, ownerId = q.ownerId ? text(q.ownerId, 'Owner', 100) : null
- const [propertiesAll, leases, charges, receipts, adjustments, members, proposals, assignments, assignmentEvents, ownership] = await Promise.all([
+ const [propertiesAll, leases, charges, [receipts, returns], adjustments, members, proposals, assignments, assignmentEvents, ownership] = await Promise.all([
   all(c, 'SELECT id,name,portfolio_id,time_zone FROM tt_properties ORDER BY name'),
   all(c, `SELECT t.*,u.identifier AS unit,p.id AS property_id,p.name AS property_name,p.portfolio_id,p.time_zone AS property_zone
    FROM tt_tenancies t LEFT JOIN tt_units u ON u.id=t.unit_id LEFT JOIN tt_properties p ON p.id=u.property_id
    WHERE t.erased_at IS NULL ORDER BY p.name,u.identifier,t.address,t.id`),
-  all(c, 'SELECT * FROM tt_charges ORDER BY due_date,id'), all(c, 'SELECT * FROM tt_net_receipts ORDER BY received_date,id'),
+  all(c, 'SELECT * FROM tt_charges ORDER BY due_date,id'),
+  // A return event and its receipt reversals must come from the same D1 snapshot.
+  c.db.batch<Row>([sql(c, 'SELECT * FROM tt_net_receipts ORDER BY received_date,id'), achReturnSources(c,asOf)]),
   all(c, 'SELECT * FROM tt_adjustments ORDER BY at,id'),
   all(c, 'SELECT id,tenancy_id,role,name,contact_by,joined,left_on FROM tt_household_members ORDER BY joined,id'),
   all(c, "SELECT id,tenancy_id,payload,approved_at,approved_by FROM tt_proposals WHERE kind='arrears' AND state='approved' ORDER BY approved_at,id"),
@@ -82,8 +84,14 @@ export async function delinquencyReport(c: Context, q: Row) {
   { code: 'subsidy_history_partial', message: 'Separate HAP postings are shown where recorded. Historical shared charges have no inferred split; dated remittances, approved PHA corrections and inspection abatements remain separately sourced. Historical shared charges have no reconstructed payer split.' },
   { code: 'delivery_not_recorded', message: 'Approved arrears proposals are unsent drafts; notice delivery and collection resolution are not recorded.' },
  ]
+ const returnsByTenancy = new Map<string, Row[]>()
+ for (const { tenancyId, ...source } of returns.results) {
+  const existing = returnsByTenancy.get(tenancyId)
+  if (existing) existing.push(source)
+  else returnsByTenancy.set(tenancyId, [source])
+ }
  const rows = await Promise.all(selected.map(async t => {
-  const effects=await hapEffects(c,t.id),aging = ageReceivables({ ...t, time_zone: t.property_zone ?? t.time_zone }, effectiveCharges(charges,effects,asOf,'resident'), receipts, adjustments, asOf)
+  const effects=await hapEffects(c,t.id),aging = ageReceivables({ ...t, time_zone: t.property_zone ?? t.time_zone }, effectiveCharges(charges,effects,asOf,'resident'), receipts.results, adjustments, asOf)
   const phaCharges=await hapData(c,t.id),phaAging=ageReceivables({...t,time_zone:t.property_zone??t.time_zone},effectiveCharges(phaCharges,effects,asOf,'pha'),await phaReceipts(c,t.id),[],asOf)
   const set = sharesOn(ownership.byProperty[t.property_id], asOf)
   const ownershipRows = (set?.shares ?? []).map((s: Row) => ({ ownerId: s.owner_id, name: s.legal_name, basisPoints: s.share_bp, setId: set!.id, effectiveFrom: set!.effective_from, reference: set!.reason }))
@@ -99,7 +107,8 @@ export async function delinquencyReport(c: Context, q: Row) {
   const assignment = historical ? { assignedTo: person?.id ?? null, name: person?.name ?? null, previousAssignedTo: person ? null : historical.assigned_to, status: person ? 'assigned' : 'unassigned', reason: person ? null : 'assignee_not_eligible', version: historical.version, assignedAt: historical.assigned_at, reference: historical.reference } : null
   if (!person) gaps.push({ code: historical ? 'assignee_not_eligible' : 'followup_unassigned', tenancyId: t.id, message: 'Assign an active follow-up owner with current portfolio authority.' })
   const nextAction = !person ? 'assign follow-up owner' : approvedDraft ? 'review and send externally; Terrace has not sent it' : 'prepare and review an arrears proposal'
-  const [external,returnedAchPayments]=await Promise.all([externalFundsAsOf(c,t.id,asOf),achReturnsAsOf(c,t.id,asOf)])
+  const external=await externalFundsAsOf(c,t.id,asOf)
+  const returnedAchPayments=returnsByTenancy.get(t.id)??[]
   return { tenancyId: t.id, unitId: t.unit_id, propertyId: t.property_id ?? null, property: t.property_name ?? t.address, unit: t.unit ?? '', resident: t.tenant_name,
    ...aging, phaAging,payerCorrections:effects.filter(e=>e.posting_day<=asOf), household, ownership: ownershipRows, approvedDraft, assignment, assignmentVersion: current?.version ?? 0,
    assignees: operational(c) && can(c, 'arrears.prepare') ? assignees : [], nextAction,

@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "cf0aa06b9b16bebe218409ec5d620749661425c94ca095bdec76b9e5a1894e99",
+      "sha256": "719e34cce49edfa75c088eef7df1202eb9d8f664f23f3884baabdee37e90eadf",
       "executable": false
     },
     "agent-surface.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "566116e0767b36bb5967a211b3ef972677a7256fa9d20be39dd78749be14dc21",
+      "sha256": "efd0418e5177facb10eea7a62f245a05db66919303875904e422722803d761e4",
       "executable": false
     },
     "DEMO.md": {
@@ -465,7 +465,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "365c2667608cb10525671345c5d0be27f37cd73ab67c98b222415864007f21d9",
+      "sha256": "1dd2b626abbdfa9f6e2bbf51e81ff5ad6b68c038224e686859cb552112c783c8",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -1293,7 +1293,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "dca2d773bd6ca229483a6aac02d95e500efea348d45ff892d76e8a85d2ddaefd",
+      "sha256": "1001fc8f90415ab930556992073a9c6a241a22fbedae0259dd15fb08e8c2c25c",
       "executable": false
     },
     "rer-project.json": {
@@ -4369,7 +4369,7 @@
       "executable": false
     },
     "src/terrace/delinquency-report.ts": {
-      "sha256": "459f64053cf6ddb3455d24c8f52e1580453254852d5f99ea05d495dc556059d6",
+      "sha256": "d776973904db1a75d7399d38a1ab441103db0306712215de66a889013310c05e",
       "executable": false
     },
     "src/terrace/delinquency-view.ts": {
@@ -4745,7 +4745,7 @@
       "executable": false
     },
     "src/terrace/payment-archive.mjs": {
-      "sha256": "9c263002f127567feb28f49ada5143baf0a63c8a523c97a9008157b6fc8bd03c",
+      "sha256": "7079f8a6e9fae5cb1fc05724d72b48c8cbff33791b644da5fc534778467610cb",
       "executable": false
     },
     "src/terrace/payment-recovery.ts": {
@@ -4757,7 +4757,7 @@
       "executable": false
     },
     "src/terrace/payments.ts": {
-      "sha256": "0c4e8e2864d1bc1aafdb0695830ad857e0fb399154e7ac18650fd2236cf71c96",
+      "sha256": "829fdcb0847514d342bdb1a66d9bac8b7dc69e899f0bf59f1b5efbc23251b721",
       "executable": false
     },
     "src/terrace/people.ts": {
@@ -5213,7 +5213,7 @@
       "executable": false
     },
     "tests/ach-returns.mjs": {
-      "sha256": "317c870ae1ad660878bf955b53d5d9f079f356703101d58e2a84d6cfc40d5b71",
+      "sha256": "2a357e3159e8e12bd0d6afeda56474d3ccf9ebf30f1d2d1da8539afa033e6fe8",
       "executable": false
     },
     "tests/action-requests-browser.mjs": {

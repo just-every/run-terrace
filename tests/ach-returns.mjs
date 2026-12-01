@@ -50,16 +50,25 @@ export async function journey(){
   assert.match(html,/name="command" value="payment.return"/)
   assert.doesNotMatch(await(await h.request(ledgerPage,accountant)).text(),/name="command" value="payment.return"/)
 
+  const report=asOf=>'/api/delinquency?'+new URLSearchParams({tenancyId:t.id,asOf})
   const request=['/api/commands',{...books,method:'POST',body:{command:'payment.return',...input}}]
-  const results=await h.atOnce([request,request])
+  const [firstReplay,secondReplay,racingReport]=await h.atOnce([request,request,[report(returnedOn),books]])
+  assert.equal(racingReport.status,200)
+  const racingRow=(await racingReport.json()).rows[0]
+  assert.equal(racingRow.balanceCents,racingRow.returnedAchPayments.length?100000:0,'bank return and receipt reversals appear together')
   const replays=[]
-  for(const response of results){
+  for(const response of [firstReplay,secondReplay]){
    const body=await response.json()
    assert.equal(response.status,200,JSON.stringify(body))
    assert.equal(body.result.state,'returned')
    replays.push(body.result.replay)
   }
   assert.deepEqual(replays.sort(),[false,true])
+  const nativeReplay=await h.request('/app/command',{...books,method:'POST',form:new URLSearchParams({
+   command:'payment.return',tenancyId:t.id,tab:'ledger',...input,
+  })})
+  assert.equal(nativeReplay.status,303)
+  assert.match(nativeReplay.headers.get('location'),/^\/app\?tab=ledger&tenancy=/)
   await h.restart()
   assert.equal((await h.command('payment.return',input,books)).replay,true)
   assert.equal((await attempt({reference:'DIFFERENT-BANK-REFERENCE'})).error,'already_returned')
@@ -85,8 +94,10 @@ export async function journey(){
    assert.deepEqual([reversal.day,reversal.reference,reversal.lines],[returnedOn,bankReference,posting.lines.map(l=>({...l,debit:l.credit,credit:l.debit}))])
   }
 
-  const report=asOf=>'/api/delinquency?'+new URLSearchParams({tenancyId:t.id,asOf})
   assert.equal((await h.request(report(returnedOn),otherBooks)).status,404)
+  const outsideReport=await h.request('/api/delinquency?asOf='+returnedOn,otherBooks)
+  assert.equal(outsideReport.status,200)
+  assert.deepEqual((await outsideReport.json()).rows,[])
   const read=async(installation,day,actor)=>{
    const response=await installation.request(report(day),actor)
    assert.equal(response.status,200)
@@ -110,11 +121,24 @@ export async function journey(){
 
   const archive=await(await h.request('/api/backup')).text(),fresh=await installation({now})
   try{
-   const invalid=await editArchive(archive,(table,row)=>{if(table==='tt_payment_events'&&row.state==='returned')row.on_day='2026-10-11'})
-   await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([invalid],'invalid-return.rer')},{status:400})
+   assert.equal((await fresh.request(report(returnedOn))).status,404)
+   for(const [tableName,match,change] of [
+    ['tt_payment_events',row=>row.state==='returned',{on_day:'2026-10-11'}],
+    ['tt_receipt_reversals',row=>row.reference===bankReference,{reference:'ANOTHER-BANK-REFERENCE'}],
+    ['tt_journal',row=>row.source_kind==='receipt_reversal',{source_kind:'reversal'}],
+   ]){
+    const invalid=await editArchive(archive,(table,row)=>{if(table===tableName&&match(row))Object.assign(row,change)})
+    await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([invalid],'invalid-return.rer')},{status:400})
+   }
    await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'ach-return.rer')})
    assert.deepEqual((await read(fresh,returnedOn)).returnedAchPayments,(await read(h,returnedOn,books)).returnedAchPayments)
-   assert.equal((await fresh.state(t.id)).ledger.balanceCents,100000)
+   const restored=(await fresh.state(t.id)).ledger
+   assert.equal(restored.balanceCents,100000)
+   const byId=(a,b)=>a.id.localeCompare(b.id)
+   assert.deepEqual(restored.receipts.toSorted(byId),after.receipts.toSorted(byId))
+   assert.deepEqual(restored.payments.payments,after.payments.payments)
+   const restoredJournal=(await(await fresh.request('/api/journal')).json()).entries.filter(j=>j.source_kind==='receipt_reversal')
+   assert.deepEqual(restoredJournal.toSorted(byId),reversals.toSorted(byId))
    assert.equal((await fresh.command('payment.return',input)).replay,true)
   }finally{await fresh.close()}
  }finally{await h.close()}

@@ -93,9 +93,9 @@ export async function externalFundsAsOf(c:Context,tenancyId:string,on:string){
  return{pending,pendingCents:pending.reduce((n,r)=>n+r.amountCents,0),creditCents:rows.filter(r=>r.as_of_state==='settled').reduce((n,r)=>n+r.credit_cents,0)}
 }
 
-export async function achReturnsAsOf(c:Context,tenancyId:string,on:string){
- return all(c,`SELECT e.id,p.id AS paymentId,e.on_day AS returnedOn,e.reference AS bankReference,
+export function achReturnSources(c:Context,on:string){
+ return sql(c,`SELECT p.tenancy_id AS tenancyId,e.id,p.id AS paymentId,e.on_day AS returnedOn,e.reference AS bankReference,
   p.amount_cents AS returnedCents,p.amount_cents-p.credit_cents AS reversedReceivableCents
   FROM tt_payments p JOIN tt_payment_events e ON e.payment_id=p.id AND e.state='returned'
-  WHERE p.tenancy_id=? AND e.on_day<=? ORDER BY e.on_day,e.id`,tenancyId,on)
+  WHERE e.on_day<=? ORDER BY e.on_day,e.id`,on)
 }
