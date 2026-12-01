@@ -9,6 +9,19 @@ const hidden = (name: string, value: unknown) => `<input type="hidden" name="${e
 const form = (command: string, t: Row, row: Row, body: string) => `<form method="post" action="/app/command">${hidden('command', command)}${hidden('tenancyId', t.id)}${hidden('tab', 'work')}${hidden('jobId', row.id)}${hidden('version', row.version)}${body}</form>`
 const field = (label: string, name: string, type = 'text', required = true, extra = '') => `<label>${e(label)}<input name="${e(name)}" type="${type}"${required ? ' required' : ''} ${extra}></label>`
 
+function requestSection(t: Row, job: Row, data: Row) {
+ const requests = (data.quoteRequests as Row[]).filter(r => r.job_id === job.id)
+ const history = requests.length ? `<ul>${requests.map(r => `<li>${e(r.vendor_name)} · ${e(r.status)}<br>${e(r.scope)}</li>`).join('')}</ul>` : ''
+ if (job.state !== 'pending' || !data.may?.['quote.request']) return history ? `<h4>Quote requests</h4>${history}` : ''
+ const options = (data.quoteRecipients as Row[]).map(v => `<option value="${e(v.id)}">${e(v.name)}</option>`).join('')
+ const requestForm = options && t.currency_confirmed ? form('quote.request', t, job,
+  `<label>Vendor<select name="vendorId" required><option value="">Choose a vendor</option>${options}</select></label>` +
+  '<label>Scope to share with the vendor<textarea name="requestScope" maxlength="2000" required></textarea></label>' +
+  '<p class="muted">Share only the work details the vendor needs to quote. Add a separate request for each vendor.</p><button type="submit">Add request to vendor portal</button>') :
+  (t.currency_confirmed ? '<p>An owner or all-portfolio manager can set up vendor portal access under <a href="/app?tab=settings">Data &amp; access</a> using the vendor’s directory email.</p>' : '<p>Confirm the repair currency before requesting quotes.</p>')
+ return `<h4>Quote requests</h4>${history}<details><summary>Request a vendor quote</summary>${requestForm}</details>`
+}
+
 export function limitSection(t: Row, data: Row, manage: boolean) {
  const l = data.limit, k = shown(t)
  const facts = l ? `<p>Owner’s per-job limit ${money(l.limit_cents, k)}${l.budget_cents ? ` · yearly maintenance budget ${money(l.budget_cents, k)}` : ''}${l.quotes_needed ? ` · ${l.quotes_needed} quotes needed above ${money(l.quotes_above_cents, k)}` : ''} <span class="muted">(${OWNER_LABEL})</span></p>` : '<p class="muted">No owner spending limit recorded: a manager’s approval stands for any amount.</p>'
@@ -27,7 +40,7 @@ export function quoteSection(t: Row, row: Row, data: Row, manage: boolean) {
  const earlier = (data.approvals as Row[]).filter(x => x.job_id === row.id && (row.state === 'pending' || x.job_version !== row.approved_version))
  const history = earlier.length ? `<p class="muted">Earlier approval of version ${earlier.map(x => e(x.job_version)).join(', ')} no longer applies: the terms changed.</p>` : ''
  const revise = prepare && open ? `<details><summary>Change scope or price</summary><p class="muted">Changing scope, vendor or price reopens approval; handoff waits for the new terms to be approved.</p>${form('maintenance.revise', t, row, '<label>Revised task checklist (optional; one task per line)<textarea name="checklist" maxlength="4000"></textarea></label>' + field('Scope', 'scope', 'text', false) + field('Estimate', 'estimate', 'number', false, 'min="0.01" step="0.01"') + `<label>Cost category<select name="costClass"><option value="${e(row.cost_class)}">Keep ${e(row.cost_class)}</option><option value="operating">Operating</option><option value="capital">Capital</option></select></label>` + '<button type="submit">Save change</button>')}</details>` : ''
- return `${row.scope ? `<p>Scope: ${e(row.scope)}</p>` : ''}${table}${owner}${history}${add}${revise}`
+ return `${row.scope ? `<p>Scope: ${e(row.scope)}</p>` : ''}${requestSection(t,row,data)}${table}${owner}${history}${add}${revise}`
 }
 
 function budgetSection(t:Row,data:Row,manage:boolean) {

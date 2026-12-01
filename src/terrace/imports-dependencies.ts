@@ -21,7 +21,7 @@ export const tenancyDependencies: [string, string][] = [
  ['tt_adjustments','r.charge_id IN (SELECT id FROM tt_charges WHERE tenancy_id=s.id)'],
  ['tt_lease_sources','r.lease_version_id IN (SELECT id FROM tt_lease_versions WHERE tenancy_id=s.id)'],
  ['tt_inspection_photos','r.inspection_id IN (SELECT id FROM tt_inspections WHERE tenancy_id=s.id)'],
- ...['tt_vendor_assignments','tt_vendor_exceptions','tt_job_quotes','tt_owner_decisions','tt_maintenance_approvals','tt_completion_attempts','tt_resident_checks','tt_job_closures','tt_appointments','tt_dispatches'].map(table => [table,'r.job_id IN (SELECT id FROM tt_maintenance_jobs WHERE tenancy_id=s.id)'] as [string,string]),
+ ...['tt_vendor_assignments','tt_vendor_exceptions','tt_job_quotes','tt_job_quote_requests','tt_owner_decisions','tt_maintenance_approvals','tt_completion_attempts','tt_resident_checks','tt_job_closures','tt_appointments','tt_dispatches'].map(table => [table,'r.job_id IN (SELECT id FROM tt_maintenance_jobs WHERE tenancy_id=s.id)'] as [string,string]),
  ['tt_schedule_occurrences','r.schedule_id IN (SELECT id FROM tt_schedules WHERE tenancy_id=s.id)'],
  ['tt_appointment_events','r.appointment_id IN (SELECT a.id FROM tt_appointments a JOIN tt_maintenance_jobs j ON j.id=a.job_id WHERE j.tenancy_id=s.id)'],
  ['tt_dispatch_events','r.dispatch_id IN (SELECT d.id FROM tt_dispatches d JOIN tt_maintenance_jobs j ON j.id=d.job_id WHERE j.tenancy_id=s.id)'],

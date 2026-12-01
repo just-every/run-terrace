@@ -1,5 +1,6 @@
 import {VENDOR_INVOICE_DECLARATION} from './portal-vendor-invoices'
 import {APPOINTMENT_PROPOSAL_DECLARATION} from './portal-vendor-proposals'
+import {QUOTE_DECLARATION} from './quote-requests'
 // ROLE-002: the portal pages. Plain server-rendered documents on the app theme; each page shows one person's own records.
 import { fontHead } from '../base/font-head'
 import { escape as e, money, type Row } from './core'
@@ -41,6 +42,20 @@ export function statementPage(person: Row, s: Row) {
  const details=`<section><h2>Approved expenses</h2>${expenses?`<ul>${expenses}</ul>`:'<p>No approved expenses in this period.</p>'}<p>Approved bills are unpaid obligations. No payment is claimed.</p><h3>Source invoices</h3>${invoices?`<ul>${invoices}</ul>`:'<p>No source originals available.</p>'}<p>Originals shared with other beneficiaries stay with staff for review.</p></section><section><h2>Fees and reserve requirements</h2>${fees?`<ul>${fees}</ul>`:'<p>No recorded fees in this period.</p>'}${reserves?`<ul>${reserves}</ul>`:''}</section>`
  return shell('Statement', `<section><p>${usDate(s.from)} to ${usDate(s.to)} · only periods you owned</p><div class="table-scroll" style="overflow-x:auto"><table style="min-width:48rem"><thead><tr><th>Received</th><th>Property</th><th>Tenancy</th><th>Your share</th><th>Net of fee</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Nothing was allocated to you in this period.</td></tr>'}</tbody></table></div><p class="muted">${e(s.boundary)}</p></section>${s.invoices===undefined?'':details}`, person)
 }
+function quoteRequests(requests: Row[]) {
+ const cards = requests.map(r => {
+  const q = r.quote
+  const response = q ? `<p role="status">Quote submitted for staff review.</p><p>${e(q.scope)} · available ${usDate(q.availableDate)} · ${money(q.amountCents,q.currency)} plus ${money(q.taxCents,q.currency)} tax · ${money(q.totalCents,q.currency)} total</p>` : form('/portal/quote',
+   `<input type="hidden" name="requestId" value="${e(r.id)}"><label>Quoted scope<textarea name="scope" maxlength="2000" required></textarea></label>` +
+   '<label>Available from<input type="date" name="availableDate" required></label>' +
+   `<label>Price before tax (${e(r.currency)})<input type="number" name="amount" min="0.01" step="0.01" required></label>` +
+   '<label>Tax<input type="number" name="tax" min="0" step="0.01" value="0" required></label>' +
+   `<label><input type="checkbox" name="consent" value="yes" required> ${e(QUOTE_DECLARATION)}</label><button>Submit quote</button>`)
+  return `<li><p>${e(r.scope)}</p>${response}</li>`
+ }).join('')
+ return `<section id="quote-requests"><h2>Quote requests</h2>${cards ? `<ul>${cards}</ul>` : '<p class="empty">You have no open quote requests.</p>'}</section>`
+}
+
 export function workPage(person: Row, d: Row) {
  const jobs = d.jobs.map((j: Row) => {
   const appointments=d.appointments.filter((a:Row)=>a.job_id===j.id).map((a:Row)=>{
@@ -58,5 +73,5 @@ export function workPage(person: Row, d: Row) {
   return `<li><h3>${e(j.title)}</h3><p>${e(j.address)} · due ${usDate(j.dueDate)} · ${e(j.state === 'sent' ? 'sent to you' : 'approved')} · estimate ${money(j.estimateCents, 'USD')}</p>${j.scope?`<p>${e(j.scope)}</p>`:''}${j.checklist.length?`<ul>${j.checklist.map((task:string)=>`<li>${e(task)}</li>`).join('')}</ul>`:''}${action}${proposals}${availability}${appointments}${estimate}${invoice}</li>`
  }).join('')
  const invoices = d.invoices.map((i: Row) => `<li>${e(i.invoiceNumber)} · ${usDate(i.day)}${i.totalCents === null ? '' : ' · ' + money(i.totalCents, 'USD')} · ${e(i.payment)}${i.files.map((f: Row) => ` · <a href="${e(f.url)}">${e(f.name)}</a>`).join('')}</li>`).join('')
- return shell('Your work', `<section><h2>Assigned work</h2>${jobs ? `<ul>${jobs}</ul>` : '<p class="empty">No work is assigned to you.</p>'}</section><section><h2>Your invoices</h2>${invoices ? `<ul>${invoices}</ul>` : '<p class="empty">No invoices recorded.</p>'}</section>`, person)
+ return shell('Your work', `${quoteRequests(d.quoteRequests)}<section><h2>Assigned work</h2>${jobs ? `<ul>${jobs}</ul>` : '<p class="empty">No work is assigned to you.</p>'}</section><section><h2>Your invoices</h2>${invoices ? `<ul>${invoices}</ul>` : '<p class="empty">No invoices recorded.</p>'}</section>`, person)
 }

@@ -8,6 +8,7 @@ import {residentDocumentResponse} from './resident-delivery-http'
 import {residentPdf} from './resident-pdf'
 import {vendorInvoice} from './portal-vendor-invoices'
 import {vendorAppointmentProposal} from './portal-vendor-proposals'
+import {submitRequestedQuote,vendorQuoteRequests} from './quote-requests'
 import {portalCard} from './card-http'
 import {vendorAppointment,vendorEstimate,respondToWork} from './portal-vendor'
 import {externalRequest,completeRequest} from './action-requests'
@@ -101,6 +102,11 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
    insist(request.method==='POST','method','Method not allowed.',405)
    const estimate=await vendorEstimate(c,portal,form)
    return path.startsWith('/portal/api/')?json(estimate):new Response(null,{status:303,headers:headers({location:'/portal/work'})})
+  }
+  if(['/portal/api/quote','/portal/quote'].includes(path)){
+   insist(request.method==='POST','method','Method not allowed.',405)
+   const quote=await submitRequestedQuote(c,portal,form)
+   return api?json(quote):new Response(null,{status:303,headers:headers({location:'/portal/work#quote-requests'})})
   }
   if(['/portal/api/appointment-proposal','/portal/appointment-proposal'].includes(path)){
    insist(request.method==='POST','method','Method not allowed.',405)
@@ -200,7 +206,7 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
     await recordRead(c, 'portal.read:invoice', String(url.searchParams.get('id')))
     return new Response(new Uint8Array(f.bytes), { headers: headers({ 'content-type': f.type, 'content-disposition': `attachment; filename="${String(f.name).replace(/[^a-zA-Z0-9._-]/g, '_')}"`, 'content-security-policy': "default-src 'none'; sandbox" }) })
    }
-   const d = await vendorData(c, vendorGrant.vendor_id)
+   const d = {...await vendorData(c, vendorGrant.vendor_id),quoteRequests:await vendorQuoteRequests(c,portal)}
    return path === '/portal/api/vendor' ? json(d) : html(workPage(portal.identity, d))
   }
   return missing(api)

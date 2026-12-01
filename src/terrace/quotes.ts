@@ -6,10 +6,11 @@ import { checklist } from './dispatch'
 import { all, cents, commit, date, email, guard, id, insist, allow, money, one, sha256, sql, tenancy, text, type Context, type Row } from './core'
 import { assignment, issues, vendor } from './vendors'
 import { endSessions } from './portal-session'
+import { requestQuote, staffQuoteRequests } from './quote-requests'
+import { quoteInsert, quoteTax } from './quote-records'
 
 export const OWNER_LABEL = 'recorded by staff for the owner'
 const SOURCES = ['email', 'document', 'call']
-const tax = (v: unknown) => v === undefined || v === '' || /^0+(\.0{1,2})?$/.test(String(v)) ? 0 : cents(v)
 
 async function job(c: Context, v: unknown) {
  const row = await one(c, 'SELECT * FROM tt_maintenance_jobs WHERE id=?', text(v, 'Maintenance job', 100))
@@ -77,15 +78,20 @@ export async function quoteCommand(c: Context, command: string, p: Row): Promise
   await commit(c, [sql(c, 'INSERT INTO tt_work_limits(scope,limit_cents,budget_cents,currency,quotes_needed,quotes_above_cents,set_by,set_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(scope) DO UPDATE SET limit_cents=excluded.limit_cents,budget_cents=excluded.budget_cents,quotes_needed=excluded.quotes_needed,quotes_above_cents=excluded.quotes_above_cents,version=version+1,set_by=excluded.set_by,set_at=excluded.set_at', scope, cents(p.limit), budget, t.currency, needed, above, c.actor.id, c.now)], command, scope)
   return { tenancyId: t.id, scope, notice: `Owner’s spending limit ${OWNER_LABEL}. Work above it, or over the year’s budget, needs the owner’s decision.` }
  }
+ if (command === 'quote.request') {
+  allow(c, command)
+  const j = await job(c, p.jobId)
+  return requestQuote(c, j, await tenancy(c, j.tenancy_id), p)
+ }
  if (command === 'quote.add') {
   allow(c, command)
   const j = await job(c, p.jobId)
   insist(j.state !== 'sent', 'job_state', 'This work has already been handed off.', 409)
-  const listed = p.vendorId ? await vendor(c, p.vendorId) : null, key = id()
-  const amount = cents(p.amount), taxCents = tax(p.tax)
+  const listed = p.vendorId ? await vendor(c, p.vendorId) : {id:null,name:text(p.vendorName, 'Vendor name', 200),email:email(p.vendorEmail)}, key = id()
+  const amount = cents(p.amount), taxCents = quoteTax(p.tax)
   await commit(c, [
    guard(c, "EXISTS(SELECT 1 FROM tt_maintenance_jobs WHERE id=? AND state<>'sent')", j.id),
-   sql(c, 'INSERT INTO tt_job_quotes(id,job_id,vendor_id,vendor_name,vendor_email,scope,available_date,amount_cents,tax_cents,currency,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', key, j.id, listed?.id ?? null, listed ? listed.name : text(p.vendorName, 'Vendor name', 200), listed ? listed.email : email(p.vendorEmail), text(p.scope, 'Quoted scope', 2000), date(p.availableDate, 'Available from'), amount, taxCents, j.currency, c.actor.id, c.now),
+   quoteInsert(c, key, j, listed, text(p.scope, 'Quoted scope', 2000), date(p.availableDate, 'Available from'), amount, taxCents),
   ], command, key)
   return { id: key, tenancyId: j.tenancy_id, totalCents: amount + taxCents, notice: 'Quote recorded for comparison.' }
  }
@@ -137,12 +143,13 @@ export async function quoteCommand(c: Context, command: string, p: Row): Promise
 
 /** Quotes, the owner's limit and each job's authority, for the tenancy's work page. */
 export async function quoteData(c: Context, t: Row, jobs: Row[]) {
- const [quotes, decisions, approvals] = await Promise.all([
+ const [quotes, decisions, approvals, requests] = await Promise.all([
   all(c, 'SELECT q.* FROM tt_job_quotes q JOIN tt_maintenance_jobs j ON j.id=q.job_id WHERE j.tenancy_id=? ORDER BY q.amount_cents+q.tax_cents,q.recorded_at', t.id),
   all(c, 'SELECT d.* FROM tt_owner_decisions d JOIN tt_maintenance_jobs j ON j.id=d.job_id WHERE j.tenancy_id=? ORDER BY d.recorded_at', t.id),
   all(c, 'SELECT a.job_id,a.job_version,a.approved_by,a.approved_at FROM tt_maintenance_approvals a JOIN tt_maintenance_jobs j ON j.id=a.job_id WHERE j.tenancy_id=? ORDER BY a.job_version', t.id),
+  staffQuoteRequests(c,t.id),
  ])
  const authorities = Object.fromEntries(await Promise.all(jobs.map(async j => [j.id, await authority(c, j, t)] as const)))
  const scope = await limitScope(c, t), limit = await one(c, 'SELECT * FROM tt_work_limits WHERE scope=?', scope)
- return { quotes, decisions, approvals, authorities, limit: limit ?? null, categoryBudgets:(await budgetAuthority(c,scope)).rows,budgetHistory:await all(c,'SELECT * FROM tt_budget_changes WHERE scope=? ORDER BY set_at,version',scope) }
+ return { quotes, decisions, approvals, ...requests, authorities, limit: limit ?? null, categoryBudgets:(await budgetAuthority(c,scope)).rows,budgetHistory:await all(c,'SELECT * FROM tt_budget_changes WHERE scope=? ORDER BY set_at,version',scope) }
 }
