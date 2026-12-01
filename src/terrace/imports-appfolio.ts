@@ -8,6 +8,7 @@ export const APPFOLIO_VERSION = 'appfolio-tenant-directory-v1'
 
 const requiredColumns = ['Tenant Name', 'Rent', 'Lease From', 'Lease To', 'Property Address', 'Email'] as const
 const mappedColumns = [...requiredColumns, 'Unit', 'Property Type'] as const
+const tenancyColumns = new Set<string>([...requiredColumns, 'Unit'])
 
 export function appfolioOwner(input: Row) {
   insist(input.residential === 'yes', 'invalid_input', 'Confirm that the report contains only residential leases for this property owner.')
@@ -21,8 +22,8 @@ function isoDate(value: string) {
 
 export function appfolioSource(input: unknown, namespace: string): SourceBundle {
   const { headers, rows, artifact } = readTenancyCsv(input, 'appfolio-tenant-directory.csv')
-  insist(headers && requiredColumns.every(column => headers.includes(column)) && new Set(headers).size === headers.length,
-    'invalid_csv', `Export the ungrouped AppFolio Tenant Directory CSV with these columns: ${requiredColumns.join(', ')}. Column names must be unique.`)
+  insist(headers && requiredColumns.every(column => headers.includes(column)) && new Set(headers).size === headers.length && headers.every(header => header.trim()),
+    'invalid_csv', `Export the ungrouped AppFolio Tenant Directory CSV with these columns: ${requiredColumns.join(', ')}. Column names must be nonempty and unique.`)
   const indexedRows = rows.map((cells, index) => ({ cells, row: index + 2 })).filter(({ cells }) => cells.some(value => value.trim()))
   insist(indexedRows.length > 0 && indexedRows.length <= 100, 'invalid_csv', 'Import between 1 and 100 Tenant Directory rows at a time.')
   const indexes = mappedColumns.map(column => headers.indexOf(column))
@@ -35,13 +36,21 @@ export function appfolioSource(input: unknown, namespace: string): SourceBundle 
     const unit = payload.Unit.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
     const sourceId = 'appfolio-' + sha256(canonicalJson([address, unit, isoDate(payload['Lease From'])]))
     const payloadHash = sha256(canonicalJson(payload))
+    const fullRowHash = sha256(canonicalJson(cells))
     const prior = seen.get(sourceId)
-    insist(!prior || prior.payloadHash === payloadHash, 'invalid_csv',
+    insist(!prior || prior.payloadHash === fullRowHash, 'invalid_csv',
       `AppFolio CSV records ${prior?.row} and ${row} disagree for the same property, unit and lease start. Include the Unit column for multi-unit properties and keep one primary resident per lease.`)
-    if (!prior) seen.set(sourceId, { payloadHash, row })
+    if (!prior) seen.set(sourceId, { payloadHash: fullRowHash, row })
     return { namespace, kind: TENANCY_KIND, sourceId, payload, payloadHash, artifactHash: artifact.sha256, location: { artifact: artifact.name, row } }
   })
-  return { diagnostics: [], artifacts: [artifact], records }
+  const diagnostics = headers.flatMap((field, index) => {
+    if (tenancyColumns.has(field)) return []
+    const populated = indexedRows.reduce((count, { cells }) => count + Number(Boolean(cells[index].trim())), 0)
+    const use = field === 'Property Type' ? 'used to check residential scope' : 'retained in the original CSV only'
+    return [{ severity: 'warning' as const, code: 'APPFOLIO_SOURCE_ONLY', field,
+      message: `${field}: ${populated} of ${records.length} source records populated. This field is ${use} and has no tenancy field.` }]
+  })
+  return { diagnostics, artifacts: [artifact], records }
 }
 
 export function appfolioMapping(zone: string, owner: ReturnType<typeof appfolioOwner>): ImportMapping {

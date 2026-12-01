@@ -139,8 +139,12 @@ Terrace uses the reported rent as monthly USD, applies the office time zone and
 uses the lease start as a source date when the report lacks a creation time.
 Keep the address, unit and lease start consistent across exports because they
 identify each tenancy. The review reports identical duplicate rows and refuses
-conflicting rows for that identity. A missing resident email or lease date
-requires correction. This imports tenancy records. Vacancies, additional
+conflicting rows for that identity, including disagreements in columns that
+Terrace does not import. The preview lists every column kept outside the tenancy
+record and counts its populated rows. For example, Terrace uses `Property Type`
+to check residential scope and retains phone numbers and market rent in the
+original CSV. A missing resident email or lease date requires correction.
+This imports tenancy records. Vacancies, additional
 residents, ownership shares, payment history, opening balances, deposits,
 documents and work orders require separate migration steps. The
 [example CSV](../fixtures/appfolio-tenant-directory.csv) uses invented data.

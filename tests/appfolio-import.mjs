@@ -34,6 +34,11 @@ export async function journey() {
       assert.match(wrongHeader.message, /Lease To/)
       const conflict = await office.command('import.preview', { ...source, csv: [header, records[0], records[1].replace('1,875.50', '1,876.50')].join('\n') }, { status: 400 })
       assert.match(conflict.message, /records 2 and 3 disagree/)
+      const extraColumnConflict = await office.command('import.preview', {
+        ...source,
+        csv: [header + ',Phone', records[0] + ',503-555-0101', records[1] + ',503-555-0102'].join('\n'),
+      }, { status: 400 })
+      assert.match(extraColumnConflict.message, /records 2 and 3 disagree/)
       const review = await office.command('import.preview', { ...source, csv: mixed })
       const rejected = review.rows.filter(row => row.rejection)
       assert.deepEqual(rejected.map(row => row.sourceRow), [14, 15, 16])
@@ -44,6 +49,7 @@ export async function journey() {
       assert.equal(review.counts.duplicates, 1)
       assert.equal(review.counts.effects, 11)
       assert.equal(review.counts.rejected, 3)
+      assert.match(review.diagnostics.find(item => item.field === 'Property Type').message, /used to check residential scope/)
       await office.command('import.apply', { ...source, csv: mixed, fingerprint: review.fingerprint }, { status: 400 })
       assert.deepEqual((await office.state()).tenancies, [], 'preview and rejection leave native records untouched')
 
@@ -57,6 +63,14 @@ export async function journey() {
         time_zone: 'America/Los_Angeles', version: 1, created_at: '2026-01-05T00:00:00.000Z',
       })
       assert.equal(preview.rows[1].value.tenant_name, 'O’Neill, Casey "Kit"')
+      const withPhone = await office.command('import.preview', {
+        ...source, csv: [header + ',Phone', records[0] + ',503-555-0101', records[2] + ','].join('\n'),
+      })
+      assert.deepEqual(withPhone.diagnostics.find(item => item.field === 'Phone'), {
+        severity: 'warning', code: 'APPFOLIO_SOURCE_ONLY', field: 'Phone',
+        message: 'Phone: 1 of 2 source records populated. This field is retained in the original CSV only and has no tenancy field.',
+      })
+      assert.equal(withPhone.counts.effects, 2)
 
       // Upload and approval use the same HTML forms as the owner, preserving BOM and CRLF.
       const form = new FormData()
@@ -67,6 +81,7 @@ export async function journey() {
       const html = await rendered.text()
       assert.match(html, /Approve and import these tenancies/)
       assert.match(html, /CSV record 3[^<]*Identical source identity collapsed/)
+      assert.match(html, /Property Type: 11 of 12 source records populated.*has no tenancy field/)
       assert.equal(html.match(/name="fingerprint" value="([a-f0-9]+)"/)?.[1], preview.fingerprint)
       const csvBase64 = html.match(/name="csvBase64" value="([^"]+)"/)?.[1]
       assert.deepEqual(Buffer.from(csvBase64, 'base64'), Buffer.from(csv))

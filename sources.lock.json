@@ -209,7 +209,7 @@
       "executable": false
     },
     "docs/move-in.md": {
-      "sha256": "62006889cc3a68f72cf8f8101a25d654bc862dfbbef94fd75952db89e25a22d4",
+      "sha256": "fae7af7fc2bd7179065259571d03a2a712fe85f7e1da8a050f8fc4e3bf05a0df",
       "executable": false
     },
     "docs/office-print.md": {
@@ -4553,7 +4553,7 @@
       "executable": false
     },
     "src/terrace/imports-appfolio.ts": {
-      "sha256": "7c773c2d4ead9efa120b40704f18e8a12292eb843b30f0baf83d3fcdafef06ae",
+      "sha256": "b4696370a8138839fd2888e8f27c5c7a24e6ddaf4d099f66ff4d28d45626c5a0",
       "executable": false
     },
     "src/terrace/imports-compensation.ts": {
@@ -5269,7 +5269,7 @@
       "executable": false
     },
     "tests/appfolio-import.mjs": {
-      "sha256": "cfc7a2ca469ffc8016332953c1e78a76afa138c3e53d56607f4e8931e97cf4e2",
+      "sha256": "1375f30ea8237755784cad74ba1e1acef38e962e001beee5cdc6594f912927a4",
       "executable": false
     },
     "tests/application-fees.mjs": {
