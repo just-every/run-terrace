@@ -319,6 +319,31 @@ AGENT-005 partial: a renewal workload requires the existing campaign offer field
 
 Owner invoice originals: `GET /portal/api/owner-invoices?from=YYYY-MM-DD&to=YYYY-MM-DD` lists eligible originals separately from the frozen statement data. `GET /portal/owner-invoice?id=ATTACHMENT_ID` requires a live owner portal session. The owner statement lists only attachment ids and hashes pinned by the current payable approval. Each historical invoice allocation must fall in a period solely owned by that beneficiary; shared originals remain with staff for review. Pending revisions, revoked access, screening and unrelated originals are refused. Reads are audited and served as private downloads with sandbox response policy. This conservative disclosure default awaits ct approval for PORTAL-002 and ACCT-012; neither clause is complete.
 
+PORTAL-010 repair updates appear on `/portal/owner` and in `repairUpdates` on
+`GET /portal/api/owner`. A live owner grant must cover the property on the
+completion date and have an approved expense on the linked invoice date. The
+latest visit needs a resident confirmation or a reasoned staff closure, plus
+two original images. A visit the resident reported unresolved remains private
+after administrative closure. Each eligible repair has one update at
+`/portal/owner-repair?id=JOB_ID` with the property’s approved invoice cost and
+links to the owner’s allocated expenses by statement month. The two photo originals use
+`/portal/owner-repair-photo?id=JOB_ID&photo=PHOTO_ID` with the same authorization
+and private, no-store headers. Reopening the repair removes the update.
+Revising a bill removes its cost from the update until reapproval.
+
+Confirmation, closure or bill approval queues an eligible notice in the same
+transaction. The existing hourly Worker schedule sends it once to the owner’s
+recorded email when it matches an active owner portal grant. The email includes
+the repair and cost, with sign-in-protected links to the photos and statement.
+Configure Resend and `REPAIR_MAIL_WEBHOOK_KEY` to send and receive signed
+outcomes at `POST /api/repair-mail/events`. Provider acceptance, delivery and
+bounce are distinct. Failed or uncertain sends open staff follow-up without an
+automatic resend. The installation owner and in-scope portfolio managers see
+the result in Inspections & maintenance and at
+`GET /api/owner-repair-notices?tenancyId=ID`. They record follow-up evidence
+using `repair-notice.followup` with `noticeId` and `reference`. Backup and restore
+preserve the delivery evidence. Archived notices stay inert in the destination.
+
 ## Shared conversations and service evidence
 
 `GET /api/threads` accepts `tenancyId`, `id` and `q`; `GET /api/thread-file?id=ENTRY` downloads an original with private, no-store headers. These native staff doors require the installation owner or a scoped portfolio manager; staff outside a portfolio receive 404 and prohibited roles receive 403. Search filters before exposing results.

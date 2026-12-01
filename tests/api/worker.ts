@@ -1,8 +1,8 @@
-import { workflowScheduled } from '../../src/terrace/workflow-scheduler'
+import { terraceScheduled } from '../../src/terrace/scheduled'
 import { terraceResponse } from '../../src/terrace/api'
 import { authResponse } from '../../src/auth.server'
 export default {
- scheduled:workflowScheduled,
+ scheduled:terraceScheduled,
  async fetch(request:Request,env:any) {
   if(env.HARNESS_NOW)(globalThis as any).__terraceJourneyNow=env.HARNESS_NOW
   const testPath=new URL(request.url).pathname
@@ -14,7 +14,7 @@ export default {
     }
     if(testPath==='/__test/scheduled'){
      const controller=await request.json() as ScheduledController
-     await workflowScheduled(controller,env)
+     await terraceScheduled(controller,env)
      return Response.json({ok:true})
     }
    }catch(e){return new Response(String(e),{status:500})}

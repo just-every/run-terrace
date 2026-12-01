@@ -4,6 +4,8 @@
 // reopens the work for a return visit (a callback to the vendor); only an owner or admin closes work without
 // the resident's confirmation, with a reason.
 import {fieldEvidence,directFieldReplay} from './field-evidence'
+import {mediaBytes} from './field-evidence-media'
+import {queueOwnerRepair} from './owner-repair-queue'
 import { all, commit, date, guard, id, insist, allow, one, sql, text, tenancy, type Context, type Row } from './core'
 
 export const CONFIRMED_LABEL = 'confirmed by staff, resident not contacted by Terrace'
@@ -55,6 +57,7 @@ export async function completionCommand(c: Context, command: string, p: Row): Pr
    resolutionIs(c, j),
    sql(c, 'INSERT INTO tt_resident_checks(id,job_id,attempt_id,outcome,note,satisfaction,safety_concern,label,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?)', key, j.id, last.id, outcome, note, satisfaction, safety, LABELS[outcome], c.actor.id, c.now),
    sql(c, 'UPDATE tt_maintenance_jobs SET resolution=? WHERE id=?', next, j.id),
+   ...(outcome === 'confirmed' ? await queueOwnerRepair(c, [j.id]) : []),
   ], command, j.id)
   const notice = outcome === 'confirmed' ? `Resolved: ${CONFIRMED_LABEL}.` : outcome === 'unresolved' ? 'Reopened: the issue is not resolved. Arrange a return visit with the vendor and record it.' : 'No response recorded. The work stays open until the resident confirms or an owner or administrator closes it with a reason.'
   return { id: key, tenancyId: j.tenancy_id, resolution: next, notice }
@@ -67,6 +70,7 @@ export async function completionCommand(c: Context, command: string, p: Row): Pr
    resolutionIs(c, j),
    sql(c, 'INSERT INTO tt_job_closures(id,job_id,reason,closed_by,closed_role,closed_at) VALUES(?,?,?,?,?,?)', id(), j.id, text(p.reason, 'Reason for closing without the resident’s confirmation', 1000), c.actor.id, c.actor.role, c.now),
    sql(c, "UPDATE tt_maintenance_jobs SET resolution='closed' WHERE id=?", j.id),
+   ...await queueOwnerRepair(c, [j.id]),
   ], command, j.id)
   return { tenancyId: j.tenancy_id, notice: 'Closed without the resident’s confirmation. The reason is kept with the work.' }
  }
@@ -86,4 +90,29 @@ export async function completionData(c: Context, tenancyId: string) {
   return { jobId: r.job_id, concern: r.safety_concern, recordedAt: r.recorded_at, unresolved: !cleared }
  })
  return { attempts, checks, closures, concerns, callbacks: attempts.filter(a => a.callback).map(a => ({ jobId: a.job_id, attempt: a.attempt, kind: a.callback })) }
+}
+
+export function repairCompletionPhotos(attempt: Row) {
+ const evidence = JSON.parse(attempt.field_evidence ?? 'null')
+ const photos: { id: string; sha256: string; recordMedia: boolean; label: string }[] = []
+ for (const [photo, label] of [[evidence?.beforePhoto, 'Before repair'], [evidence?.afterPhoto, 'After repair']]) {
+  if (!photo?.id || !photo.sha256 || (photo.recordMedia && !['image/jpeg','image/png'].includes(photo.media_type))) continue
+  photos.push({ id: photo.id, sha256: photo.sha256, recordMedia: photo.recordMedia === true, label })
+ }
+ return photos
+}
+
+/** Serve only the immutable original pinned by this completion, still attached to its work or tenancy. */
+export async function repairCompletionPhoto(c: Context, attempt: Row, photoId: string) {
+ const photo = repairCompletionPhotos(attempt).find(p => p.id === photoId)
+ if (!photo) return null
+ const file = photo.recordMedia
+  ? await one(c, `SELECT m.id,m.size,m.sha256,m.media_type FROM tt_record_media m
+    LEFT JOIN tt_inspections i ON i.id=m.inspection_id
+    WHERE m.id=? AND m.sha256=? AND m.state='ready' AND m.media_type IN ('image/jpeg','image/png')
+    AND (m.job_id=? OR i.tenancy_id=?)`, photo.id, photo.sha256, attempt.id, attempt.tenancy_id)
+  : await one(c, `SELECT p.media_type,p.bytes,p.sha256 FROM tt_inspection_photos p JOIN tt_inspections i ON i.id=p.inspection_id
+    WHERE p.id=? AND p.sha256=? AND i.tenancy_id=?`, photo.id, photo.sha256, attempt.tenancy_id)
+ if (!file) return null
+ return { type: file.media_type, bytes: photo.recordMedia ? await mediaBytes(c, file) : new Uint8Array(file.bytes) }
 }

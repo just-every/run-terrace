@@ -24,9 +24,9 @@ import { Fault, audit, guard, insist, recordRead, sql, type Context, type Row } 
 import type { Bindings } from '../auth.server'
 import { csv } from './exports'
 import { ownerStatementTable } from './owners'
-import { invoiceFile, ownerData, ownerPeriodStatement, residentCsv, residentData, vendorData } from './portal-data'
+import { invoiceFile, ownerData, ownerPeriodStatement, ownerRepairPhoto, ownerRepairUpdates, residentCsv, residentData, vendorData } from './portal-data'
 import { COOKIE, current, portalContext, redeem, hash, linkExpiry, secret, type Portal } from './portal-session'
-import { acceptPage, depositReceiptPage, failurePage, homePage, leasePage, ownerPage, shell, signinPage, statementPage, workPage } from './portal-view'
+import { acceptPage, depositReceiptPage, failurePage, homePage, leasePage, ownerPage, ownerRepairPage, shell, signinPage, statementPage, workPage } from './portal-view'
 
 const headers = (extra: Record<string, string> = {}) => ({ 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'", ...extra })
 // A native POST needs its Origin header. no-referrer makes browsers send Origin: null on form navigation; strict-origin
@@ -37,7 +37,7 @@ const missing = (api: boolean) => api ? json({ error: 'not_found', message: 'Not
 const cookie = (env: Bindings, value: string, age: number) => `${COOKIE}=${value}; Path=/portal; HttpOnly; SameSite=Lax; Max-Age=${age}${env.AUTH_ORIGIN.startsWith('https') ? '; Secure' : ''}`
 
 export async function portalResponse(request: Request, env: Bindings): Promise<Response> {
- const url = new URL(request.url), now = new Date().toISOString(), path = url.pathname.replace(/\/$/, '') || '/portal', api = path.startsWith('/portal/api/') || ['/portal/receipt','/portal/deposit-receipt','/portal/lease-document','/portal/thread-file','/portal/resident-document','/portal/report', '/portal/statement', '/portal/transaction', '/portal/owner-statement', '/portal/owner-invoice', '/portal/invoice-file'].includes(path)
+ const url = new URL(request.url), now = new Date().toISOString(), path = url.pathname.replace(/\/$/, '') || '/portal', api = path.startsWith('/portal/api/') || ['/portal/receipt', '/portal/deposit-receipt', '/portal/lease-document', '/portal/thread-file', '/portal/resident-document', '/portal/report', '/portal/statement', '/portal/transaction', '/portal/owner-statement', '/portal/owner-invoice', '/portal/owner-repair-photo', '/portal/invoice-file'].includes(path)
  try {
   if (url.origin !== env.AUTH_ORIGIN) return html(shell('Forbidden', '<p>The request origin does not match this installation.</p>'), 403)
   if (request.method === 'POST') insist(request.headers.get('origin') === env.AUTH_ORIGIN && request.headers.get('sec-fetch-site') !== 'cross-site', 'origin', 'Same-origin confirmation is required.', 403)
@@ -183,6 +183,22 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
    await recordRead(c, 'portal.read:lease', d.tenancy.id); return html(leasePage(portal.identity, d, url.searchParams.has('revoked')))
   }
   const ownerGrant = portal.grants.find(g => g.owner_id), vendorGrant = portal.grants.find(g => g.vendor_id)
+  if (path === '/portal/owner-repair' || path === '/portal/owner-repair-photo') {
+   insist(request.method === 'GET', 'method', 'Use GET.', 405)
+   if (!ownerGrant) return missing(api)
+   const jobId = url.searchParams.get('id') ?? ''
+   if (path === '/portal/owner-repair-photo') {
+    const photoId = url.searchParams.get('photo') ?? ''
+    const photo = await ownerRepairPhoto(c, ownerGrant.owner_id, jobId, photoId)
+    if (!photo) return missing(true)
+    await recordRead(c, 'portal.read:owner-repair-photo', photoId)
+    return new Response(photo.bytes, {headers: headers({'content-type': photo.type, 'content-security-policy': "default-src 'none'; sandbox"})})
+   }
+   const [repair] = await ownerRepairUpdates(c, ownerGrant.owner_id, jobId)
+   if (!repair) return missing(false)
+   await recordRead(c, 'portal.read:owner-repair', jobId)
+   return html(ownerRepairPage(portal.identity, repair))
+  }
   if(path==='/portal/owner-invoice'){
    if(!ownerGrant)return missing(true)
    const f=await ownerInvoiceFile(c,ownerGrant.owner_id,String(url.searchParams.get('id')??''));if(!f)return missing(true)
@@ -192,8 +208,10 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
   if (['/portal/owner', '/portal/api/owner', '/portal/api/owner-invoices', '/portal/owner-statement'].includes(path)) {
    if (!ownerGrant) return missing(api)
    const d = await ownerData(c, ownerGrant.owner_id), today = now.slice(0, 10), first = d.properties.flatMap(p => p.periods.map(x => x.from)).sort()[0] ?? today
-   if (path === '/portal/api/owner') return json(d)
-   if (path === '/portal/owner') return html(ownerPage(portal.identity, d, first, today))
+   if (path === '/portal/api/owner' || path === '/portal/owner') {
+    const data = {...d, repairUpdates: await ownerRepairUpdates(c, ownerGrant.owner_id)}
+    return path === '/portal/api/owner' ? json(data) : html(ownerPage(portal.identity, data, first, today))
+   }
    const from = url.searchParams.get('from') ?? first, to = url.searchParams.get('to') ?? today, base = await ownerPeriodStatement(c, ownerGrant.owner_id, from, to), s = {...base,invoices:await ownerInvoices(c,ownerGrant.owner_id,base.expenses)}, format = url.searchParams.get('format') ?? 'html'
    if(path==='/portal/api/owner-invoices'){await recordRead(c,'portal.read:owner-invoices',ownerGrant.owner_id);return json({invoices:s.invoices})}
    await recordRead(c, 'portal.read:owner-statement', `${ownerGrant.owner_id} ${s.from}..${s.to}`)

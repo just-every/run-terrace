@@ -1,7 +1,7 @@
 import { agentDocs } from './terrace/agent-door/docs'
 import { isAgentDoorPath, terraceAgentDoor } from './terrace/agent-door/index.server'
 import { businessSettings } from './terrace/agent-door/business.server'
-import { workflowScheduled } from './terrace/workflow-scheduler'
+import { terraceScheduled } from './terrace/scheduled'
 import { withDemo } from './modules/demo/index.mjs'
 import { seedDemo } from './demo'
 import { rejectedResponse } from './base/rejected-response'
@@ -29,7 +29,7 @@ function noTransform(response: Response): Response {
 }
 
 const worker = {
-  scheduled: workflowScheduled,
+  scheduled: terraceScheduled,
   async fetch(request, env, execution) {
     const docs = agentDocs(request)
     if (docs) return docs

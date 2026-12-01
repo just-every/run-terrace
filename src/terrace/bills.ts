@@ -5,6 +5,7 @@ import { BILL_COMMANDS, bill, billGuard, digest, input, revision, scopes, unique
 import { billSubjects } from './bills-retention'
 import { templateCommand } from './bills-templates'
 import { endSessions } from './portal-session'
+import { queueOwnerRepair } from './owner-repair-queue'
 export { BILL_COMMANDS } from './bills-input'
 export { billAttachment } from './bills-attachments'
 /** Reopening an approved invoice removes its former markup with immutable reversing lines, including overrides. */
@@ -60,7 +61,8 @@ export async function billCommand(c: Context,command: string,p: Row): Promise<Ro
  }
  if(command==='bill.approve') {
   const a=await approval(c,b)
-  await commit(c,[billGuard(c,b),...a.guards,...a.writes],command,b.id)
+  const jobs = b.parsed.allocations.map((allocation: Row) => allocation.jobId).filter(Boolean)
+  await commit(c,[billGuard(c,b),...a.guards,...a.writes,...await queueOwnerRepair(c,jobs)],command,b.id)
   return {id:b.id,version:b.version,state:'payable',notice:'Approved as a payable to '+b.parsed.supplier+'. No money has moved.'}
  }
 }

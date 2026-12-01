@@ -705,6 +705,12 @@
     },
     {
       "binding": "DB",
+      "name": "0119_owner_repair_notices.sql",
+      "sha256": "56bf46d62aa688083e54ab247b430846a270fb69183d2b343ecf81ae2416d11f",
+      "sql": "CREATE TABLE tt_owner_repair_notices (\n id TEXT PRIMARY KEY,\n job_id TEXT NOT NULL REFERENCES tt_maintenance_jobs(id) ON DELETE CASCADE,\n owner_id TEXT NOT NULL REFERENCES tt_owners(id),\n installation TEXT NOT NULL,\n queued_at TEXT NOT NULL,\n state TEXT NOT NULL DEFAULT 'queued',\n attempt_id TEXT REFERENCES tt_completion_attempts(id) ON DELETE SET NULL,\n recipient TEXT,\n provider TEXT,\n provider_id TEXT,\n event_id TEXT,\n changed_at TEXT,\n followup_at TEXT,\n followup_by TEXT,\n followup_reference TEXT,\n UNIQUE(job_id, owner_id)\n);\nCREATE INDEX tt_owner_repair_notices_queue ON tt_owner_repair_notices(installation,state,queued_at);\nCREATE INDEX tt_owner_repair_notices_provider ON tt_owner_repair_notices(provider,provider_id);\nINSERT INTO tt_role_actions(role,action)\n SELECT role,'repair-notice.followup' FROM tt_role_actions WHERE action='completion.close';\n"
+    },
+    {
+      "binding": "DB",
       "name": "0119_rent_payment_plans.sql",
       "sha256": "dd8ac0aa7d47fa9f79ab790058208b9c5eb1b70ea04f26d653cfb87da024b3f5",
       "sql": "-- PAY-011: staff-approved terms and separately recorded resident agreement.\nCREATE TABLE tt_rent_plans (\n id TEXT PRIMARY KEY,\n tenancy_id TEXT NOT NULL REFERENCES tt_tenancies(id) ON DELETE CASCADE,\n installments TEXT NOT NULL CHECK(json_valid(installments) AND json_type(installments)='array'),\n approved_by TEXT NOT NULL,\n approved_at TEXT NOT NULL,\n approved_on TEXT NOT NULL,\n approval_reference TEXT NOT NULL,\n agreed_on TEXT,\n agreement_reference TEXT,\n recorded_by TEXT,\n recorded_at TEXT,\n CHECK((agreed_on IS NULL AND agreement_reference IS NULL AND recorded_by IS NULL AND recorded_at IS NULL)\n   OR (agreed_on IS NOT NULL AND agreed_on>=approved_on AND agreement_reference IS NOT NULL AND recorded_by IS NOT NULL AND recorded_at IS NOT NULL))\n);\nCREATE INDEX tt_rent_plans_tenancy ON tt_rent_plans(tenancy_id,approved_on);\nCREATE TABLE tt_rent_plan_charges (\n plan_id TEXT NOT NULL REFERENCES tt_rent_plans(id) ON DELETE CASCADE,\n charge_id TEXT NOT NULL UNIQUE REFERENCES tt_charges(id) ON DELETE CASCADE,\n balance_cents INTEGER NOT NULL CHECK(balance_cents>0),\n baseline_receipt_cents INTEGER NOT NULL CHECK(baseline_receipt_cents>=0),\n PRIMARY KEY(plan_id,charge_id)\n);\nCREATE TRIGGER tt_rent_plan_terms_fixed\n BEFORE UPDATE OF id,tenancy_id,installments,approved_by,approved_at,approved_on,approval_reference ON tt_rent_plans\n BEGIN SELECT RAISE(ABORT,'Approved plan terms are never edited'); END;\nCREATE TRIGGER tt_rent_plan_agreement_fixed\n BEFORE UPDATE ON tt_rent_plans WHEN OLD.agreed_on IS NOT NULL OR NEW.agreed_on IS NULL\n BEGIN SELECT RAISE(ABORT,'Recorded plan agreements are never edited'); END;\nCREATE TRIGGER tt_rent_plan_charge_fixed BEFORE UPDATE ON tt_rent_plan_charges\n BEGIN SELECT RAISE(ABORT,'Approved plan charges are never edited'); END;\nINSERT INTO tt_role_actions(role,action)\n SELECT role,'delinquency.plan.approve' FROM tt_role_actions WHERE action='delinquency.assign';\nINSERT INTO tt_role_actions(role,action)\n SELECT role,'delinquency.plan.agree' FROM tt_role_actions WHERE action='delinquency.assign';\n"
@@ -730,7 +736,8 @@
     "SETUP_TOKEN"
   ],
   "optionalSecretNames": [
-    "MAIL_API_KEY"
+    "MAIL_API_KEY",
+    "REPAIR_MAIL_WEBHOOK_KEY"
   ],
   "schedules": [
     "0 * * * *"
