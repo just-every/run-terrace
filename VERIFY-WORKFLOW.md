@@ -7,21 +7,20 @@ Base's matching `export/` templates. They also receive the seed's
 Existing editions own their workflows: copy or merge these files, preserving
 their product-specific checks and supported Node and package-manager versions.
 
-The two workflows use the same declared shards:
+Terrace uses the following triggers and coverage.
 
 | Workflow | Triggers | Coverage |
 | --- | --- | --- |
-| Verify | Pushes to every branch, pull requests and manual dispatch | `push` shards |
-| Nightly journeys | Nightly schedule, `v*` release-tag pushes and manual dispatch | Both `push` and `nightly` shards |
+| Verify | Branch pushes and manual dispatch | `push` shards |
+| Verify | `v*` release-tag pushes | Both `push` and `nightly` shards |
+| Nightly journeys | Nightly schedule and manual dispatch | Both `push` and `nightly` shards |
 
-Release tags use Nightly journeys' full coverage. The nightly workflow calls Verify with the full tier. Verify plans its matrix
-from `verification.json`, then runs the shards in parallel on Ubuntu 24.04.
-Push shards have a 12-minute timeout; the nightly workflow allows longer for the
-full installation journeys. The final `verify` aggregate remains the stable
-required check as shard names change. It succeeds only when planning and every
-selected shard succeed, or when a successful plan explicitly authorizes reusing
-exact-SHA branch verification and the shards are skipped. A failed or cancelled
-shard, or an unauthorized skip, cannot produce a green aggregate.
+Release tags run under Verify so RER can use the successful exact-commit run as
+release evidence. Nightly journeys calls Verify with the full tier. Verify
+plans its matrix from `verification.json` and runs the shards in parallel on
+Ubuntu 24.04. Push shards have a 12-minute timeout, with 20 minutes for the
+`terrace` shard. Full runs allow 45 minutes per shard. The final `verify`
+aggregate requires successful planning and success from every selected shard.
 
 Shard jobs restore the pnpm dependency store and, for browser shards, the
 Chromium cache. They install frozen dependencies and run the seed's `deps`
@@ -119,6 +118,10 @@ and [setup-node v7.1.0 release](https://github.com/actions/setup-node/releases/t
 Their pinned `action.yml` files declare `runs.using: node24`.
 
 ## Cancel superseded runs and reuse branch verification
+
+The following Base adoption instructions are reference material. Terrace
+includes event-scoped concurrency and runs its selected shards on every
+matching push.
 
 Adopt this with the next rer patch after 0.2.79 (target **0.2.80**, assigned by
 the Base release owner) in each seed's next landing commit; no seed waits for

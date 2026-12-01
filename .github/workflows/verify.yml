@@ -4,7 +4,6 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -19,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: seed-verify-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: seed-verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,13 +34,13 @@ jobs:
           fetch-depth: 2
       - id: plan
         env:
-          TIER: ${{ inputs.tier || 'push' }}
+          TIER: ${{ inputs.tier || (github.event_name == 'push' && github.ref_type == 'tag' && 'all') || 'push' }}
         run: echo "matrix=$(node scripts/verify-ci.mjs --matrix "$TIER")" >> "$GITHUB_OUTPUT"
 
   shards:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.timeout || (matrix.name == 'terrace' && 20 || 12) }}
+    timeout-minutes: ${{ inputs.timeout || (github.event_name == 'push' && github.ref_type == 'tag' && 45 || matrix.name == 'terrace' && 20 || 12) }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}

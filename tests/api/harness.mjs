@@ -20,7 +20,16 @@ export async function installation({legacy,beforeMigration,assets=false,demo=fal
   const rpc=async statements=>{const r=await (demo?mf.dispatchFetch.bind(mf):fetch)(origin+'/__test/sql',{method:'POST',headers:{'content-type':'application/json','x-terrace-harness-key':devKey},body:JSON.stringify(statements)});if(!r.ok)throw Error(await r.text());return r.json()}
   let db=asyncDatabase?{prepare(query){let values=[];const statement={bind(...args){values=args;return statement},async all(){return rpc([{query,values}]).then(r=>r[0])},async first(){return statement.all().then(r=>r.results[0]??null)},async run(){return statement.all()}};return Object.defineProperties(statement,{query:{value:query},values:{get:()=>values}})},async batch(statements){return rpc(statements.map(s=>({query:s.query,values:s.values})))}}:await mf.getD1Database('DB')
   for(const f of (await readdir('migrations/core')).filter(f=>f.endsWith('.sql')).sort()){if(beforeMigration)await beforeMigration(f,db);if(legacy&&f.startsWith('0018'))await legacy(db);await db.batch(unstable_splitSqlQuery(await readFile('migrations/core/'+f,'utf8')).map(q=>db.prepare(q)))}
-  const request=(path,{method='GET',body,as=cookie,originHeader=origin,form,headers={}}={})=>(demo?mf.dispatchFetch.bind(mf):fetch)(origin+path,{method,redirect:'manual',headers:{origin:originHeader,...(!form?{'content-type':'application/json'}:{}),...(as?{cookie:as}:{}),...headers},...(form?{body:form}:body!==undefined?{body:JSON.stringify(body)}:{})})
+  // The direct Miniflare socket can reset a pooled connection after a multipart request.
+  const transportHeaders=demo||bufferedTransport?{}:{connection:'close'}
+  const request=(path,{method='GET',body,as=cookie,originHeader=origin,form,headers={}}={})=>{
+   const send=demo?mf.dispatchFetch.bind(mf):fetch
+   return send(origin+path,{
+    method,redirect:'manual',
+    headers:{...transportHeaders,origin:originHeader,...(!form?{'content-type':'application/json'}:{}),...(as?{cookie:as}:{}),...headers},
+    body:form??(body===undefined?undefined:JSON.stringify(body))
+   })
+  }
   const boot=await request('/auth/bootstrap',{method:'POST',body:{token:setup,displayName:'Terrace owner'}});assert.equal(boot.status,303,await boot.text());cookie=boot.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ')
   const first=await request('/setup',{method:'POST',form:new URLSearchParams({confirm:'yes'})});assert.equal(first.status,303)
   const command=async(command,p={},opts={})=>{const r=await request('/api/commands',{method:'POST',body:{command,...p},...opts});const b=await r.json();if(opts.status){assert.equal(r.status,opts.status,JSON.stringify(b));return b}assert.equal(r.status,200,JSON.stringify(b));return b.result}
