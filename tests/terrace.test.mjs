@@ -955,3 +955,6 @@ test('BOUND-002: scoped professional referrals retain held sources, documentary 
 
 import {journey as shadowJourney} from './shadow-run.mjs'
 test('MOVE-008: owner documentary rent comparison holds per-lease differences, binds exact reviews and preserves private custody',shadowJourney)
+
+import {journey as chargebackNoticeJourney} from './work-chargeback-notices.mjs'
+test('WORK-015: named resident chargeback notice, disputed follow-up hold and attributable decision preserve the ledger',chargebackNoticeJourney)

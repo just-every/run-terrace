@@ -2,6 +2,7 @@ import {bill} from './bills-input'
 import {all,allow,can,cents,commit,date,Fault,guard,id,insist,one,sha256,sql,tenancy,tenancyGuard,text,type Context,type Row} from './core'
 import {independence} from './dual-control'
 import {localDate} from './zones'
+import {staffChargebackNotices} from './work-chargeback-notices'
 export const CHARGEBACK_COMMANDS=['chargeback.prepare','chargeback.approve']
 /** Only actual, unreversed costs of this repair are recoverable; estimates and unconsumed stock are not. */
 async function sources(c:Context,t:Row){
@@ -64,5 +65,7 @@ export async function chargebackData(c:Context,tenancyId:string){
  const costs=await sources(c,t),proposals=await all(c,'SELECT c.*,a.approved_by,a.approved_at,a.label FROM tt_work_chargebacks c LEFT JOIN tt_work_chargeback_approvals a ON a.chargeback_id=c.id WHERE c.tenancy_id=? ORDER BY c.prepared_at,c.id',t.id)
  const members=await all(c,"SELECT id,name FROM tt_household_members WHERE tenancy_id=? AND role IN ('resident','co_tenant','guarantor')",t.id)
  members.unshift({id:'resident:'+t.id,name:t.tenant_name})
- return{visible:true,costs,proposals:proposals.map(p=>({...p,terms:JSON.parse(p.terms)})),members,mayPrepare:can(c,'chargeback.prepare'),mayApprove:can(c,'chargeback.approve')}
+ return{visible:true,costs,notices:await staffChargebackNotices(c,t.id),
+  mayPublish:!c.actor.credential&&can(c,'chargeback.publish'),mayDecide:!c.actor.credential&&can(c,'chargeback.decide'),
+  mayFollowup:!c.actor.credential&&can(c,'chargeback.followup'),proposals:proposals.map(p=>({...p,terms:JSON.parse(p.terms)})),members,mayPrepare:can(c,'chargeback.prepare'),mayApprove:can(c,'chargeback.approve')}
 }

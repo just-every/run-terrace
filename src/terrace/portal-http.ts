@@ -3,6 +3,8 @@ import {residentPreference,saveResidentPreference,residentOriginal,residentRecei
 import {residentSettings} from './resident-settings-view'
 import {externalThreads,externalThreadPost,threadFile} from './portal-threads'
 import {externalThreadView} from './portal-thread-view'
+import {disputeChargeback,residentChargebackNotices} from './work-chargeback-notices'
+import {chargebackPortalPath,residentChargebackView} from './work-chargeback-notice-view'
 import {ownerInvoiceFile,ownerInvoices} from './owner-invoices'
 import {deliveryDocument} from './resident-deliveries'
 import {residentDocumentResponse} from './resident-delivery-http'
@@ -90,6 +92,14 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
   if(['/portal/threads','/portal/api/threads'].includes(path)){
    if(request.method==='POST'){const result=await externalThreadPost(c,portal,Object.fromEntries(form));return api?json(result):new Response(null,{status:303,headers:headers({location:'/portal/threads'})})}
    const data=await externalThreads(c,portal,Object.fromEntries(url.searchParams));return api?json(data):html(shell('Your conversations',externalThreadView(data),{...portal.identity,can_threads:true}))
+  }
+  if([chargebackPortalPath,'/portal/api/chargebacks'].includes(path)){
+   if(request.method==='POST'){
+    const result=await disputeChargeback(c,portal,Object.fromEntries(form))
+    return api?json(result):new Response(null,{status:303,headers:headers({location:chargebackPortalPath+'?id='+encodeURIComponent(result.id)})})
+   }
+   const data=await residentChargebackNotices(c,portal,url.searchParams.get('id')??undefined)
+   return api?json({notices:data}):html(shell('Repair chargebacks',residentChargebackView(data),portal.identity))
   }
   if(['/portal/card','/portal/api/card'].includes(path))return await portalCard(request,env,c,portal,form)
   if(['/portal/api/invoice','/portal/invoice'].includes(path)){

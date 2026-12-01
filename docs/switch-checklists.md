@@ -8973,5 +8973,5 @@ Acceptance source SHA-256: `eb151e9503264a8a7d76bdb23d363106cc35ef1154cfd81fae4f
 
 **Remaining clause gap:** None in the clause; same-capability checklist qualification still required.
 
-Acceptance source SHA-256: `ae6f42bcb44189cbd5fa715fa9813e2ed5ffb4a1109ae6b782c8cb8318a6229e`.
+Acceptance source SHA-256: `f3825342ad841ddfead71ad8c3a2e989f58b12864b47057a5f24e4b26cfbb42e`.
 
