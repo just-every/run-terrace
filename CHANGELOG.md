@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.8
+
+- The signed-in header, resident and applicant portals, browser titles and the installation's email subjects use the installation name from src/branding.json, not Terrace. Long names wrap.
+- Pins @runeditrun/rer 0.2.159, which binds the Business relay (MAIL_RELAY_URL and sender) on deploy.
+
 ## 0.1.7
 
 - Update to RER 0.2.153: an outside agent deploys with `mail.sender`'s answer in an owned 0600 `--env-file` and edits nothing. `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_RELAY_URL`, `TEXT_RELAY_URL` and `MAIL_API_KEY` are bound as given, so relay sign-in mail no longer answers `mail_unavailable` (0.1.6 dropped `MAIL_RELAY_URL`). No migrations.

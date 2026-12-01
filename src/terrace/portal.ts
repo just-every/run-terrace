@@ -1,3 +1,4 @@
+import branding from '../branding.json'
 import { linkRequest, staffRequests } from './portal-requests'
 // ROLE-002. Staff doors for external portal people: invite a resident (or a delegated contact), an owner or a vendor against one
 // record, and revoke a grant or a whole person. Inviting or revoking is an access change, so it needs the fresh email-link proof
@@ -47,8 +48,8 @@ export async function portalCommand(c: Context, command: string, p: Row): Promis
    sql(c, 'INSERT INTO tt_portal_links(token_hash,identity_id,purpose,created_at,expires_at) SELECT ?,id,?,?,? FROM tt_portal_identities WHERE kind=? AND email=?', await hash(token), 'invite', c.now, linkExpiry(c.now), kind, to),
   ], command, grant)
   const person_id = (await one(c, 'SELECT id FROM tt_portal_identities WHERE kind=? AND email=?', kind, to))!.id
-  const body = `You have been given access to ${target.label} on Terrace.\n\nOpen this link to sign in. It works once and expires in 7 days:\n{link}\n\nIf you did not expect this, ignore this message: nothing is opened until you follow the link.`
-  return { identityId: person_id, grantId: grant, tenancyId: kind === 'resident' ? target.value : undefined, portalEmail: { eventId, to, token, subject: 'Your Terrace portal access', body }, notice: `Portal access recorded for ${name} (${access === 'delegate' ? 'delegated contact' : kind}).` }
+  const body = `You have been given access to ${target.label} on ${branding.name}.\n\nOpen this link to sign in. It works once and expires in 7 days:\n{link}\n\nIf you did not expect this, ignore this message: nothing is opened until you follow the link.`
+  return { identityId: person_id, grantId: grant, tenancyId: kind === 'resident' ? target.value : undefined, portalEmail: { eventId, to, token, subject: `Your ${branding.name} portal access`, body }, notice: `Portal access recorded for ${name} (${access === 'delegate' ? 'delegated contact' : kind}).` }
  }
  // portal.revoke: one grant, or the person and everything they hold.
  const reason = text(p.reason, 'Reason', 500)

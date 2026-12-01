@@ -1,3 +1,4 @@
+import branding from '../branding.json'
 import {chargebackData} from './work-chargebacks'
 import {stockData} from './work-stock'
 import {costClass,budgetGuard} from './work-budgets'
@@ -206,7 +207,7 @@ export async function workPacket(c: Context, jobId: string): Promise<Response> {
     'Please reply to the sender to arrange access and confirm the work.',
   ].join('\r\n')
   const base64 = btoa(Array.from(new TextEncoder().encode(body), byte => String.fromCharCode(byte)).join('')).match(/.{1,76}/g)!.join('\r\n')
-  const message = [`To: ${s.tradeEmail}`, `Subject: Terrace maintenance ${s.jobId}`, `Date: ${new Date(s.approvedAt).toUTCString()}`, 'X-Unsent: 1', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', base64, ''].join('\r\n')
+  const message = [`To: ${s.tradeEmail}`, `Subject: ${branding.name} maintenance ${s.jobId}`, `Date: ${new Date(s.approvedAt).toUTCString()}`, 'X-Unsent: 1', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', base64, ''].join('\r\n')
   return new Response(message, { headers: {
     'content-type': 'message/rfc822', 'content-disposition': `attachment; filename="maintenance-${jobId.replace(/[^a-zA-Z0-9-]/g,'')}.eml"`,
     'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff',

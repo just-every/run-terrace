@@ -1,3 +1,4 @@
+import branding from '../branding.json'
 import { hash, secret } from './portal-session'
 import { audit, guard, insist, one, sql, type Context, type Row } from './core'
 import { operatorMail } from '../mail.server.mjs'
@@ -18,7 +19,7 @@ export async function sendApplicationLink(c: Context, env: Bindings, adultId: st
  href.searchParams.set('token', token)
  let outcome = 'unconfigured'
  if (mail) try {
-  const sent = await mail.send({ deliveryId: key, from: env.MAIL_FROM!, to: [adult.email], subject: 'Your Terrace application', text: `Open your own application: ${href.href}\nThis link works once and expires in one hour.`, html: '', headers: {} } as Parameters<NonNullable<typeof mail>['send']>[0])
+  const sent = await mail.send({ deliveryId: key, from: env.MAIL_FROM!, to: [adult.email], subject: `Your ${branding.name} application`, text: `Open your own application: ${href.href}\nThis link works once and expires in one hour.`, html: '', headers: {} } as Parameters<NonNullable<typeof mail>['send']>[0])
   outcome = sent.status
  } catch { outcome = 'uncertain' }
  await c.db.batch([sql(c, 'UPDATE tt_application_links SET outcome=? WHERE hash=?', outcome, key), audit(c, 'application.invite.result', adultId, outcome)])
