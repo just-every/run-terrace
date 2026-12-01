@@ -5705,7 +5705,7 @@
       "executable": false
     },
     "tests/statements.mjs": {
-      "sha256": "cafc741209a28d16f688bd4d788b8eb215e8a853f109a2cb0d51c225342ecf2f",
+      "sha256": "8e56a1326bcb6728eae31198f692f05898de305c8e481adec14d222558a61363",
       "executable": false
     },
     "tests/technician-capture-browser.mjs": {

@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
+
+const publicationRows=archive=>archive.trim().split('\n').map(line=>JSON.parse(line))
+ .filter(record=>record.kind==='part').flatMap(part=>part.items)
+ .filter(item=>item.kind==='row'&&item.table==='tt_owner_statement_publications').map(item=>item.row)
+
 export async function journey({assets=false,inspect,publishFirst}={}){
  const h=await installation({assets,now:'2026-10-27T12:00:00.000Z'})
  try{
@@ -181,9 +186,12 @@ export async function journey({assets=false,inspect,publishFirst}={}){
   const history=await(await h.request('/api/history?action=portal.read:owner-invoice')).json();assert.ok(history.rows.some(x=>x.subject===oldFile.id),'source reads remain in attributable history')
   const archive=await(await h.request('/api/backup')).text(),restored=await installation({now:'2026-10-27T12:00:00.000Z'})
   try{
+   const archived=publicationRows(archive)
+   assert.equal(archived.length,3,'backup contains both seller versions and the buyer publication')
    assert.equal((await restored.request(reviewPath(seller))).status,404,'another installation cannot look up the owner by id')
    assert.equal((await restored.request(monthly,{as:freshBuyer})).status,401,'portal sessions belong to their originating installation')
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'statement.rer')})
+   assert.deepEqual(publicationRows(await(await restored.request('/api/backup')).text()),archived,'every stored publication field survives native restore')
    assert.equal((await restored.request(oldFile.url,{as:freshSeller})).status,401,'restoring accounting originals never restores portal credentials')
    await restored.stepUp();await restored.command('portal.invite',{kind:'owner',ownerId:seller.id,email:'seller@example.test',displayName:'Seller',source:'synthetic-terrace-20 fresh destination authorization'})
    const cookie=await restored.portalSignIn('seller@example.test'),file=await restored.request(oldFile.url,{as:cookie})
