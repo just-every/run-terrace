@@ -70,3 +70,62 @@ export async function inspectionCommand(c:Context,command:string,p:Row):Promise<
  await commit(c,[...independent.guards,versionGuard(c,r,r.version),guard(c,'EXISTS(SELECT 1 FROM tt_inspection_proposals WHERE id=? AND decision IS NULL)',proposal.id),sql(c,'UPDATE tt_inspection_proposals SET decision=?,decision_reason=?,decided_by=?,decided_at=? WHERE id=?',p.decision,text(p.reason,'Decision reason',1000)+(independent.label?' · '+independent.label:''),c.actor.id,c.now,proposal.id)],command,r.id)
  return {tenancyId:r.tenancy_id,notice:'Human decision recorded. Disputed findings remain; no deposit deduction, work order or outbound action was executed.'}
 }
+
+// The same query supplies the reviewer and fences concurrent changes in the approval batch.
+// Condition evidence is capture-specific. A dispute on either inspection remains a hold.
+export const depositEvidenceQuery = `
+ WITH inspections AS (
+  SELECT * FROM tt_inspections WHERE tenancy_id=?1 AND kind IN ('move_in','move_out')
+ ), latest AS (
+  SELECT i.id,i.kind,i.entry_id,i.version,f.id AS capture_id,f.items
+  FROM inspections i
+  JOIN tt_inspection_captures f ON f.id=(
+   SELECT id FROM tt_inspection_captures WHERE inspection_id=i.id ORDER BY inspection_version DESC,id DESC LIMIT 1
+  )
+ ), deductions AS (
+  SELECT p.id,entry.capture_id AS entryId,exit.capture_id AS exitId,p.item_key AS itemKey,
+   json_extract(a.value,'$.room') AS room,json_extract(a.value,'$.asset') AS asset,
+   json_extract(b.value,'$.condition') AS before,json_extract(a.value,'$.condition') AS after,
+   p.amount_cents AS amountCents,p.reason
+  FROM latest exit JOIN latest entry ON entry.id=exit.entry_id AND entry.kind='move_in'
+  JOIN tt_inspection_proposals p ON p.capture_id=exit.capture_id AND p.entry_capture_id=entry.capture_id
+  JOIN json_each(entry.items) b ON json_extract(b.value,'$.key')=p.item_key
+  JOIN json_each(exit.items) a ON json_extract(a.value,'$.key')=p.item_key
+  WHERE exit.kind='move_out' AND p.kind='deduction' AND p.decision='approved' AND p.amount_cents>0
+   AND json_extract(b.value,'$.room')=json_extract(a.value,'$.room')
+   AND json_extract(b.value,'$.asset')=json_extract(a.value,'$.asset')
+   AND json_extract(b.value,'$.condition') IN ('good','worn')
+   AND json_extract(a.value,'$.condition') IN ('damaged','missing')
+   AND EXISTS (
+    SELECT 1 FROM json_each(b.value,'$.media') bm
+    JOIN tt_record_media m ON m.id=json_extract(bm.value,'$.id') AND m.inspection_id=entry.id AND m.state='ready'
+    JOIN json_each(a.value,'$.media') am
+    JOIN tt_record_media n ON n.id=json_extract(am.value,'$.id') AND n.inspection_id=exit.id AND n.state='ready'
+    WHERE m.sha256=json_extract(bm.value,'$.sha256') AND n.sha256=json_extract(am.value,'$.sha256') AND m.sha256<>n.sha256
+   )
+   AND NOT EXISTS (
+    SELECT 1 FROM tt_inspection_acknowledgements ack JOIN tt_inspection_captures f ON f.id=ack.capture_id
+    WHERE f.inspection_id IN (entry.id,exit.id) AND ack.item_key=p.item_key AND ack.outcome='disputed'
+   )
+ )
+ SELECT json_object(
+  'captures',(SELECT json_group_array(json_array(id,version,capture_id)) FROM (SELECT * FROM latest ORDER BY id)),
+  'items',(SELECT json_group_array(json_object('id',id,'entryId',entryId,'exitId',exitId,'itemKey',itemKey,
+   'room',room,'asset',asset,'before',before,'after',after,'amountCents',amountCents,'reason',reason))
+   FROM (SELECT * FROM deductions ORDER BY id))
+ )`
+
+export type DepositFinding = {
+ id: string
+ entryId: string
+ exitId: string
+ itemKey: string
+ room: string
+ asset: string
+ before: string
+ after: string
+ amountCents: number
+ reason: string
+}
+export const depositEvidence = (c: Context, tenancyId: string) =>
+ one<{ value: string }>(c, `SELECT (${depositEvidenceQuery}) AS value`, tenancyId)

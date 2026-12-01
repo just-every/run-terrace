@@ -81,3 +81,18 @@ export async function journalData(c:Context,p:Row={}){
  const ownerIds=new Set([...rows.map(j=>j.owner_key),...shares.filter(s=>ids.has(s.property_id)).map(s=>s.owner_id)])
  return{currency:'USD',entries:rows,trialBalance:trial,debitCents:trial.reduce((n,a)=>n+a.debitCents,0),creditCents:trial.reduce((n,a)=>n+a.creditCents,0),accounts,properties:mine,owners:owners.filter(o=>ownerIds.has(o.id)),tenancies:tenancies.filter(t=>reaches(c,t.unit_id)).map(t=>({...t,label:t.address+' · '+t.tenant_name})),vendors:vendors.filter(v=>c.actor.role==='owner'||c.actor.staff?.all||rows.some(j=>j.vendor_id===v.id)),mayPost:can(c,'journal.post'),mayChart:can(c,'chart.add'),mayReverse:can(c,'journal.reverse')}
 }
+
+// Include every posting against this tenancy's deposit liability, including correcting debits
+// and reversals. Unassigned property/owner balances and operating entries cannot fund the review.
+export const depositJournalQuery = `
+ SELECT json_group_array(json_object('id',id,'cents',net)) FROM (
+  SELECT j.id,SUM(json_extract(l.value,'$.credit')-json_extract(l.value,'$.debit')) AS net
+  FROM tt_journal j JOIN tt_units u ON u.property_id=j.property_id
+  JOIN tt_tenancies t ON t.unit_id=u.id AND t.id=j.tenancy_id
+  JOIN json_each(j.lines) l
+  WHERE t.id=? AND j.fund='deposit' AND json_extract(l.value,'$.account')='deposit_liability'
+  GROUP BY j.id ORDER BY j.id
+ )`
+
+export const depositJournal = (c: Context, tenancyId: string) =>
+ one<{ value: string }>(c, `SELECT (${depositJournalQuery}) AS value`, tenancyId)
