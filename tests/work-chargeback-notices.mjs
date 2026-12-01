@@ -125,6 +125,9 @@ export async function journey(){
   await h.command('chargeback.publish',memberPublish,{status:409})
   await h.stepUp()
   const coTenant=await invite(t.id,coEmail)
+  const sharedMailbox=await h.command('household.add',{tenancyId:t.id,role:'authorized_contact',name:'Shared mailbox contact',email:coEmail,joined:'2025-01-01'})
+  await h.command('chargeback.publish',memberPublish,{status:409})
+  await h.command('household.leave',{memberId:sharedMailbox.id,left:'2026-10-24'})
   await h.command('chargeback.publish',memberPublish)
   const memberDetail='?id='+memberNotice.id
   assert.equal((await h.request(api+memberDetail,{as:resident.as})).status,404,'another resident on the same lease cannot see this notice')

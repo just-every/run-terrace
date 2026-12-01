@@ -30,10 +30,12 @@ function residentGrant(t:Row,recipientId:string,now:string){
    JOIN tt_portal_identities i ON i.id=g.identity_id JOIN tt_tenancies t ON t.id=g.tenancy_id
    WHERE t.id=? AND g.access='resident' AND g.revoked_at IS NULL AND i.kind='resident' AND i.status='active'
    AND t.erased_at IS NULL AND t.custody_retired_at IS NULL AND ? BETWEEN t.start_date AND COALESCE(t.ended_on,t.end_date)
-   AND ((?='resident:'||t.id AND i.email=t.tenant_email) OR EXISTS(
+   AND ((?='resident:'||t.id AND i.email=t.tenant_email) OR (i.email<>t.tenant_email AND EXISTS(
     SELECT 1 FROM tt_household_members h WHERE h.id=? AND h.tenancy_id=t.id AND h.email=i.email
-    AND h.role IN ('resident','co_tenant','guarantor') AND h.joined<=? AND (h.left_on IS NULL OR h.left_on>=?)))`,
-  args:[t.id,day,recipientId,recipientId,day,day]
+    AND h.role IN ('resident','co_tenant','guarantor') AND h.joined<=? AND (h.left_on IS NULL OR h.left_on>=?))))
+   AND NOT EXISTS(SELECT 1 FROM tt_household_members h WHERE h.tenancy_id=t.id AND h.email=i.email
+    AND h.id<>? AND h.joined<=? AND (h.left_on IS NULL OR h.left_on>=?))`,
+  args:[t.id,day,recipientId,recipientId,day,day,recipientId,day,day]
  }
 }
 

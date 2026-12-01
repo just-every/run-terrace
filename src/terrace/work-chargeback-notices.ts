@@ -37,7 +37,7 @@ export async function chargebackNoticeCommand(c:Context,command:string,p:Row):Pr
   insist(allocation.approved_at&&terms.kind==='resident','notice_ineligible','Choose an approved resident chargeback.',409)
   insist(p.sha256===allocation.sha256&&p.consent==='yes','notice_approval','Confirm the exact allocation and items for portal publication.',409)
   const items=noticeItems(p.items,allocation.amount_cents),grant=await namedResidentGrant(c,t,terms.recipientId)
-  insist(grant,'recipient_unavailable','The named resident needs an active resident portal grant for this tenancy.',409)
+  insist(grant,'recipient_unavailable','The named resident needs an active resident portal grant and a unique email within this household.',409)
   await commit(c,[noticeTenancyGuard(c,t),namedResidentGuard(c,t,terms.recipientId,grant),...await publishNotice(c,key,grant,items)],command,key)
   return {id:key,tenancyId:t.id,notice:'Itemized chargeback published in the named resident’s portal.'}
  }

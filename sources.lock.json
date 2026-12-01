@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b66d356f1593cb5de17a213601ddc0c4029e9f57d4920927258cb45d4e3dc36b",
+      "sha256": "42382e068726c3a111d0dc63ff611f9b8ae66c572ce918350f66a4cbe13a12f7",
       "executable": false
     },
     "agent-surface.json": {
@@ -113,7 +113,7 @@
       "executable": false
     },
     "API.md": {
-      "sha256": "f30334ef8adb295dc158978f46c85a6dbaa5cb432b7094c5293237c829ec9c89",
+      "sha256": "6ac042038c618899ad6eba7a59c926df3ea5d049366306cef475bdd19305016c",
       "executable": false
     },
     "base-copies.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "248c57579728d5469673732744e62149510df84d89819fb878899eeaf2a138e0",
+      "sha256": "43c9ffefff06d6f95e01de8380185f4330edac05e4528c22a6daaa0dd79e69b3",
       "executable": false
     },
     "DEMO.md": {
@@ -5153,7 +5153,7 @@
       "executable": false
     },
     "src/terrace/work-chargeback-notice-store.ts": {
-      "sha256": "7390105bd56f6a89a97c8771cae4603590d4adfa978a4a85612cb7c45a33a773",
+      "sha256": "090756e13207b58fc5d06426cf4705a449d11f5417cd4cf0e9e7cec42e0233da",
       "executable": false
     },
     "src/terrace/work-chargeback-notice-view.ts": {
@@ -5161,7 +5161,7 @@
       "executable": false
     },
     "src/terrace/work-chargeback-notices.ts": {
-      "sha256": "1c54d3554a42b4609efbde8fc9efb212c24dc52a389d24f2de3458cb273b56cf",
+      "sha256": "9979928e5529124d1fc1ea4b744e128c391640089f204c141d0b347532e91885",
       "executable": false
     },
     "src/terrace/work-chargeback-view.ts": {
@@ -5745,7 +5745,7 @@
       "executable": false
     },
     "tests/work-chargeback-notices.mjs": {
-      "sha256": "ce05733406a282eeaebbdddc9b596380d0dd75d5a8b7bcca1a375e7574920dc1",
+      "sha256": "d8e7f1fd29c22d049a581a35d0f93b2f2a8097622e244badc002fff17f998a9d",
       "executable": false
     },
     "tests/workflow-cadence.mjs": {
