@@ -51,6 +51,27 @@ with exit 3 and a message naming the field.
   `rer deploy --site --dry-run` prints the site Worker, custom domains and www
   redirect it would create, with no provider request.
 
+## Recovering runtime downloads
+
+If automatic pnpm or Node acquisition fails but your shell can reach the npm
+registry, use npm to put the checkout's exact pins on PATH. From the checkout
+root, with a working Node and npm already available:
+
+```sh
+pnpm_version=$(node -p 'require("./package.json").packageManager.split("@")[1]')
+node_version=$(cat .node-version)
+mkdir -p "$HOME/.rer/manual"
+npm install --prefix "$HOME/.rer/manual/pnpm-$pnpm_version" --no-save "pnpm@$pnpm_version"
+npm install --prefix "$HOME/.rer/manual/node-$node_version" --no-save "node@$node_version"
+export PATH="$HOME/.rer/manual/node-$node_version/node_modules/.bin:$HOME/.rer/manual/pnpm-$pnpm_version/node_modules/.bin:$HOME/.local/bin:$PATH"
+rer dev
+```
+
+Keep that PATH for subsequent commands in this checkout, including direct
+`pnpm` and `node` test invocations. The checkout's lockfile and runtime pin
+still apply. If the manual downloads also fail, check npm registry access
+before retrying.
+
 ## Install for a real owner
 
 To install with a real owner mailbox, run the verbs yourself from the runnable

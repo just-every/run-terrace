@@ -24,6 +24,18 @@ npx -y @runeditrun/rer dev just-every/run-terrace
 
 To start it again later, run `cd run-terrace && "$HOME/.local/bin/rer" dev`. If `rer` is on your PATH, `cd run-terrace && rer dev` also works. You can add it for the current terminal with `export PATH="$HOME/.local/bin:$PATH"`.
 
+For a checkout you already cloned, install the launcher without a repository
+argument, then start it from the checkout root:
+
+```sh
+curl -fsSL https://runeditrun.com/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+rer dev
+```
+
+If the runner cannot download the pinned tools, see
+[recovering runtime downloads](RUN-LOCALLY.md#recovering-runtime-downloads).
+
 `rer dev` installs the pinned dependencies, prepares a local D1 database and owner, applies migrations and starts the app. Allow several minutes on the first run. Open its `RER_OPEN` link privately: it signs you in as the local owner. Confirm the owner on **Finish setup**, then open Terrace. The link is a credential; do not share it publicly. Local development mail is silently suppressed and sends no external email.
 
 For an installation with your real owner mailbox, run `curl -fsSL https://runeditrun.com/install.sh | sh -s -- install just-every/run-terrace`, then `"$HOME/.local/bin/rer" setup --owner-email you@example.com` from the checkout before the first `rer dev`. The interactive `rer setup` also accepts your mailbox. Do not change an existing owner's identity by overwriting settings.
