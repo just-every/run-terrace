@@ -187,6 +187,31 @@ Existing LEASE-005 prospect email and LEASE-012 offer-send doors reserve live wo
 
 ACCT-001: `GET /api/journal` reads the general ledger through financial-report authority, scoped to portfolios. Optional filters: `propertyId`, `ownerId`, `tenancyId`, `vendorId`, `fund`, `from`, `to`. It returns immutable source entries, reversal links and the trial balance. `chart.add` (owner only) adds `code`, `name`, `kind` (asset/liability/income/expense/equity), `fund` (operating/deposit/both). `journal.post` takes `propertyId`, `ownerId`, `day`, `fund`, `kind` (opening/deposit/contribution/vendor_expense/journal), `reference`, optional `tenancyId`/`vendorId` and `lines: [{account,debit,credit}]` in integer cents. `journal.reverse` takes `entryId`, `day`, `reference`; `rent.reverse-receipt` takes `receiptId`, `day`, `reference`, `reason`. Bookkeepers and portfolio managers post within scope. No API credential can run these commands. See [property ledger](docs/property-ledger.md).
 
+LEASE-010: open **Applications → Reviewed lease drafts** at `/app?tab=lease-drafts`.
+An owner publishes reviewed property wording. An owner or in-scope portfolio manager
+reviews all current submitted adults, prepares terms, approves the exact revision
+under ROLE-003 and issues a private unsigned download. The issue day uses the
+property’s local date. A source change requires a new draft revision and approval.
+
+- `lease.template.publish` takes `propertyId`, `baseVersion` (0 for the first),
+  `title`, `body`, `reviewer`, `reference`, `consent: "PUBLISH REVIEWED TEMPLATE"`
+  and an optional `addenda` object keyed by the property’s reviewed addendum IDs.
+  Use the body fields `{{signers}}`, `{{propertyAddress}}`, `{{unit}}`, `{{startDate}}`,
+  `{{endDate}}`, `{{monthlyRent}}` and `{{deposit}}`. Pet wording uses `{{petDetails}}`.
+- `GET /api/lease-drafts?applicationId=ID` supplies the submitted `roster.revision`,
+  matching property templates, rentable units, setup holds and draft history.
+  Use `propertyId` to list the permitted property’s applications and templates.
+- `lease.draft.prepare` takes `applicationId`, `templateId`, `baseRevision` (0 for
+  the first), `rosterRevision`, `unitId`, `startDate`, `endDate`, `monthlyRent` and
+  `deposit` as USD decimal strings, optional `petDetails`, a review `reference`
+  and `consent: "REVIEWED APPLICATION"`. Omitting `templateId` on revisions keeps
+  the pinned version. Changes compare to the latest approved revision when available.
+- `lease.draft.approve` and `lease.draft.issue` both take `applicationId`, `draftId`
+  and the exact revision `fingerprint`. Approval also takes a `reference`.
+  Supply `"APPROVE DRAFT"` or `"ISSUE DRAFT"` as the corresponding `consent`.
+  `GET /api/lease-draft-file?applicationId=ID&draftId=ID` downloads an issued revision
+  and audits the export. Drafts follow application retention and erasure.
+
 PORT-008: `GET /api/rules` and `/app?tab=rules` let every signed-in operator read the active pack values, citations, versions and held reasons for properties in their portfolio scope. Optional `propertyId` selects one property; an out-of-scope property answers 404 on either door. Non-owner reads omit preview inputs/calculations and inactive draft contents. API credentials remain refused. Only the owner reads the entire 51-state/DC and five-overlay publication registry and publishes, records review, activates or saves previews.
 
 Owner-only commands: `rules.pack` (documented JSON object, or a `file` upload), `rules.activate` (`packId`, `consent: REVIEWED`), `property.rules` (`propertyId`, `stateCode`, applicable `overlays`, current jurisdiction `version`, `reference`), `rules.preview` (`propertyId`, `action`, `on` and the action inputs in [the pack guide](docs/state-rule-packs.md)). Each preview snapshots its inputs and exact rule versions. Missing/inactive data is held, never substituted.

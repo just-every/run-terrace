@@ -33,8 +33,8 @@ const select = (label:string,name:string,options:Row[],value:string) =>
   `<option value="${e(o.id)}"${o.id===value?' selected':''}>${e(o.label)}</option>`).join('')}</select></label>`
 const confirm = (value:string,label:string) =>
  `<label><input type="checkbox" name="consent" value="${e(value)}" required> ${e(label)}</label>`
-const wording = (label:string,name:string,required=false,value='') =>
- `<label>${e(label)}<textarea name="${e(name)}" rows="5" maxlength="16000"${required?' required':''}>${e(value)}</textarea></label>`
+const wording = (label:string,name:string,required=false,value='',limit=16000) =>
+ `<label>${e(label)}<textarea name="${e(name)}" rows="5" maxlength="${limit}"${required?' required':''}>${e(value)}</textarea></label>`
 const gaps = (reasons:string[]) => reasons.length ? `<ul>${reasons.map(reason => `<li>${e(reason)}</li>`).join('')}</ul>` : ''
 const postDraft = (command:string,body:string,d:Row) => form(command,hidden('propertyId',d.property.id)+
  (d.app ? hidden('applicationId',d.app.id) : '')+body,'','lease-drafts')
@@ -69,7 +69,7 @@ function prepareDraft(d:Row) {
  +input('Lease start','startDate','date',prior?.startDate)+input('Lease end','endDate','date',prior?.endDate)
  +input('Monthly rent (USD)','monthlyRent','text',decimal(prior?.monthlyRent),'inputmode="decimal"')
  +input('Security deposit (USD)','deposit','text',decimal(prior?.deposit),'inputmode="decimal"')
- +wording('Pet details (leave blank for none)','petDetails',false,prior?.petDetails)
+ +wording('Pet details (leave blank for none)','petDetails',false,prior?.petDetails,1000)
  +input('Application review reference','reference','text',latest?.snapshot.applicationReview)
  +confirm('REVIEWED APPLICATION','I reviewed every submitted application and confirmed the signer names.')
  +button(latest ? 'Prepare revision' : 'Generate draft'),d)}</section>`

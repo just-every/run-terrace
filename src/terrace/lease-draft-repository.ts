@@ -37,6 +37,10 @@ export const templateVersionGuard = (c:Context, propertyId:string, version:numbe
 export const draftVersionGuard = (c:Context, applicationId:string, revision:number) =>
  guard(c,'COALESCE((SELECT MAX(revision) FROM tt_lease_drafts WHERE application_id=?),0)=?',applicationId,revision)
 
+export const draftApprovalGuard = (c:Context, applicationId:string, draftId:string|null) =>
+ guard(c,`(SELECT d.id FROM tt_lease_drafts d JOIN tt_lease_draft_approvals a ON a.draft_id=d.id
+ WHERE d.application_id=? ORDER BY d.revision DESC LIMIT 1) IS ?`,applicationId,draftId)
+
 export const draftUnitGuard = (c:Context, unit:Row, propertyId:string) =>
  guard(c,'EXISTS(SELECT 1 FROM tt_units WHERE id=? AND property_id=? AND version=? AND rentable=1)',unit.id,propertyId,unit.version)
 

@@ -108,6 +108,7 @@ export async function journey() {
   let {drafts:[second,original]} = await read()
   assert.deepEqual(second.snapshot.redline,[{field:'monthlyRent',before:'$1,800.00',after:'$1,875.25'}])
   assert.equal(second.snapshot.template.version,1)
+  assert.equal(second.snapshot.baselineRevision,1)
   assert.deepEqual(original.snapshot,first.snapshot,'Earlier wording, original terms and sources are retained.')
   assert.match(await (await h.request(page)).text(),/<del>\$1,800\.00<\/del> → <ins>\$1,875\.25<\/ins>/)
   const approved = await post('lease.draft.approve',{...exact(second,'APPROVE DRAFT'),reference:'Approved revised rent and corrected disclosure'})

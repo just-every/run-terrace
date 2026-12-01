@@ -50,3 +50,14 @@ The counsel engagement has not been executed. Terrace ships no counsel-reviewed 
 ## Still required
 
 Counsel-reviewed complete state/local contents; actual legal-action enforcement on existing and future doors; complete interest, deposit-cap, notice/service, lease-disclosure and retention engines; legal applicability/exemptions and property-local triggers beyond these bounded previews. ACCT-003/004, PAY-006, LEASE-010/012, PORTAL-009, SAFE-004 and BOUND-002 inherit the version, missing-field and reviewed-policy gates before their pack-dependent actions ship.
+
+## Lease draft requirements
+
+For each applicable state or local pack, supply the reviewed disclosure wording
+in `leaseDisclosures.value.text` and an explicit list of required addendum keys
+in `leaseDisclosures.value.requiredAddenda`. Supply an empty array when the
+reviewed pack requires no addenda. The owner supplies the corresponding
+addendum wording in **Applications → Reviewed lease drafts**. A renter with a
+pet also needs the template’s `pet` addendum. Missing or inactive required
+material holds the draft. Use the assigned packs and reviewed wording for the
+property on the issue day.

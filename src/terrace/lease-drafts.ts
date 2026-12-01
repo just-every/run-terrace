@@ -7,7 +7,7 @@ import { ruleSource, ruleSourceGuards } from './rule-sources'
 import { localDate } from './zones'
 import { composeLease, leaseJurisdiction, leaseRedline, leaseRequirements, leaseTemplateInput, leaseTerms } from './lease-draft-input'
 import {
- approveLeaseDraft, draftApplications, draftProperties, draftRevisions, draftUnitGuard, draftUnits, draftVersionGuard,
+ approveLeaseDraft, draftApprovalGuard, draftApplications, draftProperties, draftRevisions, draftUnitGuard, draftUnits, draftVersionGuard,
  exactDraft, issueLeaseDraft, latestApprovedDraft, latestDraft, propertyTemplates, readLeaseDraft, saveDraftTemplate,
  saveLeaseDraft, templateVersionGuard, touchDraftApplication
 } from './lease-draft-repository'
@@ -65,7 +65,8 @@ export async function leaseDraftCommand(c:Context, command:string, p:Row) {
   insist(template.jurisdiction === leaseJurisdiction(source),'template_jurisdiction','Choose reviewed wording for the current property jurisdiction.',409)
   const unit = selectUnit(units,p.unitId), terms = leaseTerms(p,unit)
   const document = composeLease(template,terms,property.address,roster.roster.map(a => a.name),requirements)
-  const baseline = previous && (await latestApprovedDraft(c,app.id) ?? previous)
+  const approved = previous ? await latestApprovedDraft(c,app.id) : null
+  const baseline = approved ?? previous
   const redline = leaseRedline(baseline ? showDraft(baseline).snapshot.terms : null,terms)
   const templateChange = baseline && baseline.template_id !== template.id ? {before:baseline.template_version,after:template.version} : null
   const snapshot = {
@@ -74,7 +75,7 @@ export async function leaseDraftCommand(c:Context, command:string, p:Row) {
    propertyAddress:property.address,unitVersion:unit.version,document,redline,baselineRevision:baseline?.revision ?? null,templateChange
   }
   const key = id(), saved = JSON.stringify(snapshot), digest = await fingerprint(saved)
-  await commit(c,[...guards,draftUnitGuard(c,unit,property.id),saveLeaseDraft(c,key,app.id,template.id,revision+1,saved,digest),
+  await commit(c,[...guards,draftApprovalGuard(c,app.id,approved?.id ?? null),draftUnitGuard(c,unit,property.id),saveLeaseDraft(c,key,app.id,template.id,revision+1,saved,digest),
    touchDraftApplication(c,app.id)],command,key)
   return result(property,app,{id:key,revision:revision+1,templateVersion:template.version,fingerprint:digest,gaps:document.gaps},
    document.gaps.length ? 'Draft held. Resolve the missing reviewed material and prepare a revision.' : 'Draft prepared for approval.')
@@ -107,7 +108,7 @@ export async function leaseDraftData(c:Context, query:Row) {
  applicationReviewer(c)
  allow(c,'lease.draft.read')
  const app = query.applicationId ? await applicationRecord(c,query.applicationId) : null
- const property = query.propertyId || app ? await journalProperty(c,query.propertyId || app?.property_id) : null
+ const property = (query.propertyId || app) ? await journalProperty(c,query.propertyId || app?.property_id) : null
  insist(!app || app.property_id === property?.id,'not_found','Application not found at this property.',404)
  const properties = (await draftProperties(c)).filter(p => reachesPortfolio(c,p.portfolio_id))
  const owner = c.actor.role === 'owner'

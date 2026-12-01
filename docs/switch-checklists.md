@@ -1136,7 +1136,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for branded electronic leases and renewals. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-010](#clause-lease-010) (missing); [LEASE-011](#clause-lease-011) (missing); [LEASE-012](#clause-lease-012) (done)
+**Related replacements:** [LEASE-010](#clause-lease-010) (partial); [LEASE-011](#clause-lease-011) (missing); [LEASE-012](#clause-lease-012) (done)
 
 **Official source:** [af-marketing](https://www.appfolio.com/property-manager/marketing-leasing), captured 2026-11-05; section “Online Leases”, [capture](switch-checklist-sources/af-marketing.txt) line 88.
 
@@ -2962,7 +2962,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Same-capability replacement acceptance is unqualified for lease templates with signature blocks and autofill. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-010](#clause-lease-010) (missing)
+**Related replacements:** [LEASE-010](#clause-lease-010) (partial)
 
 **Official source:** [bu-leasing](https://www.buildium.com/features/online-leasing/), captured 2026-11-05; section “Online Leasing Software powered by Dropbox Sign”, [capture](switch-checklist-sources/bu-leasing.txt) line 75.
 
@@ -3202,7 +3202,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Lease templates and applicant signatures remains a named gap: no current passed Terrace replacement acceptance qualifies the documented actor, public door, prerequisites and outcome. Product boundaries and partner referrals do not remove the workflow.
 
-**Related replacements:** [LEASE-010](#clause-lease-010) (missing); [LEASE-011](#clause-lease-011) (missing)
+**Related replacements:** [LEASE-010](#clause-lease-010) (partial); [LEASE-011](#clause-lease-011) (missing)
 
 **Official source:** [bu-platform](https://www.buildium.com/features/), captured 2026-11-05; section “Leasing”, [capture](switch-checklist-sources/bu-platform.txt) line 135.
 
@@ -8407,11 +8407,11 @@ Acceptance source SHA-256: `111d9462ff01b27ee8a67abe57f19c1e088bca8e58198465c72f
 
 ### Clause LEASE-010
 
-**Compose jurisdiction-reviewed lease templates — missing.**
+**Compose jurisdiction-reviewed lease templates — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/lease-drafts.mjs`, registered in `tests/terrace.test.mjs`: native staff forms assemble two submitted co-signers, a pet addendum and required state and local material; a missing active local disclosure blocks issue; revised terms retain the pinned template and redline through approval, issue, restart and restore. Scoped access and erasure are exercised.
 
-**Remaining clause gap:** Lease template assembly and reviewed jurisdiction packs are absent.
+**Remaining clause gap:** Owner-supplied reviewed wording and operator-recorded application review. Terrace-authored counsel-reviewed templates and packs, and broader leasing-role delegation, remain open.
 
 Acceptance source SHA-256: `da58420387e5061a196861e75f8e441c065caf45d8f6edb30fb6db0d6556555e`.
 

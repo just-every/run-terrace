@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "9084772f9dfb8ca94824d3e3245a200859aae1f1b625c94a2773e433fe35fade",
+      "sha256": "312d090682989408061ebcd58e876bf9b021aed16c34b0372d09c2b38552445a",
       "executable": false
     },
     "agent-surface.json": {
@@ -113,7 +113,7 @@
       "executable": false
     },
     "API.md": {
-      "sha256": "9cf7c085c7947fcd1d2549610160e610f7cb322ea75e243c499b272e1e41f3e2",
+      "sha256": "63499ea32845cab8ce26a8051ea76fffbe2c6c07b9fdd74ab3b1844e51c761b5",
       "executable": false
     },
     "base-copies.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "35656cd4283c6125c67ec834ecc6420418ec0eb3767e079c0a62896a8ed3f29c",
+      "sha256": "ee3f455e1b185d7cdc88c9ab0e7f0696d984e1509842cca449499c7b55830740",
       "executable": false
     },
     "DEMO.md": {
@@ -241,7 +241,7 @@
       "executable": false
     },
     "docs/state-rule-packs.md": {
-      "sha256": "f5f92bdf98ac895623a3111fac898924c3bc6e200aadeaece3635377ae02b028",
+      "sha256": "76a3c9d3b0e836bf3b548d522eea4a6290aecdfe1811febba3566c1a76fca02c",
       "executable": false
     },
     "docs/switch-checklist-sources/access-appfolio.txt": {
@@ -465,7 +465,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "62f71f41dd733062b59140a3e2652b4f36cca17f191dbfbf104ab21800f1da50",
+      "sha256": "71aa5fbb8546911e0ab923f45d12cd993dcd7f268aad1ed4ee8e70692f4154b6",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -497,7 +497,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "f22a58e943e2b830fd8da533777a60a4815aad500f1b7727ee70d002bdd68279",
+      "sha256": "96debbff27dc7bf35c3d7e9c26a66eb16745fe33ab85d1034f4abff93d46e257",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -1289,7 +1289,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "12f1f92f8b7c935d884ae00a60181fc9d3afa63bbcb997be92a9fe3887a0b500",
+      "sha256": "0bbe5c3556ab1a71d995adb693ab05fc7e14389063a771427f8935545e29fd21",
       "executable": false
     },
     "rer-project.json": {
@@ -1313,7 +1313,7 @@
       "executable": false
     },
     "scripts/contract-docs.mjs": {
-      "sha256": "5868cf1012ca721203a1214457ae9e4f3b586c6e210e06c9f589ab7ba554d0ce",
+      "sha256": "d2e749dc1cb9b54723636fc3f289811ebd75bb9aa2d55cbcec3ee98518ada3bd",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
@@ -4617,11 +4617,11 @@
       "executable": false
     },
     "src/terrace/lease-draft-repository.ts": {
-      "sha256": "9a608ab2e25d9b7b2b32279863166b653b2b08f03518e41453ef3dc930495bcd",
+      "sha256": "9cfbc3d743b4ece9de1dd8b7c313da7b8a8c09062ec6d244da7a892eb687d745",
       "executable": false
     },
     "src/terrace/lease-drafts.ts": {
-      "sha256": "3153f251bfc1c77245c8756325e8fa2e0f2f90777acfc068b20e33d4ae996d64",
+      "sha256": "7ae167663cda0e43caf996fcc47d7d6588423d1b8cd0db3a04a85cbb75e5d01e",
       "executable": false
     },
     "src/terrace/lease-input.ts": {
@@ -4649,7 +4649,7 @@
       "executable": false
     },
     "src/terrace/leasing-view.ts": {
-      "sha256": "bdc46f369701843f6dbfda118f6dd43b353838ee3f0d78da0b69ab903b6246d7",
+      "sha256": "60909487399e0b39da1796dbd24e46158cf9729da635c6c5f47179ea78dea275",
       "executable": false
     },
     "src/terrace/ledger-view.ts": {
@@ -5213,7 +5213,7 @@
       "executable": false
     },
     "test-budget.json": {
-      "sha256": "b93c1e638cd3127b26c7943b1f8686b2a58c544454627f9c709c4334557d8f90",
+      "sha256": "74832dcf83d8fe61a07ba9a0b3b74d5e61142d6fc52c918265edeb5fdda54bbc",
       "executable": false
     },
     "tests/accessibility-browser.mjs": {
@@ -5485,7 +5485,7 @@
       "executable": false
     },
     "tests/lease-drafts.mjs": {
-      "sha256": "ae06c4e0e1820e3152f5b72ffe08b4cfcbb271012bdfa00e36630a627ad2ef77",
+      "sha256": "d0be902168d0a90092603cbc02214d133156e0bc9d4451d4358670315eceb9d8",
       "executable": false
     },
     "tests/leases.mjs": {
