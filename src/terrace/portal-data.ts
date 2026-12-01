@@ -7,7 +7,7 @@ import {vendorAppointments,vendorEstimates,vendorResponses} from './portal-vendo
 // only that record's fields: no owner contact, screening, bank, trust or other household data is ever selected.
 import { all, date, one, shown, text, type Context, type Row } from './core'
 import { ledgerData } from './ledger'
-import { ownerPropertyShareSets, ownerReceiptShare, ownerStatement, recordedPropertyReceipts, sharesOn } from './owners'
+import { ownerJournalUnitCollections, ownerPropertyShareSets, ownerReceiptShare, ownerStatement, recordedPropertyReceipts, sharesOn } from './owners'
 import { propertyUnitRent } from './rent-roll'
 
 const day = (v: string) => new Date(Date.parse(v + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)
@@ -63,18 +63,23 @@ export async function ownerOccupancy(c: Context, ownerId: string, propertyValue:
  const share = sharesOn(ownership, asOf)?.shares.find((s: Row) => s.owner_id === ownerId)
  if (!share) return null
  const collectionFrom = asOf.slice(0, 7) + '-01'
- const [units, receipts] = await Promise.all([
+ const [units, receipts, journalCollections] = await Promise.all([
   propertyUnitRent(c, propertyId, asOf),
   recordedPropertyReceipts(c, propertyId, collectionFrom, asOf),
+  ownerJournalUnitCollections(c, ownerId, propertyId, collectionFrom, asOf),
  ])
  const byUnit = new Map<string, Map<string, number>>()
- for (const receipt of receipts) {
-  const allocation = ownerReceiptShare(ownership, receipt, ownerId)
-  if (!allocation) continue
-  const totals = byUnit.get(receipt.unit_id) ?? new Map<string, number>(), currency = shown(receipt)
-  totals.set(currency, (totals.get(currency) ?? 0) + allocation.cents)
-  byUnit.set(receipt.unit_id, totals)
+ const add = (unitId: string, currency: string, cents: number) => {
+  const totals = byUnit.get(unitId) ?? new Map<string, number>()
+  totals.set(currency, (totals.get(currency) ?? 0) + cents)
+  byUnit.set(unitId, totals)
  }
+ for (const receipt of receipts) {
+  if (receipt.refund_id) continue
+  const allocation = ownerReceiptShare(ownership, receipt, ownerId)
+  if (allocation) add(receipt.unit_id, shown(receipt), allocation.cents)
+ }
+ for (const collection of journalCollections) add(collection.unit_id, 'USD', collection.cents)
  return { propertyId, asOf, shareBp: share.share_bp as number, collectionFrom,
   units: units.map(({ unitId, ...unit }) => ({
    ...unit, collections: Array.from(byUnit.get(unitId) ?? [], ([currency, cents]) => ({ currency, cents })),

@@ -187,7 +187,6 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
    const propertyId = url.searchParams.get('propertyId'), asOf = url.searchParams.get('asOf')
    let occupancy = null
    if (path === '/portal/api/owner-occupancy' || (path === '/portal/owner' && (propertyId !== null || asOf !== null))) {
-    insist(request.method === 'GET', 'method', 'Use GET.', 405)
     occupancy = await ownerOccupancy(c, ownerGrant.owner_id, propertyId, asOf)
     if (!occupancy) return missing(api)
     await recordRead(c, 'portal.read:owner-occupancy', `${occupancy.propertyId} ${occupancy.asOf}`)

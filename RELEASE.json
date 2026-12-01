@@ -2,7 +2,7 @@
   "version": "0.1.7",
   "publicReleaseNotes": "An outside agent deploys Terrace with mail.sender's answer in an env file and edits nothing: RER 0.2.153 binds MAIL_PROVIDER, MAIL_FROM, MAIL_RELAY_URL, TEXT_RELAY_URL and MAIL_API_KEY as given, so relay sign-in mail works instead of answering mail_unavailable. OPERATIONS.md and AGENTS.md say where mail settings go.",
   "contractChanges": {
-    "PORTAL-002": "Partial retained. Under Your properties, owners pick a property and a date to see unit occupancy, contracted rent and their share of recorded collections for the month through that date. The ROLE-002 portal journey in tests/portal.mjs covers shared collections, the transfer boundary and unrelated-property 404s."
+    "PORTAL-002": "Partial retained. Under Your properties, owners pick a property and a date to see unit occupancy, contracted rent and their share of recorded collections for the month through that date. The ROLE-002 portal journey in tests/portal.mjs covers effective signed rent, shared collections and reversals, the transfer boundary and unrelated-property 404s. PAY-013 and PAY-009 cover recorded beneficiary amounts for received housing authority collections and partial refunds."
   },
   "migrations": [],
   "breaking": false,

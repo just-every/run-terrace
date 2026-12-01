@@ -16,13 +16,21 @@ const METHOD: Record<string, string> = { ach: 'ACH', card: 'card', cash: 'cash',
 export async function propertyUnitRent(c: Context, propertyId: string, asOf: string) {
  const [units, leases, history] = await Promise.all([
   all<{ id: string; identifier: string }>(c, 'SELECT id,identifier FROM tt_units WHERE property_id=? ORDER BY identifier', propertyId),
-  all(c, 'SELECT t.id,t.unit_id,t.start_date,t.end_date,t.ended_on,t.rent_cents,t.currency,t.currency_confirmed,t.cadence FROM tt_tenancies t JOIN tt_units u ON u.id=t.unit_id WHERE u.property_id=? AND t.start_date<=? ORDER BY t.start_date', propertyId, asOf),
+  // An open-ended signed term covers its lease period. A later recorded renewal can replace it.
+  all(c, `SELECT t.id,t.unit_id,t.start_date,t.end_date,t.ended_on,t.rent_cents,t.currency,t.currency_confirmed,t.cadence,
+   (SELECT l.amount_cents FROM tt_lease_terms l JOIN tt_lease_versions v ON v.id=l.lease_version_id
+    WHERE l.tenancy_id=t.id AND l.kind='rent' AND l.superseded_by IS NULL AND v.approved_at IS NOT NULL
+     AND l.starts<=? AND (l.ends IS NULL OR l.ends>=?)
+     AND NOT EXISTS (SELECT 1 FROM tt_lease_history h WHERE h.tenancy_id=t.id
+      AND h.confirmed_at>=v.approved_at AND h.end_date>=v.effective AND h.end_date<?)
+    ORDER BY l.starts DESC LIMIT 1) AS signed_rent_cents
+   FROM tt_tenancies t JOIN tt_units u ON u.id=t.unit_id WHERE u.property_id=? AND t.start_date<=? ORDER BY t.start_date`, asOf, asOf, asOf, propertyId, asOf),
   all(c, 'SELECT h.tenancy_id,h.start_date,h.end_date,h.rent_cents FROM tt_lease_history h JOIN tt_tenancies t ON t.id=h.tenancy_id JOIN tt_units u ON u.id=t.unit_id WHERE u.property_id=? AND h.start_date<=? AND h.end_date>=? ORDER BY h.end_date', propertyId, asOf, asOf),
  ])
  return units.map(unit => {
   const lease = leases.find(l => l.unit_id === unit.id && covers(l, asOf))
   return { unitId: unit.id, unit: unit.identifier, state: lease ? 'occupied' : 'vacant',
-   contractRentCents: lease ? rentOn(lease, history, asOf) as number : null,
+   contractRentCents: lease ? (lease.signed_rent_cents ?? rentOn(lease, history, asOf)) as number : null,
    currency: lease ? shown(lease) : null, cadence: lease ? lease.cadence as string : null }
  })
 }

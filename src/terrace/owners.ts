@@ -136,7 +136,24 @@ export async function ownerPropertyShareSets(c: Context, propertyId: string, asO
 }
 
 export const recordedPropertyReceipts = (c: Context, propertyId: string, from: string, to: string) =>
- all(c, 'SELECT u.id AS unit_id,r.amount_cents,r.received_date,r.reference,COALESCE(original.received_date,r.received_date) AS allocation_date,t.address,t.currency,t.currency_confirmed FROM tt_net_receipts r LEFT JOIN tt_receipts original ON original.id=r.reversal_of JOIN tt_charges q ON q.id=r.charge_id JOIN tt_tenancies t ON t.id=q.tenancy_id JOIN tt_units u ON u.id=t.unit_id WHERE u.property_id=? AND r.received_date BETWEEN ? AND ? AND q.tax_rule_id IS NULL ORDER BY r.received_date,r.created_at', propertyId, from, to)
+ all(c, `SELECT u.id AS unit_id,r.amount_cents,r.received_date,r.reference,x.id AS refund_id,
+  COALESCE(original.received_date,r.received_date) AS allocation_date,t.address,t.currency,t.currency_confirmed
+  FROM tt_net_receipts r LEFT JOIN tt_receipts original ON original.id=r.reversal_of
+  LEFT JOIN tt_financial_recordings x ON x.id=r.id AND x.receipt_id=r.reversal_of
+  JOIN tt_charges q ON q.id=r.charge_id JOIN tt_tenancies t ON t.id=q.tenancy_id JOIN tt_units u ON u.id=t.unit_id
+  WHERE u.property_id=? AND r.received_date BETWEEN ? AND ? AND q.tax_rule_id IS NULL ORDER BY r.received_date,r.created_at`, propertyId, from, to)
+
+/** Received housing authority allocations and partial refunds already have exact beneficiary cash lines. */
+export function ownerJournalUnitCollections(c: Context, ownerId: string, propertyId: string, from: string, to: string) {
+ return all<{ unit_id: string; cents: number }>(c, `SELECT u.id AS unit_id,SUM(l.debit_cents-l.credit_cents) AS cents
+  FROM tt_journal_lines l JOIN tt_tenancies t ON t.id=l.tenancy_id
+  JOIN tt_units u ON u.id=t.unit_id AND u.property_id=l.property_id
+  WHERE l.owner_key=? AND l.property_id=? AND l.day BETWEEN ? AND ? AND l.account='cash'
+   AND (l.source_kind='hap_receipt' OR (l.source_kind='refund' AND EXISTS (
+    SELECT 1 FROM tt_financial_recordings x JOIN tt_receipts r ON r.id=x.receipt_id
+    JOIN tt_charges q ON q.id=r.charge_id WHERE x.id=l.source_id AND q.tax_rule_id IS NULL
+   ))) GROUP BY u.id`, ownerId, propertyId, from, to)
+}
 
 export function ownerReceiptShare(data: Row | undefined, receipt: Row, ownerId: string) {
  const set = sharesOn(data, receipt.allocation_date)

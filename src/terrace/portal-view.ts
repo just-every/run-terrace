@@ -35,7 +35,7 @@ function occupancySection(properties: Row[], occupancy: OwnerOccupancy) {
  if (!properties.length) return ''
  const options = properties.map(p => `<option value="${e(p.id)}"${p.id === occupancy?.propertyId ? ' selected' : ''}>${e(p.name)} · ${e(p.address)}</option>`).join('')
  const filters = `<form method="get" action="/portal/owner"><label>Property<select name="propertyId" required>${options}</select></label><label>As of date<input type="date" name="asOf" value="${e(occupancy?.asOf)}" required></label><button type="submit">View occupancy and rent</button></form>`
- if (!occupancy) return `<section><h2>Occupancy and rent</h2>${filters}</section>`
+ if (!occupancy) return `<section><h2>Occupancy and rent</h2><p>Choose a date within one of your ownership periods above.</p>${filters}</section>`
  const rows = occupancy.units.map(u => {
   const state = u.state === 'occupied' ? 'Occupied' : 'Vacant'
   const rent = u.contractRentCents === null || u.currency === null ? '—' : `${money(u.contractRentCents, u.currency)} · ${e(u.cadence)}`
@@ -45,7 +45,7 @@ function occupancySection(properties: Row[], occupancy: OwnerOccupancy) {
  const property = properties.find(p => p.id === occupancy.propertyId)
  const period = `${usDate(occupancy.collectionFrom)} through ${usDate(occupancy.asOf)}`
  const table = rows ? `<div class="table-scroll" tabindex="0" aria-label="Unit occupancy and rent" style="overflow-x:auto"><table><thead><tr><th scope="col">Unit</th><th scope="col">Occupancy</th><th scope="col">Contracted rent</th><th scope="col">Your share of recorded collections</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No units are recorded for this property.</p>'
- return `<section><h2>Occupancy and rent</h2>${filters}<h3>${e(property?.name)} · ${usDate(occupancy.asOf)}</h3><p>Your share on this date is ${(occupancy.shareBp / 100).toFixed(2)}%. Collections cover ${period} and use your ownership share on each receipt date.</p>${table}</section>`
+ return `<section><h2>Occupancy and rent</h2>${filters}<h3>${e(property?.name)} · ${usDate(occupancy.asOf)}</h3><p>Your share on this date is ${(occupancy.shareBp / 100).toFixed(2)}%. Collections cover ${period} and include amounts allocated to you. Recorded collections do not confirm bank settlement.</p>${table}</section>`
 }
 
 export function ownerPage(person: Row, d: Row, from: string, to: string, occupancy: OwnerOccupancy) {

@@ -7,6 +7,7 @@ import {journey as residentRequests} from './portal-requests.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {installation,tenancyInput} from './api/harness.mjs'
+import {leaseFields} from './leases.mjs'
 const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+n+'\n%%EOF').toString('base64')})
 const SENTINELS=['SOUTH-SENTINEL','southres@example.test','Other Owner Sentinel','LANDLORD-SENTINEL','SCREEN-SENTINEL','LEASE-DOC-SENTINEL','987654321','Oakland Bank Sentinel']
 export async function journey({inspect,revokeDelegate,assets=false}={}){
@@ -20,7 +21,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const nextUnit=await r.command('unit.add',{propertyId:np.id,identifier:'4C',bedrooms:1,bathrooms:1})
   const north=await r.command('tenancy.create',{...tenancyInput,address:'Unit 4B, North Road, Oakland, CA',unitId:nu.id,tenantName:'North Resident',tenantEmail:'northres@example.test',ownerName:'LANDLORD-SENTINEL',ownerEmail:'landlord-sentinel@example.test',startDate:'2026-08-01',endDate:'2027-07-31',rent:'1000.00',cadence:'monthly'})
   const south=await r.command('tenancy.create',{...tenancyInput,address:'Unit 9Z, SOUTH-SENTINEL Road, Oakland, CA',unitId:su.id,tenantName:'South Person',tenantEmail:'southres@example.test',startDate:'2026-08-01',endDate:'2027-07-31',rent:'900.00',cadence:'monthly'})
-  await r.command('tenancy.create',{...tenancyInput,unitId:nextUnit.id,tenantName:'Future Resident',tenantEmail:'future@example.test',startDate:'2026-10-02',endDate:'2027-09-30',rent:'825.00',cadence:'monthly'})
+  const next=await r.command('tenancy.create',{...tenancyInput,unitId:nextUnit.id,tenantName:'Future Resident',tenantEmail:'future@example.test',startDate:'2026-10-02',endDate:'2027-09-30',rent:'825.00',cadence:'monthly'})
   const owner=(name,email)=>r.command('owner.add',{kind:'individual',legalName:name,email,mailingAddress:'Owner mailing address'})
   const o1=await owner('Rowan Ellis','rowan@example.test'),o2=await owner('Sam Oakes','sam@example.test'),o3=await owner('Other Owner Sentinel','other-owner@example.test')
   await r.command('ownership.set',{propertyId:np.id,effectiveFrom:'2026-01-01',reason:'Original ownership',shares:[{ownerId:o1.id,percent:'50'},{ownerId:o2.id,percent:'50'}]})
@@ -148,6 +149,22 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const sold=await data('owner2','/portal/owner-statement?from=2026-10-01&to=2026-12-31&format=json');assert.deepEqual([sold.rows,sold.expenses],[[],[]],'after the sale the former owner reads the periods they owned and nothing after')
   assert.ok((await body('owner1','/portal/owner-statement?from=2026-01-01&to=2026-12-31&format=csv')).includes('Terrace owner allocation statement'))
   assert.equal((await get('owner1','/portal/owner-statement?from=bad&to=2026-12-31')).status,400)
+  const amendment=leaseFields(next.id,'2026-10-15','875','0','0','Dated rent amendment')
+  amendment.terms=amendment.terms.filter(term=>term.kind==='rent')
+  const prepared=await r.command('lease.prepare',amendment)
+  const amended=occupancyPath('2026-10-15')
+  assert.equal((await data('owner1',amended)).units[1].contractRentCents,82500,'a draft does not change contracted rent')
+  const preview=await r.command('lease.preview',{leaseId:prepared.leaseId,month:'2026-10'})
+  await r.command('lease.approve',{leaseId:prepared.leaseId,month:'2026-10',fingerprint:preview.fingerprint},{as:staff.approver})
+  assert.equal((await data('owner1',occupancyPath('2026-10-14'))).units[1].contractRentCents,82500)
+  assert.equal((await data('owner1',amended)).units[1].contractRentCents,87500,'approved rent applies on its effective day')
+  const renewal=await r.command('renewal.prepare',{tenancyId:next.id,endDate:'2028-09-30',rent:'900',source:'Renewal letter'})
+  await r.command('proposal.approve',{proposalId:renewal.id},{as:staff.approver})
+  assert.equal((await data('owner1',occupancyPath('2027-09-30'))).units[1].contractRentCents,87500)
+  assert.equal((await data('owner1',occupancyPath('2027-10-01'))).units[1].contractRentCents,90000,'an open-ended signed term stops at the following renewal')
+  const original=(await r.state(north.id)).ledger.receipts.find(x=>x.reference==='NORTH-RCPT-2026-09-02')
+  await r.command('rent.reverse-receipt',{receiptId:original.id,day:'2026-10-10',reference:'NORTH-REVERSAL',reason:'Correction of September receipt'})
+  assert.deepEqual((await data('owner1',occupancyPath('2026-10-10'))).units[0].collections,[{currency:'USD',cents:50000}],'a reversal uses the original joint share, even after the transfer')
   // PORTAL-003: one exact, affirmative vendor response; it changes no approval or dispatch state.
   const responseVersion=String((await r.state(north.id)).work.jobs.find(j=>j.id===job.id).version)
   const respond=(k,fields={},opts={})=>r.request('/portal/api/work-response',{method:'POST',as:cookies[k]??'',form:new URLSearchParams({jobId:job.id,version:responseVersion,outcome:'accepted',consent:'yes',...fields}),...opts})
@@ -351,6 +368,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   // The crawl again after revocation: every page, download and API the revoked people reached before is closed to them,
   // and the people still holding access see only their own records.
   for(const k of ['resident','owner2','vendor1'])for(const path of pages[k].keys()){const res=await get(k,path),s=res.status;assert.ok(s===401||(s===303&&res.headers.get('location')==='/portal/signin'),`${k} ${path} after revocation was ${s}`)}
+  assert.equal((await get('owner2',beforeTransfer)).status,401,'revocation closes even previously authorized occupancy dates')
   await private_('owner1',['Sam Oakes','North Resident'])(await crawl('owner1'));await private_('vendor2',['RIVER-1','North Resident','Sam Oakes','Rowan Ellis'])(await crawl('vendor2'))
   assert.equal((await r.request('/portal/accept',{method:'POST',as:'',form:new URLSearchParams({token:lateToken})})).status,400,'a revoked person’s unused invitation link is dead')
   assert.equal((await r.request('/portal/signin',{method:'POST',as:'',form:new URLSearchParams({email:'northres@example.test'})})).status,202);assert.equal((await r.request('/portal/signin',{method:'POST',as:'',form:new URLSearchParams({email:'nobody@example.test'})})).status,202)

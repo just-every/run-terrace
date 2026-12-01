@@ -16,6 +16,8 @@ export async function hapPortalFlow(h,leases,{inspect}={}){
  const expectedOwner={currency:'USD',residentCents:-10000,phaCents:68898,totalCents:58898}
  assert.deepEqual(owner.properties.map(p=>p.id),[first.p.id],'the original owner sees only the property they held')
  assert.deepEqual(components(owner.properties[0]),expectedOwner,'the former owner retains July resident credit and July PHA receivable only')
+ const occupancy=(cookie,propertyId,asOf)=>h.request('/portal/api/owner-occupancy?'+new URLSearchParams({propertyId,asOf}),{as:cookie})
+ assert.equal((await occupancy(ownerCookie,first.p.id,'2026-09-03')).status,404,'a historical PHA beneficiary cannot see a later occupancy snapshot')
  const ownerPortals=[{ownerId:first.o.id,propertyId:first.p.id,cookie:ownerCookie,expected:expectedOwner}]
  for(const [ownerId,propertyId,n,expected] of [
   [first.successor.id,first.p.id,924,{currency:'USD',residentCents:0,phaCents:80000,totalCents:80000}],
@@ -26,6 +28,9 @@ export async function hapPortalFlow(h,leases,{inspect}={}){
   const cookie=await h.portalSignIn(email),response=await h.request('/portal/api/owner',{as:cookie}),data=await response.json();assert.equal(response.status,200)
   assert.deepEqual(data.properties.map(p=>p.id),[propertyId])
   assert.deepEqual(components(data.properties[0]),expected,'each dated beneficiary sees exact separate resident and PHA components')
+  const snapshot=await occupancy(cookie,propertyId,'2026-09-03');assert.equal(snapshot.status,200)
+  assert.deepEqual((await snapshot.json()).units[0].collections,n===924?[]:[{currency:'USD',cents:22004}],'received PHA allocations use their frozen beneficiary, excluding pending funds, unallocated amounts and other properties')
+  if(n===925){const earlier=await occupancy(cookie,propertyId,'2026-07-02');assert.equal(earlier.status,200);assert.deepEqual((await earlier.json()).units[0].collections,[{currency:'USD',cents:20000}],'resident collections use the receipt date and exclude later PHA receipts')}
   ownerPortals.push({ownerId,propertyId,cookie,expected})
  }
  const csv=await(await h.request('/portal/statement?tenancyId='+first.t.id,{as:residentCookie})).text();assert.ok(csv.includes('Separate PHA balance'))
