@@ -63,6 +63,13 @@ rer demo
 
 Owners control imports, backup, restore, erasure and operators. Admins are property managers: they record rent and inspections and approve proposals. Members can read the portfolio and prepare proposals only. Invite people in **Data & access**. Company agents use the [shared door](docs/agent-door-adoption.md) under signed policy; native command credentials retain their read/prepare limits. A person's owner/admin account performs native approval.
 
+## Adapt Terrace for a business
+
+Use the [adaptation guide](docs/adapting.md) to change installed branding,
+add and export governed custom fields, and configure a workflow. The
+[Harbour & Vine example](examples/harbour-and-vine/README.md) uses these
+settings for a two-site Melbourne business’s staff accommodation.
+
 ## Review setup readiness
 
 The installation owner can open **Data & access → Setup readiness** at

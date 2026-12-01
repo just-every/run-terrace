@@ -72,6 +72,22 @@ Keep that PATH for subsequent commands in this checkout, including direct
 still apply. If the manual downloads also fail, check npm registry access
 before retrying.
 
+## Setup in a Linux container
+
+First setup starts and stops a temporary Worker before starting the managed
+dev server. If setup reports `Your application is running locally failed (Error)`
+after the owner was claimed, check that the container has an init that reaps
+orphaned processes. In Docker use `--init`. In a running Linux container
+without a reaping init, rerun the same launch under the provided subreaper
+from the checkout root:
+
+```sh
+python3 scripts/reap-local-children.py rer dev --foreground
+```
+
+Keep that command running while using the app. Stop it with Ctrl-C or
+`rer dev --stop` from a second shell. The rerun keeps the saved owner and database.
+
 ## Install for a real owner
 
 To install with a real owner mailbox, run the verbs yourself from the runnable

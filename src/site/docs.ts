@@ -8,6 +8,7 @@ import { siteFooter, siteHeader } from './shell'
 const guides = [
   { file: 'docs/index.md', path: '/docs', label: 'Overview', title: 'Terrace guides', description: 'Practical guides to tenancies, rent, inspections, maintenance and looking after your Terrace records.' },
   { file: 'docs/getting-started.md', path: '/docs/getting-started', label: 'Getting started', title: 'Getting started', description: 'Run Terrace, finish setup and add your first tenancy.' },
+  { file: 'docs/adapting.md', path: '/docs/adapting', label: 'Adapt Terrace', title: 'Adapt a Terrace installation', description: 'Set a workspace brand, define searchable custom fields and set up a workflow.' },
   { file: 'docs/tenancies.md', path: '/docs/tenancies', label: 'Tenancies & renewals', title: 'Tenancies and renewals', description: 'Record tenancy details and prepare, review and approve a lease renewal.' },
   { file: 'docs/rent-and-statements.md', path: '/docs/rent-and-statements', label: 'Rent & statements', title: 'Rent, arrears and owner statements', description: 'Record charges and external receipts, review arrears and download a period owner statement.' },
   { file: 'docs/inspections-and-maintenance.md', path: '/docs/inspections-and-maintenance', label: 'Inspections & maintenance', title: 'Inspections and maintenance', description: 'Complete photo inspections and send approved maintenance through your own email client.' },
@@ -64,7 +65,7 @@ function renderMarkdown(source: string, file: string, repository: string) {
 }
 
 const sections: [string, string[]][] = [
-  ['Start here', ['/docs', '/docs/getting-started']],
+  ['Start here', ['/docs', '/docs/getting-started', '/docs/adapting']],
   ['Everyday work', ['/docs/tenancies', '/docs/rent-and-statements', '/docs/inspections-and-maintenance']],
   ['Your records', ['/docs/move-in', '/docs/switch-checklists', '/docs/backup-and-restore', '/docs/upgrades', '/docs/roles-and-erasure']],
   ['Integrations', ['/docs/api']],

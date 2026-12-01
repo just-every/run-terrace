@@ -49,6 +49,7 @@ export function lobbyHtml(identity: EditionIdentity, state: SetupState, loginHin
   checkIdentity(identity)
   const claimed = state === 'claimed', product = escape(identity.product)
   const line = claimed ? signedIn ? 'You’re signed in. Continue to your workspace.' : 'The owner is set up. Sign in to continue.' : `This ${product} is waiting for its owner.`
+  const description = identity.lobbyDescription && !signedIn ? `<p class="line">${escape(identity.lobbyDescription)}</p>` : ''
   const action = claimed ? signedIn ? `<a class="btn" href="/app">Open app${ARROW}</a>` : `<a class="btn" href="${escape(identity.signInPath)}${loginHint ? `?login_hint=${encodeURIComponent(loginHint)}` : ''}">Sign in${ARROW}</a>` : `<a class="btn" href="/setup">Finish setup${ARROW}</a>`
   const ownerHelp = claimed && local && !signedIn ? '<p class="credit">Choose a local persona on the sign-in page, or run <code>rer dev --as owner</code> from the project folder.</p>' : ''
   const credit = claimed
@@ -59,7 +60,7 @@ export function lobbyHtml(identity: EditionIdentity, state: SetupState, loginHin
   return `<!doctype html><html lang="en" data-state="${state}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>`
     + `${iconHead}${identity.fonts ? `<link rel="stylesheet" href="${escape(identity.fonts)}">` : ''}<link rel="stylesheet" href="${escape(identity.theme)}"><style>${accentStyle(identity)}${STYLE}</style></head>`
     + `<body><main class="door">${art}<section class="door-card"><h1><a class="lockup" href="/"><img class="mark" src="${escape(identity.mark)}" alt=""><span class="word" data-rer-name>${product}</span></a></h1>`
-    + `<p class="line">${line}</p>${action}${ownerHelp}${credit}</section></main></body></html>`
+    + `<p class="line">${line}</p>${description}${action}${ownerHelp}${credit}</section></main></body></html>`
 }
 
 const loopbackHost = /^(?:localhost|127\.0\.0\.1|\[::1\]|(?:[a-z0-9-]+\.)+localhost)$/
