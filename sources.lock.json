@@ -89,7 +89,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "9fc85fde27fc418f3c96a4da7258d1d6e7bba05417dddcf3894b9ce627663d82",
+      "sha256": "62b0eab7b9717ee111e2ccfc6f39e75df88aa17e25c05a0df08711367c1be9a5",
       "executable": false
     },
     ".gitignore": {
@@ -1253,7 +1253,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "abd4f0994c4411478629d3df0626111008a781725716b6bd01bd4b5c6c844582",
+      "sha256": "2b21010701528fab46c9c2fc60954b988a742a62a1be5fce4c7aa608fc1c7241",
       "executable": false
     },
     "release-history/0.1.0.json": {
@@ -5197,7 +5197,7 @@
       "executable": false
     },
     "test-budget.json": {
-      "sha256": "b93c1e638cd3127b26c7943b1f8686b2a58c544454627f9c709c4334557d8f90",
+      "sha256": "865edf938e743813f8709a17cf1c11f604f270528ce7cbb0499479b1bdaa87f9",
       "executable": false
     },
     "tests/accessibility-browser.mjs": {
