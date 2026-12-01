@@ -11,17 +11,22 @@ export async function statement(c:Context,value:unknown){const s=await one(c,'SE
 
 export type PayoutSource = {key:string,kind:'receipt'|'refund'|'fee',amountCents:number}
 type PayoutLink = {bankKey:string,bankCents:number,matchId:string|null,reference:string,linkedBy:string,linkedAt:string}
+type PayoutWithdrawal = {reason:string,withdrawnBy:string,withdrawnAt:string}
 export type Payout = {
- id:string,statementId:string,processor:string,reference:string,recordedBy:string,recordedAt:string,sources:PayoutSource[],link:PayoutLink|null,
+ id:string,statementId:string,processor:string,reference:string,recordedBy:string,recordedAt:string,sources:PayoutSource[],link:PayoutLink|null,withdrawal:PayoutWithdrawal|null,
  grossCents:number,refundCents:number,feeCents:number,netCents:number,differenceCents:number|null
 }
-export const payoutIdentity=(c:Context,bankId:string,processor:string,reference:string)=>one(c,'SELECT id,statement_id FROM tt_reconcile_payouts WHERE bank_id=? AND processor=? AND payout_reference=?',bankId,processor,reference)
+export const payoutIdentity=(c:Context,bankId:string,processor:string,reference:string)=>one(c,`
+ SELECT p.id FROM tt_reconcile_all_payouts p LEFT JOIN tt_reconcile_payout_withdrawals w ON w.id=p.id
+ WHERE p.bank_id=? AND p.processor=? AND p.payout_reference=? AND w.id IS NULL`,bankId,processor,reference)
 
 async function processorPayouts(c:Context,bankId:string){
  const rows=await all(c,`SELECT p.*,s.to_day,x.source_key,x.kind,x.amount_cents,l.bank_key,l.bank_cents,l.match_id,
- l.reference AS link_reference,l.linked_by,l.linked_at
- FROM tt_reconcile_payouts p JOIN tt_reconcile_statements s ON s.id=p.statement_id
- JOIN tt_reconcile_payout_sources x ON x.payout_id=p.id LEFT JOIN tt_reconcile_payout_links l ON l.payout_id=p.id
+ l.reference AS link_reference,l.linked_by,l.linked_at,w.reason,w.withdrawn_by,w.withdrawn_at
+ FROM tt_reconcile_all_payouts p JOIN tt_reconcile_statements s ON s.id=p.statement_id
+ JOIN tt_reconcile_all_payout_sources x ON x.payout_id=p.id AND x.bank_id=p.bank_id
+ LEFT JOIN tt_reconcile_all_payout_links l ON l.payout_id=p.id AND l.statement_id=p.statement_id
+ LEFT JOIN tt_reconcile_payout_withdrawals w ON w.id=p.id
  WHERE p.bank_id=? ORDER BY s.to_day,p.recorded_at,p.id,x.source_key`,bankId)
  const payouts=new Map<string,Payout & {toDay:string}>()
  const sourceKeys=new Set<string>()
@@ -29,10 +34,11 @@ async function processorPayouts(c:Context,bankId:string){
   const payout:Payout & {toDay:string}=payouts.get(r.id)??{
    id:r.id,statementId:r.statement_id,toDay:r.to_day,processor:r.processor,reference:r.payout_reference,recordedBy:r.recorded_by,recordedAt:r.recorded_at,
    sources:[],link:r.bank_key===null?null:{bankKey:r.bank_key,bankCents:r.bank_cents,matchId:r.match_id,reference:r.link_reference,linkedBy:r.linked_by,linkedAt:r.linked_at},
+   withdrawal:r.reason===null?null:{reason:r.reason,withdrawnBy:r.withdrawn_by,withdrawnAt:r.withdrawn_at},
    grossCents:0,refundCents:0,feeCents:0,netCents:0,differenceCents:null
   }
   payout.sources.push({key:r.source_key,kind:r.kind,amountCents:r.amount_cents})
-  sourceKeys.add(r.source_key)
+  if(!payout.withdrawal)sourceKeys.add(r.source_key)
   if(r.kind==='receipt')payout.grossCents+=r.amount_cents
   if(r.kind==='refund')payout.refundCents-=r.amount_cents
   if(r.kind==='fee')payout.feeCents-=r.amount_cents
@@ -45,13 +51,20 @@ async function processorPayouts(c:Context,bankId:string){
 
 export function payoutRecordWrites(c:Context,s:Row,key:string,processor:string,reference:string,sources:PayoutSource[]){
  return [
-  sql(c,'INSERT INTO tt_reconcile_payouts(id,statement_id,bank_id,processor,payout_reference,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?)',key,s.id,s.bank_id,processor,reference,c.actor.id,c.now),
-  sql(c,`INSERT INTO tt_reconcile_payout_sources(payout_id,bank_id,source_key,kind,amount_cents)
+  sql(c,'INSERT INTO tt_reconcile_payout_reviews(id,statement_id,bank_id,processor,payout_reference,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?)',key,s.id,s.bank_id,processor,reference,c.actor.id,c.now),
+  sql(c,`INSERT INTO tt_reconcile_payout_review_sources(payout_id,bank_id,source_key,kind,amount_cents)
    SELECT ?,?,json_extract(value,'$.key'),json_extract(value,'$.kind'),json_extract(value,'$.amountCents') FROM json_each(?)`,key,s.bank_id,JSON.stringify(sources))
  ]
 }
 export function payoutLinkWrite(c:Context,s:Row,payoutId:string,line:Row,matchId:string|null,reference:string){
- return sql(c,'INSERT INTO tt_reconcile_payout_links(payout_id,statement_id,bank_key,bank_cents,match_id,reference,linked_by,linked_at) VALUES(?,?,?,?,?,?,?,?)',payoutId,s.id,line.key,line.amountCents,matchId,reference,c.actor.id,c.now)
+ return sql(c,`INSERT INTO tt_reconcile_payout_review_links(payout_id,legacy_payout_id,review_id,statement_id,bank_key,bank_cents,match_id,reference,linked_by,linked_at)
+  SELECT id,CASE WHEN legacy=1 THEN id END,CASE WHEN legacy=0 THEN id END,statement_id,?,?,?,?,?,?
+  FROM tt_reconcile_all_payouts WHERE id=? AND statement_id=?`,line.key,line.amountCents,matchId,reference,c.actor.id,c.now,payoutId,s.id)
+}
+export function payoutWithdrawalWrite(c:Context,payoutId:string,reason:string){
+ return sql(c,`INSERT INTO tt_reconcile_payout_withdrawals(id,legacy_payout_id,review_id,reason,withdrawn_by,withdrawn_at)
+  SELECT id,CASE WHEN legacy=1 THEN id END,CASE WHEN legacy=0 THEN id END,?,?,?
+  FROM tt_reconcile_all_payouts WHERE id=?`,reason,c.actor.id,c.now,payoutId)
 }
 export function bankMatchWrites(c:Context,s:Row,line:Row,matchId:string,method:string,reference:string,keys:string[]){
  return [
@@ -63,7 +76,7 @@ export function bankMatchWrites(c:Context,s:Row,line:Row,matchId:string,method:s
 export async function reconciliation(c:Context,s:Row){
  const [cash,matches,outstanding,unassigned,signoffs,processor]=await Promise.all([
   all(c,"SELECT t.*,COALESCE(j.reference,r.bank_reference,'') AS reference FROM tt_trust_cash t LEFT JOIN tt_journal j ON t.source_kind='journal' AND j.id=t.source_id LEFT JOIN tt_trust_recordings r ON t.source_kind='transfer' AND r.transfer_id=t.source_id WHERE t.bank_id=? AND t.day<=? ORDER BY t.day,t.source_kind,t.source_id,t.property_id,t.owner_key",s.bank_id,s.to_day),
-  all(c,'SELECT m.*,x.source_key,s.to_day FROM tt_reconcile_matches m JOIN tt_reconcile_sources x ON x.match_id=m.id JOIN tt_reconcile_statements s ON s.id=m.statement_id WHERE m.bank_id=? AND s.to_day<=? ORDER BY m.id,x.source_key',s.bank_id,s.to_day),
+  all(c,'SELECT m.*,x.source_key,s.to_day FROM tt_reconcile_matches m JOIN tt_reconcile_sources x ON x.match_id=m.id JOIN tt_reconcile_statements s ON s.id=m.statement_id WHERE m.bank_id=? ORDER BY m.id,x.source_key',s.bank_id),
   all(c,'SELECT * FROM tt_reconcile_outstanding WHERE statement_id=? ORDER BY source_key',s.id),
   all(c,"SELECT j.id FROM tt_journal j WHERE j.day<=? AND EXISTS(SELECT 1 FROM tt_trust_mappings m WHERE m.bank_id=? AND m.property_id=j.property_id AND m.fund=j.fund) AND EXISTS(SELECT 1 FROM tt_journal_lines l JOIN tt_gl_chart g ON g.code=l.account WHERE l.id=j.id AND g.cash=1) AND NOT EXISTS(SELECT 1 FROM tt_trust_allocations a WHERE a.journal_id=j.id) ORDER BY j.id",s.to_day,s.bank_id),
   all(c,'SELECT id,fingerprint,signed_by,signed_at FROM tt_reconcile_signoffs WHERE statement_id=? ORDER BY signed_at,id',s.id),
@@ -71,22 +84,26 @@ export async function reconciliation(c:Context,s:Row){
  ])
  const grouped=new Map<string,Row>(),beneficiaries=new Map<string,Row>()
  for(const r of cash){const key=r.source_kind+':'+r.source_id,g=grouped.get(key)??{key,day:r.day,reference:r.reference,amountCents:0};g.amountCents+=r.amount_cents;grouped.set(key,g);const k=[r.property_id,r.owner_key,r.fund].join(':');const b=beneficiaries.get(k)??{propertyId:r.property_id,ownerId:r.owner_key,fund:r.fund,cents:0};b.cents+=r.amount_cents;beneficiaries.set(k,b)}
- const sources:Row[]=[...grouped.values()].map(x=>({...x,matched:matches.some(m=>m.source_key===x.key),outstanding:outstanding.find(o=>o.source_key===x.key)??null}))
+ const matchedSourceKeys=new Set(matches.filter(m=>m.to_day<=s.to_day).map(m=>m.source_key))
+ const sources:Row[]=[...grouped.values()].map(x=>({...x,matched:matchedSourceKeys.has(x.key),outstanding:outstanding.find(o=>o.source_key===x.key)??null}))
  const lines:Row[]=JSON.parse(s.lines).map((l:Row)=>({...l,match:matches.find(m=>m.bank_key===l.key&&m.statement_id===s.id)??null}))
  const pending=sources.filter(x=>!x.matched),unresolved=pending.filter(x=>!x.outstanding),unmatched=lines.filter(l=>!l.match)
  const bookCents=cash.reduce((n,r)=>n+r.amount_cents,0),outstandingCents=pending.filter(x=>x.outstanding).reduce((n,r)=>n+r.amountCents,0),adjustedBookCents=bookCents-outstandingCents,beneficiaryCents=[...beneficiaries.values()].reduce((n,r)=>n+r.cents,0)
  const differenceCents=s.closing_cents-adjustedBookCents,statementDifferenceCents=s.closing_cents-s.opening_cents-lines.reduce((n,l)=>n+l.amountCents,0)
- const payouts=processor.payouts.filter(p=>p.statementId===s.id||(p.toDay<=s.to_day&&!p.link?.matchId))
- const openPayoutCount=payouts.filter(p=>!p.link?.matchId).length
+ const isOpen=(p:Payout)=>!p.withdrawal&&!p.link?.matchId
+ const payouts=processor.payouts.filter(p=>p.statementId===s.id||(p.toDay<=s.to_day&&isOpen(p)))
+ const openPayoutCount=payouts.filter(isOpen).length
  // Preserve the fingerprint of previously signed statements without payout evidence.
- const snapshot={statementId:s.id,statementFingerprint:s.fingerprint,lines,sources,beneficiaries:[...beneficiaries.values()],unassigned,bookCents,outstandingCents,adjustedBookCents,beneficiaryCents,bankCents:s.closing_cents,adjustedBankCents:s.closing_cents+outstandingCents,differenceCents,statementDifferenceCents,...(payouts.length?{payouts}:{})}
+ // Preserve the fingerprint of a matched payout signed before withdrawal support.
+ const payoutEvidence=payouts.map(({withdrawal,...evidence})=>withdrawal?{...evidence,withdrawal}:evidence)
+ const snapshot={statementId:s.id,statementFingerprint:s.fingerprint,lines,sources,beneficiaries:[...beneficiaries.values()],unassigned,bookCents,outstandingCents,adjustedBookCents,beneficiaryCents,bankCents:s.closing_cents,adjustedBankCents:s.closing_cents+outstandingCents,differenceCents,statementDifferenceCents,...(payoutEvidence.length?{payouts:payoutEvidence}:{})}
  const fingerprint=await sha256(new TextEncoder().encode(JSON.stringify(snapshot))),clean=!differenceCents&&!statementDifferenceCents&&bookCents===beneficiaryCents&&!unmatched.length&&!unresolved.length&&!unassigned.length&&!openPayoutCount
- return{...snapshot,payouts,openPayoutCount,payoutSourceKeys:[...processor.sourceKeys],fingerprint,clean,unmatchedCount:unmatched.length,unresolvedCount:unresolved.length,signoffs,currentSignoff:clean?signoffs.find(x=>x.fingerprint===fingerprint)??null:null}
+ return{...snapshot,payouts,openPayoutCount,payoutSourceKeys:[...processor.sourceKeys],bankMatchedSourceKeys:[...new Set(matches.map(m=>m.source_key))],fingerprint,clean,unmatchedCount:unmatched.length,unresolvedCount:unresolved.length,signoffs,currentSignoff:clean?signoffs.find(x=>x.fingerprint===fingerprint)??null:null}
 }
 export async function reconcileData(c:Context,p:Row={}){
  const accounts=await banks(c),ids=new Set(accounts.map(b=>b.id)),statements=(await all(c,'SELECT id,bank_id,from_day,to_day,reference FROM tt_reconcile_statements ORDER BY to_day DESC,id')).filter(s=>ids.has(s.bank_id))
  const selected=p.statementId?await statement(c,p.statementId):null
- return{accounts,statements,selected: selected?{...selected,...await reconciliation(c,selected)}:null,mayImport:can(c,'reconcile.import'),mayMatch:can(c,'reconcile.match'),mayRecordPayout:can(c,'reconcile.payout.record'),mayMatchPayout:can(c,'reconcile.payout.match'),maySignoff:can(c,'reconcile.signoff')}
+ return{accounts,statements,selected: selected?{...selected,...await reconciliation(c,selected)}:null,mayImport:can(c,'reconcile.import'),mayMatch:can(c,'reconcile.match'),mayRecordPayout:can(c,'reconcile.payout.record'),mayMatchPayout:can(c,'reconcile.payout.match'),mayWithdrawPayout:can(c,'reconcile.payout.withdraw'),maySignoff:can(c,'reconcile.signoff')}
 }
 export async function requireBankSignoffs(c:Context,month:string){
  const version=await epoch(c),accounts=await banks(c),to=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).toISOString().slice(0,10)

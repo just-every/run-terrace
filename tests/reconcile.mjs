@@ -82,13 +82,28 @@ async function processorPayoutJourney(h,{entity,property,owner,portfolio,scoped,
  assert.equal(replay.replayed,true)
  assert.deepEqual(await read(statementId),matched)
  await h.command('reconcile.payout.match',{...match,reference:'changed evidence'},{as,status:409})
+ await h.command('reconcile.payout.withdraw',{statementId,payoutId,reason:'Already matched'},{as,status:409})
  await h.command('reconcile.signoff',{statementId})
 
  const shortDay='2026-10-08'
  const shortReceipt=await post(shortDay,10000,'synthetic short-batch receipt')
  const shortFee=await post(shortDay,-500,'synthetic short-batch fee')
  const shortStatementId=await importDeposit(shortDay,'short-deposit','92.50','200.00','292.50')
- const shortPayout=await h.command('reconcile.payout.record',{...record,statementId:shortStatementId,payoutReference:'synthetic-batch-short',receiptSources:[shortReceipt],refundSources:[],feeSources:[shortFee]},{as})
+ const shortRecord={...record,statementId:shortStatementId,payoutReference:'synthetic-batch-short',receiptSources:[shortReceipt],refundSources:[],feeSources:[shortFee]}
+ await h.command('reconcile.payout.record',{...shortRecord,statementId},{as,status:409})
+ const mistaken=await h.command('reconcile.payout.record',{...shortRecord,feeSources:[]},{as})
+ const mistakenMatch={...match,statementId:shortStatementId,payoutId:mistaken.payoutId,bankKey:'short-deposit'}
+ assert.equal((await h.command('reconcile.payout.match',mistakenMatch,{as})).differenceCents,-750)
+ const withdrawal={statementId:shortStatementId,payoutId:mistaken.payoutId,reason:'The original review omitted the processing fee'}
+ await h.command('reconcile.payout.withdraw',withdrawal,{as:scoped,status:404})
+ await h.command('reconcile.payout.withdraw',withdrawal,{as:member,status:403})
+ await pageCommand('reconcile.payout.withdraw',withdrawal,'Payout review withdrawn. Its original evidence remains in history.')
+ assert.equal((await h.command('reconcile.payout.withdraw',withdrawal,{as})).replayed,true)
+ await h.command('reconcile.payout.withdraw',{...withdrawal,reason:'Different reason'},{as,status:409})
+ await h.command('reconcile.payout.match',mistakenMatch,{as,status:409})
+ await h.command('reconcile.signoff',{statementId:shortStatementId},{status:409})
+ const shortPayout=await h.command('reconcile.payout.record',shortRecord,{as})
+ assert.notEqual(shortPayout.payoutId,mistaken.payoutId)
  const shortMatch={...match,statementId:shortStatementId,payoutId:shortPayout.payoutId,bankKey:'short-deposit'}
  const short=await h.command('reconcile.payout.match',shortMatch,{as})
  assert.equal(short.differenceCents,-250)
@@ -97,10 +112,16 @@ async function processorPayoutJourney(h,{entity,property,owner,portfolio,scoped,
  await h.command('reconcile.match',{...shortMatch,sources:[shortReceipt,shortFee]},{as,status:409})
  await h.command('reconcile.outstanding',{statementId:shortStatementId,sourceKey:shortReceipt,kind:'deposit',reference:'An open payout is not a deposit in transit'},{as,status:409})
  const open=await read(shortStatementId)
- assert.equal(open.payouts.length,1)
- assert.equal(open.payouts[0].link.bankKey,'short-deposit')
- assert.equal(open.payouts[0].netCents,9500)
- assert.equal(open.payouts[0].differenceCents,-250)
+ assert.equal(open.payouts.length,2)
+ const superseded=open.payouts.find(p=>p.id===mistaken.payoutId)
+ assert.equal(superseded.withdrawal.reason,withdrawal.reason)
+ assert.equal(superseded.link.bankKey,'short-deposit')
+ assert.equal(superseded.differenceCents,-750)
+ const active=open.payouts.find(p=>p.id===shortPayout.payoutId)
+ assert.equal(active.withdrawal,null)
+ assert.equal(active.link.bankKey,'short-deposit')
+ assert.equal(active.netCents,9500)
+ assert.equal(active.differenceCents,-250)
  assert.equal(open.bookCents,29500)
  assert.equal(open.bankCents,29250)
  assert.equal(open.lines[0].match,null)
@@ -111,9 +132,9 @@ async function processorPayoutJourney(h,{entity,property,owner,portfolio,scoped,
  const page=await h.request('/app?tab=reconcile&statementId='+shortStatementId,{as})
  assert.equal(page.status,200)
  const html=await page.text()
- for(const copy of ['Processor payouts','Alder deposit trust','Open exception','Gross receipts $100.00','processing fees $5.00','expected net $95.00','-$2.50','Exceptions prevent sign-off'])assert.ok(html.includes(copy),copy)
+ for(const copy of ['Processor payouts','Alder deposit trust','Withdrawn',withdrawal.reason,'Open exception','Gross receipts $100.00','processing fees $5.00','expected net $95.00','-$2.50','Exceptions prevent sign-off'])assert.ok(html.includes(copy),copy)
  assert.ok(!html.includes('Sign balanced reconciliation'))
- return {statementId:shortStatementId,expected:open}
+ return [{statementId,expected:await read(statementId)},{statementId:shortStatementId,expected:open}]
 }
 
 export async function journey({assets=false,inspect}={}){
@@ -183,11 +204,14 @@ export async function journey({assets=false,inspect}={}){
   const pdfResult=await h.formCommand('reconcile.import',pdfInput);assert.equal((await(await h.request('/api/reconcile?statementId='+pdfResult.statementId)).json()).selected.lines[0].amountCents,200)
   await h.formCommand('reconcile.import',{...pdfInput,lines:pdfInput.lines.replace('2.00','3.00')},{status:409})
   const payoutProof=await processorPayoutJourney(h,{entity,property,owner,portfolio,scoped,member,otherBankSource:deposit,otherStatementId:statementId})
+  if(inspect)await inspect({phase:'payout-exception',h,statementId:payoutProof[1].statementId})
   const before=await get();await h.restart();assert.deepEqual(await get(),before)
   const archive=await(await h.request('/api/backup')).text(),fresh=await installation()
   try{await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'reconcile.rer')});const restored=await(await fresh.request('/api/reconcile?statementId='+statementId)).json();assert.deepEqual(restored.selected,before);assert.equal(await(await fresh.request('/api/reconcile-original?statementId='+statementId)).text(),csv)
-   const payoutRestored=await(await fresh.request('/api/reconcile?statementId='+payoutProof.statementId)).json()
-   assert.deepEqual(payoutRestored.selected,payoutProof.expected)
+   for(const proof of payoutProof){
+    const payoutRestored=await(await fresh.request('/api/reconcile?statementId='+proof.statementId)).json()
+    assert.deepEqual(payoutRestored.selected,proof.expected)
+   }
   }finally{await fresh.close()}
   if(inspect)await inspect({phase:'signed',h,statementId})
  }finally{await h.close()}

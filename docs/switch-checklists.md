@@ -8569,7 +8569,7 @@ Acceptance source SHA-256: `e311cd51f09a46bc03336c28c93ecbc8c20961ffdfbb6c5f9872
 
 **Reconcile processor fees and settlements — partial.**
 
-**Evidence:** `tests/reconcile.mjs`, registered in `tests/terrace.test.mjs`: a scoped bookkeeper records a synthetic batch from existing trust-account journal sources, reviews the gross receipts, refund, fee and bank net, ties the exact deposit once on replay, and sees a short deposit remain open and block sign-off. The journey exercises native forms, cross-account and role refusal, unchanged book cash and archive restore.
+**Evidence:** `tests/reconcile.mjs`, registered in `tests/terrace.test.mjs`: a scoped bookkeeper records a synthetic batch from existing trust-account journal sources, reviews the gross receipts, refund, fee and bank net, ties the exact deposit once on replay, and sees a short deposit remain open and block sign-off. The journey exercises native forms, cross-account and role refusal, audited withdrawal and re-review of an incorrect comparison, unchanged book cash and archive restore.
 
 **Remaining clause gap:** Live processor batch ingestion and callback replay, reserve deductions and releases, HAP bank matching, and end-to-end online deposit and rent settlement into separately routed bank accounts remain unproved.
 

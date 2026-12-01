@@ -16,6 +16,14 @@ try{await journey({assets:true,inspect:async({phase,h,statementId,fee})=>{
    await page.getByText('Import a reviewed statement',{exact:true}).click();await proof('reviewed-import')
   }else if(phase==='balanced'){
    await page.getByText('Balanced; awaiting sign-off',{exact:true}).waitFor();await proof('balanced-review');await page.getByRole('button',{name:'Sign balanced reconciliation',exact:true}).click();await page.getByText('Balanced and signed',{exact:true}).waitFor();await proof('signed')
+  }else if(phase==='payout-exception'){
+   const active=page.getByRole('article').filter({has:page.getByText('Open exception',{exact:true})})
+   await active.getByText('-$2.50',{exact:true}).waitFor()
+   await page.getByText('Withdrawn',{exact:true}).waitFor()
+   assert.equal(await page.getByRole('button',{name:'Sign balanced reconciliation',exact:true}).count(),0)
+   await active.getByText('Withdraw an incorrect review',{exact:true}).click()
+   await active.getByLabel('Withdrawal reason').waitFor()
+   await proof('processor-payout-exception')
   }else{
    await page.getByText('Balanced and signed',{exact:true}).waitFor();await proof('restored-signed');await page.getByRole('link',{name:'Trust account custody',exact:true}).click();await page.getByRole('link',{name:'Review bank statements and reconciliation',exact:true}).waitFor()
    for(const[width,height]of [[1440,900],[390,844]]){await page.setViewportSize({width,height});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:join(out,'trust-navigation-'+width+'.png'),fullPage:true})}

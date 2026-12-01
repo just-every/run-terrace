@@ -1,8 +1,8 @@
 import {all,allow,commit,date,guard,id,insist,one,sha256,sql,text,type Context,type Row} from './core'
-import {bank,bankMatchWrites,epoch,epochGuard,payoutIdentity,payoutLinkWrite,payoutRecordWrites,reconciliation,statement,type PayoutSource} from './reconcile-data'
+import {bank,bankMatchWrites,epoch,epochGuard,payoutIdentity,payoutLinkWrite,payoutRecordWrites,payoutWithdrawalWrite,reconciliation,statement,type PayoutSource} from './reconcile-data'
 import {bankLines,signedCents} from './reconcile-import'
 const sourceKeys=(value:unknown):unknown[]=>Array.isArray(value)?value:String(value??'').split(/[\n,]+/).map(x=>x.trim()).filter(Boolean)
-export const RECONCILE_COMMANDS=['reconcile.import','reconcile.match','reconcile.outstanding','reconcile.signoff','reconcile.payout.record','reconcile.payout.match']
+export const RECONCILE_COMMANDS=['reconcile.import','reconcile.match','reconcile.outstanding','reconcile.signoff','reconcile.payout.record','reconcile.payout.match','reconcile.payout.withdraw']
 export async function reconcileCommand(c:Context,command:string,p:Row):Promise<Row|undefined>{
  if(!RECONCILE_COMMANDS.includes(command))return
  allow(c,command)
@@ -28,7 +28,8 @@ export async function reconcileCommand(c:Context,command:string,p:Row):Promise<R
  const months=[s.from_day.slice(0,7),s.to_day.slice(0,7)]
  const ensureOpen=async()=>insist(!await one(c,closedQuery,...months),'period_closed','Reopen the accounting month before changing reconciliation.',409)
  const reserved=new Set(d.payoutSourceKeys)
- const linkedLine=(key:string)=>d.payouts.some(payout=>payout.statementId===s.id&&payout.link?.bankKey===key)
+ const alreadyMatched=new Set(d.bankMatchedSourceKeys)
+ const linkedLine=(key:string)=>d.payouts.some(payout=>payout.statementId===s.id&&!payout.withdrawal&&payout.link?.bankKey===key)
  const writes=[epochGuard(c,version),guard(c,`NOT EXISTS(${closedQuery})`,...months)]
  if(command==='reconcile.payout.record'){
   const processor=text(p.processor,'Processor name',100).toLowerCase(),reference=text(p.payoutReference,'Processor payout reference',200)
@@ -51,7 +52,7 @@ export async function reconcileCommand(c:Context,command:string,p:Row):Promise<R
   const available=new Map(d.sources.map(x=>[x.key,x]))
   const sources:PayoutSource[]=selections.map(({key,kind})=>{
    const source=available.get(key)
-   insist(source&&source.key.startsWith('journal:')&&!source.matched&&!source.outstanding&&!reserved.has(source.key),
+   insist(source&&source.key.startsWith('journal:')&&!alreadyMatched.has(source.key)&&!source.outstanding&&!reserved.has(source.key),
     'payout_sources','Every payout source must be an available journal entry in this account.',409)
    insist(kind==='receipt'?source.amountCents>0:source.amountCents<0,
     'payout_source_sign','Receipts must be credits. Refunds and fees must be debits.',409)
@@ -63,9 +64,21 @@ export async function reconcileCommand(c:Context,command:string,p:Row):Promise<R
   await commit(c,[...writes,...payoutRecordWrites(c,s,payoutId,processor,reference,sources)],command,payoutId)
   return{statementId:s.id,payoutId,notice:'Reviewed processor payout recorded. Choose its bank deposit to compare.'}
  }
- if(command==='reconcile.payout.match'){
+ if(command==='reconcile.payout.match'||command==='reconcile.payout.withdraw'){
   const payout=d.payouts.find(x=>x.id===p.payoutId&&x.statementId===s.id)
   insist(payout,'not_found','Processor payout not found for this statement.',404)
+  if(command==='reconcile.payout.withdraw'){
+   const reason=text(p.reason,'Withdrawal reason',500),notice='Payout review withdrawn. Its original evidence remains in history.'
+   if(payout.withdrawal){
+    insist(payout.withdrawal.reason===reason,'payout_withdrawal_changed','This payout already has a recorded withdrawal reason.',409)
+    return{statementId:s.id,payoutId:payout.id,replayed:true,notice}
+   }
+   insist(!payout.link?.matchId,'payout_matched','An exact bank match cannot be withdrawn through payout review.',409)
+   await ensureOpen()
+   await commit(c,[...writes,payoutWithdrawalWrite(c,payout.id,reason)],command,payout.id)
+   return{statementId:s.id,payoutId:payout.id,notice}
+  }
+  insist(!payout.withdrawal,'payout_withdrawn','Record a new review to use withdrawn payout evidence.',409)
   const reference=text(p.reference,'Reviewed bank deposit reference',500)
   const result=(matchId:string|null,differenceCents:number,replayed:boolean)=>({
    statementId:s.id,payoutId:payout.id,matchId,differenceCents,replayed,
@@ -82,7 +95,7 @@ export async function reconcileCommand(c:Context,command:string,p:Row):Promise<R
   const available=new Map(d.sources.map(x=>[x.key,x]))
   insist(payout.sources.every(x=>{
    const source=available.get(x.key)
-   return source&&!source.matched&&!source.outstanding&&source.amountCents===x.amountCents
+   return source&&!alreadyMatched.has(source.key)&&!source.outstanding&&source.amountCents===x.amountCents
   }),'payout_sources','The posted sources must still match the reviewed payout evidence.',409)
   const keys=payout.sources.map(x=>x.key),differenceCents=line.amountCents-payout.netCents,matchId=differenceCents===0?id():null
   if(matchId)writes.push(...bankMatchWrites(c,s,line,matchId,'processor_payout',reference,keys))
@@ -95,7 +108,7 @@ export async function reconcileCommand(c:Context,command:string,p:Row):Promise<R
   const line=d.lines.find(l=>l.key===p.bankKey);insist(line&&!line.match&&!linkedLine(line.key),'bank_line','Choose an unmatched bank line outside a reviewed processor payout.',409)
   const keys=sourceKeys(p.sources)
   insist(keys.length>0&&new Set(keys).size===keys.length,'match_sources','Choose distinct book sources.')
-  const selected=keys.map(k=>d.sources.find(x=>x.key===k));insist(selected.every(x=>x&&!x.matched&&!reserved.has(x.key)),'match_sources','Every source must be in this account, unmatched and outside a reviewed processor payout.',409)
+  const selected=keys.map(k=>d.sources.find(x=>x.key===k));insist(selected.every(x=>x&&!alreadyMatched.has(x.key)&&!reserved.has(x.key)),'match_sources','Every source must be in this account, unmatched and outside a reviewed processor payout.',409)
   insist(selected.reduce((n,x)=>n+x!.amountCents,0)===line.amountCents,'match_amount','The selected book amounts must equal the bank line exactly.',409)
   const method=String(p.method??'amount'),reference=text(p.reference,'Reviewed matching reference',500)
   insist(['amount','settlement','check','ach_trace','ach_batch'].includes(method),'match_method','Choose a supported matching method.')

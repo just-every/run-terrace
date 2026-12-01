@@ -67,6 +67,14 @@ those journal entries and each source can belong to one payout in its account.
 Choose the imported bank credit and select **Compare bank deposit**. Terrace
 shows the expected net and bank deposit minus expected net. An exact comparison
 matches the bank line and all its sources once. A short or excess credit stays
-linked as an open exception and blocks sign-off. The reviewed links and their
-evidence are retained in backups. The workflow takes no payment or bank action
-and creates no ledger posting.
+linked as an open exception and blocks sign-off.
+
+If the source selection or comparison was incorrect, choose **Withdraw an
+incorrect review** and record the reason. Terrace keeps the original evidence and
+releases the bank line and journal entries for review. Use the same processor
+payout reference when recording the corrected review. Any unexplained bank lines
+or journal entries still block sign-off. This action is available until an exact
+match is recorded.
+
+Backups retain reviews, sources, bank comparisons and withdrawal history. The
+workflow records reconciliation evidence without creating a ledger posting.
