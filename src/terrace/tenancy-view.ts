@@ -1,6 +1,7 @@
 import { escape as e,money,shown,type Row } from './core'
 import { monthName,place,usDate } from './format'
 import { icon } from './icons'
+import { arrearsOptionLabels } from './arrears-options'
 import { RESIDENTIAL_ONLY } from './imports-source'
 import { avatar,button,form,hidden,input,pill } from './view'
 import { US_ZONES } from './zones'
@@ -20,8 +21,10 @@ export function emptyView(create:string,today:string) {
 }
 function decision(r:Row,t:Row,manage:boolean) {
  const p=JSON.parse(r.payload),tone=r.state==='pending'?'pending':r.state==='approved'?'paid':'closed'
+ const selectedForecast=p.comparison?.options.find((option:Row)=>option.id===p.comparison.recommendation)
+ const forecast=selectedForecast?`<p>${e(arrearsOptionLabels[selectedForecast.id as keyof typeof arrearsOptionLabels])} forecast as of ${usDate(p.comparison.asOf)} · expected net cash ${money(selectedForecast.netCashCents,p.comparison.currency)} · ${e(selectedForecast.expectedVacantDays)} expected vacant days. Estimate from ${usDate(p.comparison.inputs.estimateDate)} · ${e(p.comparison.inputs.estimateReference)}.</p>`:''
  const what=r.kind==='renewal'?`Proposed end ${usDate(p.endDate)}, ${money(p.rentCents,shown(t))}. ${e(p.source)}`:`${e(p.message)}<br>Follow-up: ${usDate(p.followUpDate)}`
- return `<article class="decision"><h3><span class="icon-disc ${e(r.kind)}">${icon(r.kind)}</span>${r.kind==='renewal'?'Renewal':'Arrears follow-up'} ${pill(r.state,tone)}</h3><p>${what}</p><p class="muted">Prepared ${usDate(r.prepared_at)} by ${e(r.prepared_name)}</p>${r.approved_at?`<p class="muted">Decision ${usDate(r.approved_at)} by ${e(r.approved_name)}${r.approval_label?` · ${e(r.approval_label)}`:''}</p>`:''}${manage&&r.state==='pending'?`<div class="decision-actions">${form('proposal.approve',hidden('proposalId',r.id)+button('Approve '+r.kind),t.id)}${form('proposal.reject',hidden('proposalId',r.id)+'<button class="secondary" type="submit">Reject proposal</button>',t.id)}</div>`:''}</article>`
+ return `<article class="decision"><h3><span class="icon-disc ${e(r.kind)}">${icon(r.kind)}</span>${r.kind==='renewal'?'Renewal':'Arrears follow-up'} ${pill(r.state,tone)}</h3><p>${what}</p>${forecast}<p class="muted">Prepared ${usDate(r.prepared_at)} by ${e(r.prepared_name)}</p>${r.approved_at?`<p class="muted">Decision ${usDate(r.approved_at)} by ${e(r.approved_name)}${r.approval_label?` · ${e(r.approval_label)}`:''}</p>`:''}${manage&&r.state==='pending'?`<div class="decision-actions">${form('proposal.approve',hidden('proposalId',r.id)+button('Approve '+r.kind),t.id)}${form('proposal.reject',hidden('proposalId',r.id)+'<button class="secondary" type="submit">Reject proposal</button>',t.id)}</div>`:''}</article>`
 }
 function rentCard(t:Row,ledger:Row) {
  const today=ledger.today
