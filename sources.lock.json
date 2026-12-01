@@ -952,6 +952,10 @@
       "sha256": "01c3e649a75c2124643b7ddc6ea9971109ebb5a561c1f7924fff67d0ab91bf06",
       "executable": false
     },
+    "migrations/core/0119_bill_payment_events.sql": {
+      "sha256": "eac9221595ac8fe3656b0504f5fa5b5150416374d9a931aa21d626bd1525891c",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "d9ae36e9db2e9bd75e88a78688c3a94155aec155ce7213160ebfd101c93ff3c5",
       "executable": false
@@ -4236,6 +4240,10 @@
       "sha256": "0ad7c9a328b0bab861645ca01ba430b25b511379825bb8428d84b43d47921bba",
       "executable": false
     },
+    "src/terrace/bill-payments.ts": {
+      "sha256": "128f4c183710fae4a3284790eb4fcd7f7cfa4e9a18d81ca38f3eb11ba7043d63",
+      "executable": false
+    },
     "src/terrace/bills-attachments.ts": {
       "sha256": "f48c82d11060e02bbbc51e9576c44d112968c4e09f8555deea8d2604bb0110a6",
       "executable": false
@@ -4245,7 +4253,7 @@
       "executable": false
     },
     "src/terrace/bills-input.ts": {
-      "sha256": "6ae2fb51ccbf1821c9f54a344723b2f6531cd56ee116847622b9c8280dc091d2",
+      "sha256": "5adb08cd44079e137244525e9c9669773193d2bd65d43538114de1870327208c",
       "executable": false
     },
     "src/terrace/bills-retention.ts": {
@@ -4257,11 +4265,11 @@
       "executable": false
     },
     "src/terrace/bills-view.ts": {
-      "sha256": "d9cb9d77039f468fa7a5ea8ed80686bb6fea67f0915be5ef8561088c8061ed00",
+      "sha256": "ecde0c175742d516c9794895b90feebdfc831cb88506f3dab02a0779abd95a2d",
       "executable": false
     },
     "src/terrace/bills.ts": {
-      "sha256": "85985f298e3c750c97105ea2554b9f6d1f2c92420e0cdc32fc3f1742215bb359",
+      "sha256": "94cafc5ed25fef75ffd783b6004a77e88ffb68cf06c5f4a749f51e7c50417392",
       "executable": false
     },
     "src/terrace/card-consent.ts": {
@@ -4597,11 +4605,11 @@
       "executable": false
     },
     "src/terrace/journal-view.ts": {
-      "sha256": "699ac01e487273ce18cf249cb0a653d8c2a41417503591581596e2acbed08af7",
+      "sha256": "94a8522c275b8309298350698835ce8dcf44eb8d6cb2b7164da83bd1b5bf19c4",
       "executable": false
     },
     "src/terrace/journal.ts": {
-      "sha256": "962656d03b3b6672691303bf7b81d7a182a5d47d41d0ecb025a958a4ad9f1fc7",
+      "sha256": "3926a3f6f2c72e54eb2207cc3a2441e6cb05477b1e9c6de2ff37a7c110e40e62",
       "executable": false
     },
     "src/terrace/late-fee-view.ts": {
@@ -5288,6 +5296,10 @@
       "sha256": "4f158fc2a547ae0038eb13173611d8e2e1f116ba64a9e79fdbf52f9b549421e9",
       "executable": false
     },
+    "tests/bill-payments.mjs": {
+      "sha256": "5291099a33a2b9d2340ee656f26a9a393caccae2e0b245f1de7d29977248e4b8",
+      "executable": false
+    },
     "tests/bills.mjs": {
       "sha256": "3982173b6f541f4bf5259a518ea640e01f0f83981440c7dbe879303b8304f4f7",
       "executable": false
@@ -5701,7 +5713,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "987d5791d153e17b981ec324f106d132a68dd924a0cae6c1d2f7cf187bf899ce",
+      "sha256": "866794cc1990d61501cae78cd011c78f3d12b954b8750fcc3a71fdfff952be71",
       "executable": false
     },
     "tests/trust-browser.mjs": {

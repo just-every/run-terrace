@@ -29,6 +29,7 @@ import {journey as leasingReportJourney} from './leasing-report.mjs'
 import {journey as delinquencyJourney} from './delinquency.mjs'
 import {leaseFields,journey as leaseJourney} from './leases.mjs'
 import {journey as billsJourney} from './bills.mjs'
+import {journey as billPaymentJourney} from './bill-payments.mjs'
 import {journey as appointmentJourney} from './appointments.mjs'
 import {journey as emergencyJourney} from './emergencies.mjs'
 import {journey as prospectJourney} from './prospects.mjs'
@@ -936,6 +937,7 @@ test('ACCT-002 designated bank custody preserves beneficiary funds through appro
 
 
 test('ACCT-006: reviewed bank imports, exact matching, outstanding items and guarded three-way close',reconcileJourney)
+test('ACCT-008: exact vendor bill settlement and return preserve the original payable',billPaymentJourney)
 
 test('ACCT-012: staff cash drafts preserve opening cash, ownership periods, liabilities and separate deposits',statementJourney)
 test('AGENT-008: scoped workloads ignore document instructions, retain human approval, stop revoked queued bookings and cancel follow-ups',agentWorkloadJourney)

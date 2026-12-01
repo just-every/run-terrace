@@ -1,6 +1,6 @@
 import {costClass} from './work-budgets'
 import { all, cents, date, guard, insist, one, reachesPortfolio, sha256, sql, text, type Context, type Row } from './core'
-export const BILL_COMMANDS = ['bill.create','bill.revise','bill.attach','bill.owner','bill.approve','bill-template.create','bill-template.revise','bill-template.approve','bill-template.run']
+export const BILL_COMMANDS = ['bill.create','bill.revise','bill.attach','bill.owner','bill.approve','bill.settle','bill.return','bill-template.create','bill-template.revise','bill-template.approve','bill-template.run']
 export const digest = (v: unknown) => sha256(new TextEncoder().encode(JSON.stringify(v)))
 export const zero = (v: unknown) => !v || /^0(\.0{1,2})?$/.test(String(v)) ? 0 : cents(v)
 export function array(v: unknown, label: string): Row[] {

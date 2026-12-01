@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+import {installation} from './api/harness.mjs'
+
+export async function journey(){
+ const h=await installation()
+ try{
+  const portfolio=await h.command('portfolio.add',{name:'Vendor payments'})
+  const owner=await h.command('owner.add',{kind:'individual',legalName:'Alder Owner',email:'alder-owner@example.test',mailingAddress:'1 Alder Lane'})
+  const vendor=await h.command('vendor.add',{name:'Clear Plumbing',email:'plumbing@example.test',phone:'510-555-0101',specialties:'plumbing',serviceAreas:'Oakland',w9:'received',insuranceExpires:'2036-12-31',rate:'100.00',standing:'approved'})
+  const properties=[]
+  for(const name of ['Alder','Cedar']){
+   const property=await h.command('property.add',{portfolioId:portfolio.id,name,address:'1 '+name+' Lane',kind:'duplex',timeZone:'America/Los_Angeles'})
+   properties.push(property.id)
+   await h.command('ownership.set',{propertyId:property.id,effectiveFrom:'2024-01-01',reason:'Recorded ownership',shares:[{ownerId:owner.id,percent:'100'}]})
+   await h.command('agreement.set',{propertyId:property.id,starts:'2024-01-01',feePercent:'0',reserve:'0',reference:'Management agreement'})
+   await h.command('journal.post',{propertyId:property.id,ownerId:owner.id,day:'2024-05-01',kind:'contribution',reference:'Bank contribution '+name,lines:[{account:'cash',debit:10000,credit:0},{account:'contribution',debit:0,credit:10000}]})
+  }
+  const invoice=(label)=>({
+   vendorId:vendor.id,invoiceNumber:label,date:'2024-05-02',lines:[{description:'Repair',code:'repairs',amount:'100.00',tax:'0'}],
+   allocations:[{propertyId:properties[0],amount:'60.00'},{propertyId:properties[1],amount:'40.00'}],
+   original:{name:'invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+label+'\n%%EOF').toString('base64')}
+  })
+  const first=await h.command('bill.create',invoice('Vendor invoice A'))
+  const second=await h.command('bill.create',invoice('Vendor invoice B'))
+  const read=async (as=h.cookie)=>(await (await h.request('/api/bills',{as})).json()).bills
+  const postings=async kind=>(await (await h.request('/api/journal')).json()).entries.filter(j=>j.source_kind===kind)
+  const approved={billId:second.id,version:2}
+  const payment={...approved,day:'2024-05-10',bankReference:'OUT-1042',amount:'100.00'}
+  await h.command('bill.settle',{...payment,version:1},{status:409})
+  await h.command('bill.approve',{billId:first.id,version:1})
+  await h.command('bill.revise',{...invoice('Vendor invoice B'),billId:second.id,version:1})
+  await h.command('bill.approve',approved)
+  assert.equal((await read()).find(b=>b.id===second.id).payable.state,'open')
+  await h.command('bill.settle',{...payment,version:1},{status:409})
+  await h.command('bill.settle',{...payment,amount:'99.00'},{status:409})
+  assert.deepEqual(await postings('bill_settlement'),[])
+
+  await h.stepUp()
+  const invite=async(role,portfolioIds)=>{
+   const email=role+'-payments@example.test'
+   await h.command('operator.invite',{displayName:role,email,role,portfolioIds})
+   return h.accept(email)
+  }
+  const bookkeeper=await invite('bookkeeper',[portfolio.id]),leasing=await invite('leasing',[portfolio.id]),accountant=await invite('accountant',[portfolio.id])
+  const outside=await h.command('portfolio.add',{name:'Other portfolio'})
+  const manager=await invite('portfolio_manager',[outside.id])
+  await h.command('bill.settle',payment,{as:leasing,status:403})
+  await h.command('bill.settle',payment,{as:accountant,status:403})
+  await h.command('bill.settle',payment,{as:manager,status:404})
+  assert.deepEqual(await read(manager),[])
+
+  const native=async(command,fields)=>{
+   const response=await h.request('/app/command',{method:'POST',as:bookkeeper,form:new URLSearchParams({command,tab:'bills',...fields})})
+   assert.equal(response.status,303,await response.clone().text())
+   const page=await h.request(response.headers.get('location'),{as:bookkeeper})
+   assert.equal(page.status,200)
+   return page.text()
+  }
+  const page=await native('bill.settle',payment)
+  assert.match(page,/Payable status · <strong>Settled<\/strong>/)
+  assert.match(page,/Record bank return/)
+  assert.match(page,/OUT-1042/)
+  const settled=(await read()).find(b=>b.id===second.id)
+  assert.equal(settled.paymentEvents.length,1)
+  const settlementId=settled.payable.settlementId
+  assert.equal((await h.command('bill.settle',payment,{as:bookkeeper})).id,settlementId)
+  await h.command('bill.settle',{...payment,bankReference:'OUT-OTHER'},{status:409})
+  await h.command('bill.settle',{...payment,billId:first.id,version:1,bankReference:' out-1042 '},{status:409})
+  assert.equal((await read()).find(b=>b.id===first.id).payable.state,'open')
+  await h.command('bill.revise',{...invoice('Vendor invoice B'),...approved},{status:409})
+  const posted=await postings('bill_settlement')
+  assert.deepEqual(posted.map(j=>[j.property_id,j.owner_key,j.lines]).sort(),[
+   [properties[0],owner.id,[{account:'payable',debit:6000,credit:0},{account:'cash',debit:0,credit:6000}]],
+   [properties[1],owner.id,[{account:'payable',debit:4000,credit:0},{account:'cash',debit:0,credit:4000}]]
+  ].sort())
+  await h.command('journal.reverse',{entryId:posted[0].id,day:'2024-05-12',reference:'Use source door'},{status:409})
+  const returned={...approved,settlementId,day:'2024-05-12',bankReference:'IN-2631',amount:'100.00'}
+  await h.command('bill.return',{...returned,day:'2024-05-09'},{status:400})
+  await h.command('bill.return',returned,{as:leasing,status:403})
+  assert.match(await native('bill.return',returned),/Payable status · <strong>Returned · open again<\/strong>/)
+  assert.equal((await h.command('bill.return',returned)).replayed,true)
+  const reversed=await postings('bill_return')
+  assert.equal(reversed.length,posted.length)
+  for(const reversal of reversed){
+   const original=posted.find(j=>j.id===reversal.reversal_of)
+   assert.ok(original)
+   assert.deepEqual(reversal.lines,original.lines.map(l=>({account:l.account,debit:l.credit,credit:l.debit})))
+  }
+  assert.equal((await postings('bill')).length,4,'the original payable postings remain in the ledger')
+  assert.equal((await read(accountant)).find(b=>b.id===second.id).payable.state,'returned')
+  assert.doesNotMatch(await (await h.request('/app?tab=bills',{as:accountant})).text(),/name="command" value="bill\.(settle|return)"/)
+ }finally{await h.close()}
+}

@@ -1,5 +1,6 @@
 import { all, allow, commit, guard, id, insist, one, reachesPortfolio, sql, text, type Context, type Row } from './core'
 import { attachment } from './bills-attachments'
+import { paymentStatus, recordBillPayment, requireOpenPayable } from './bill-payments'
 import { approval, billAuthority } from './bills-authority'
 import { BILL_COMMANDS, bill, billGuard, digest, input, revision, scopes, unique } from './bills-input'
 import { billSubjects } from './bills-retention'
@@ -39,13 +40,15 @@ export async function billCommand(c: Context,command: string,p: Row): Promise<Ro
  }
  const b=await bill(c,p.billId)
  insist(Number(p.version)===b.version,'conflict','Reload the current bill revision.',409)
+ if(command==='bill.settle'||command==='bill.return')return recordBillPayment(c,command,b,p)
  if(command==='bill.revise'||command==='bill.attach') {
+  const open=await requireOpenPayable(c,b)
   const terms=command==='bill.revise'?{...await input(c,p),attachments:b.parsed.attachments??[]}:structuredClone(b.parsed)
   await unique(c,terms,b.id)
   const version=b.version+1,a=command==='bill.attach'?await attachment(c,b.id,version,p.attachment??p.invoice,false):null
   if(a)terms.attachments=[...(terms.attachments??[]),{id:a.id,sha256:a.sha}]
   const sha=await digest(terms)
-  await commit(c,[billGuard(c,b),...await reverseMarkup(c,b),...(a?.statements??[]),sql(c,"UPDATE tt_bills SET vendor_id=?,invoice_number=?,invoice_key=?,day=?,version=?,state='pending',revised_by=? WHERE id=?",terms.vendorId,terms.invoiceNumber,terms.invoiceNumber.toLowerCase(),terms.day,version,c.actor.id,b.id),revision(c,b.id,version,terms,sha),...await billSubjects(c,b.id,terms),...(b.vendor_id===terms.vendorId?[]:[endSessions(c,'vendor_id',[b.vendor_id,terms.vendorId])])],command,b.id)
+  await commit(c,[billGuard(c,b),open,...await reverseMarkup(c,b),...(a?.statements??[]),sql(c,"UPDATE tt_bills SET vendor_id=?,invoice_number=?,invoice_key=?,day=?,version=?,state='pending',revised_by=? WHERE id=?",terms.vendorId,terms.invoiceNumber,terms.invoiceNumber.toLowerCase(),terms.day,version,c.actor.id,b.id),revision(c,b.id,version,terms,sha),...await billSubjects(c,b.id,terms),...(b.vendor_id===terms.vendorId?[]:[endSessions(c,'vendor_id',[b.vendor_id,terms.vendorId])])],command,b.id)
   return {id:b.id,version,state:'pending',notice:'Bill changed: previous approval and owner decision no longer apply. Review the exact new terms before it becomes a payable.'}
  }
  if(command==='bill.owner') {
@@ -70,7 +73,13 @@ export async function billData(c: Context) {
  const permitted=properties.filter(p=>reachesPortfolio(c,p.portfolio_id)),ids=new Set(permitted.map(p=>p.id))
  const visible=(r:Row)=>JSON.parse(r.terms).allocations.every((a:Row)=>ids.has(a.propertyId))
  const billHistory=await all(c,'SELECT bill_id,terms FROM tt_bill_revisions'),templateHistory=await all(c,'SELECT template_id,terms FROM tt_bill_template_revisions')
- const bills=await Promise.all(rows.filter(r=>visible(r)&&billHistory.filter(h=>h.bill_id===r.id).every(visible)).map(async b=>{b.parsed=JSON.parse(b.terms);const a=await billAuthority(c,b);return {...b,authority:{...a,guards:undefined},attachments:await all(c,'SELECT id,name,type,sha256,version,original FROM tt_bill_attachments WHERE bill_id=? ORDER BY recorded_at',b.id),approvals:await all(c,'SELECT * FROM tt_bill_approvals WHERE bill_id=? ORDER BY version',b.id),revisions:await all(c,'SELECT * FROM tt_bill_revisions WHERE bill_id=? ORDER BY version',b.id),expenses:await all(c,'SELECT x.*,o.legal_name,p.name AS property FROM tt_bill_expenses x JOIN tt_owners o ON o.id=x.owner_id JOIN tt_properties p ON p.id=x.property_id WHERE x.bill_id=? AND x.version=?',b.id,b.version)}}))
+ const bills=await Promise.all(rows.filter(r=>visible(r)&&billHistory.filter(h=>h.bill_id===r.id).every(visible)).map(async b=>{
+  b.parsed=JSON.parse(b.terms)
+  const a=await billAuthority(c,b)
+  const paymentEvents=await all(c,'SELECT * FROM tt_bill_payment_events WHERE bill_id=? ORDER BY version,day,recorded_at,id',b.id)
+  const payable=b.state==='payable'?paymentStatus(paymentEvents.filter(event=>event.version===b.version)):null
+  return {...b,payable,paymentEvents,authority:{...a,guards:undefined},attachments:await all(c,'SELECT id,name,type,sha256,version,original FROM tt_bill_attachments WHERE bill_id=? ORDER BY recorded_at',b.id),approvals:await all(c,'SELECT * FROM tt_bill_approvals WHERE bill_id=? ORDER BY version',b.id),revisions:await all(c,'SELECT * FROM tt_bill_revisions WHERE bill_id=? ORDER BY version',b.id),expenses:await all(c,'SELECT x.*,o.legal_name,p.name AS property FROM tt_bill_expenses x JOIN tt_owners o ON o.id=x.owner_id JOIN tt_properties p ON p.id=x.property_id WHERE x.bill_id=? AND x.version=?',b.id,b.version)}
+ }))
  return {bills,templates:await Promise.all(templates.filter(r=>visible(r)&&templateHistory.filter(h=>h.template_id===r.id).every(visible)).map(async t=>({...t,parsed:JSON.parse(t.terms),approvals:await all(c,'SELECT * FROM tt_bill_template_approvals WHERE template_id=? ORDER BY version',t.id)}))),properties:permitted,vendors}
 }
 export async function ownerExpenses(c: Context,ownerId: string,propertyIds: string[],from: string,to: string) {
