@@ -8,6 +8,12 @@ const templateBody = [
  'Term: {{startDate}} through {{endDate}}', 'Monthly rent: {{monthlyRent}} · Deposit: {{deposit}}'
 ].join('\n')
 
+function leaseRows(archive) {
+ const tables = ['tt_lease_draft_templates','tt_lease_drafts','tt_lease_draft_approvals','tt_lease_draft_issues']
+ const items = archive.trimEnd().split('\n').map(line => JSON.parse(line)).flatMap(record => record.items ?? [])
+ return Object.fromEntries(tables.map(table => [table,items.filter(item => item.kind === 'row' && item.table === table).map(item => item.row)]))
+}
+
 async function activate(h,code,version,disclosure,requiredAddenda) {
  const input = syntheticPack(code,version)
  input.fields.leaseDisclosures.value = {text:disclosure,requiredAddenda}
@@ -55,6 +61,7 @@ export async function journey() {
    staff[name] = await h.accept(email)
   }
   assert.equal((await h.request(endpoint,{as:staff['draft-outside']})).status,404)
+  assert.equal((await h.request(endpoint+'&propertyId='+other.id)).status,404)
   assert.equal((await h.request(page,{as:staff['draft-leasing']})).status,403)
   await h.command('lease.template.publish',template,{as:staff['draft-manager'],status:403})
   await h.command('lease.draft.prepare',{applicationId:app.id},{status:409})
@@ -74,6 +81,7 @@ export async function journey() {
    reference:'Reviewed both adults and verified their names',consent:'REVIEWED APPLICATION'
   }
   assert.equal((await h.command('lease.draft.prepare',{...terms,rosterRevision:'stale'},{as:manager,status:409})).error,'stale_source')
+  await h.command('lease.draft.prepare',terms,{as:staff['draft-outside'],status:404})
   const prepared = await post('lease.draft.prepare',terms,{as:manager})
   assert.equal(prepared.status,303,await prepared.text())
   assert.match(prepared.headers.get('location'),new RegExp(app.id))
@@ -108,9 +116,13 @@ export async function journey() {
   let {drafts:[second,original]} = await read()
   assert.deepEqual(second.snapshot.redline,[{field:'monthlyRent',before:'$1,800.00',after:'$1,875.25'}])
   assert.equal(second.snapshot.template.version,1)
+  assert.equal(second.snapshot.terms.currency,'USD')
   assert.equal(second.snapshot.baselineRevision,1)
   assert.deepEqual(original.snapshot,first.snapshot,'Earlier wording, original terms and sources are retained.')
-  assert.match(await (await h.request(page)).text(),/<del>\$1,800\.00<\/del> → <ins>\$1,875\.25<\/ins>/)
+  const comparison = await (await h.request(page)).text()
+  assert.match(comparison,/<del>\$1,800\.00<\/del> → <ins>\$1,875\.25<\/ins>/)
+  assert.match(comparison,/<del>Pack v1[^<]+Synthetic local disclosure\.<\/del>/)
+  assert.match(comparison,/<ins>Pack v3[^<]+Synthetic corrected local disclosure\.<\/ins>/)
   const approved = await post('lease.draft.approve',{...exact(second,'APPROVE DRAFT'),reference:'Approved revised rent and corrected disclosure'})
   assert.equal(approved.status,303,await approved.text())
   const issued = await post('lease.draft.issue',exact(second,'ISSUE DRAFT'),{as:manager})
@@ -130,12 +142,30 @@ export async function journey() {
   assert.doesNotMatch(content,/Later wording/)
   assert.equal((await h.request(filePath,{as:staff['draft-outside']})).status,404)
   assert.equal((await h.state()).tenancies.length,0,'Issuing a draft does not activate lease terms.')
+  const preparedThird = await h.command('lease.draft.prepare',{...terms,baseRevision:2,monthlyRent:'1900'},{as:manager})
+  await h.command('lease.draft.approve',{...exact(preparedThird,'APPROVE DRAFT'),reference:'Approved third revision'})
+  const {drafts:sourceDrafts,templates:sourceTemplates} = await read()
   const archived = await (await h.request('/api/backup')).text()
+  const sourceRows = leaseRows(archived)
+  assert.deepEqual(Object.values(sourceRows).map(rows => rows.length),[2,3,3,1])
+  const readable = await h.request('/api/readable-export')
+  assert.equal(readable.status,200)
+  const zip = Buffer.from(await readable.arrayBuffer())
+  for (const table of Object.keys(sourceRows)) assert.ok(zip.includes(`tables/${table}.csv`))
   const restored = await installation({now:'2030-10-28T12:00:00.000Z'})
   try {
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archived],'lease-draft.rer')})
    assert.equal(await (await restored.request(filePath)).text(),content)
-   assert.equal((await read(restored)).roster.revision,roster.revision)
+   const restoredData = await read(restored)
+   assert.equal(restoredData.roster.revision,roster.revision)
+   assert.deepEqual(restoredData.drafts,sourceDrafts)
+   assert.deepEqual(restoredData.templates,sourceTemplates)
+   assert.deepEqual(leaseRows(await (await restored.request('/api/backup')).text()),sourceRows)
+   assert.equal(restoredData.historicalApproval,true)
+   assert.equal((await restored.command('lease.draft.issue',exact(preparedThird,'ISSUE DRAFT'),{status:409})).error,'historical_approval')
+   const restoredPage = await (await restored.request(page)).text()
+   assert.match(restoredPage,/This approval is historical/)
+   assert.doesNotMatch(restoredPage,/>Issue draft<\/button>/)
    await restored.stepUp()
    await restored.command('application.erase',{applicationId:app.id,reference:'Synthetic retention request'})
    assert.equal((await restored.request(filePath)).status,404)

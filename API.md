@@ -205,12 +205,16 @@ property’s local date. A source change requires a new draft revision and appro
   the first), `rosterRevision`, `unitId`, `startDate`, `endDate`, `monthlyRent` and
   `deposit` as USD decimal strings, optional `petDetails`, a review `reference`
   and `consent: "REVIEWED APPLICATION"`. Omitting `templateId` on revisions keeps
-  the pinned version. Changes compare to the latest approved revision when available.
+  the pinned version. The native page compares terms, lease wording, disclosures
+  and addenda to the latest approved revision when available.
 - `lease.draft.approve` and `lease.draft.issue` both take `applicationId`, `draftId`
   and the exact revision `fingerprint`. Approval also takes a `reference`.
   Supply `"APPROVE DRAFT"` or `"ISSUE DRAFT"` as the corresponding `consent`.
   `GET /api/lease-draft-file?applicationId=ID&draftId=ID` downloads an issued revision
-  and audits the export. Drafts follow application retention and erasure.
+  and audits the export. A restored approval is historical evidence. Prepare and
+  approve a revision in the destination installation to issue a new copy. Previously
+  issued copies remain available through the same scoped download. Drafts follow
+  application retention and erasure.
 
 PORT-008: `GET /api/rules` and `/app?tab=rules` let every signed-in operator read the active pack values, citations, versions and held reasons for properties in their portfolio scope. Optional `propertyId` selects one property; an out-of-scope property answers 404 on either door. Non-owner reads omit preview inputs/calculations and inactive draft contents. API credentials remain refused. Only the owner reads the entire 51-state/DC and five-overlay publication registry and publishes, records review, activates or saves previews.
 

@@ -32,7 +32,7 @@ export function leaseTerms(p:Row, unit:Row) {
  insist(endDate >= startDate,'invalid_date','Lease end must be on or after its start.')
  const deposit = text(p.deposit,'Security deposit',16)
  return {
-  unitId:unit.id as string, unit:unit.identifier as string, startDate, endDate, monthlyRent:cents(p.monthlyRent),
+  unitId:unit.id as string, unit:unit.identifier as string, startDate, endDate, currency:'USD' as const, monthlyRent:cents(p.monthlyRent),
   deposit:/^0+(\.0{1,2})?$/.test(deposit) ? 0 : cents(deposit),
   petDetails:String(p.petDetails ?? '').trim() ? text(p.petDetails,'Pet details',1000) : ''
  }
@@ -42,7 +42,7 @@ type Terms = ReturnType<typeof leaseTerms>
 export function leaseTermLabels(t:Terms) {
  return {
   unit:t.unit, startDate:t.startDate, endDate:t.endDate,
-  monthlyRent:money(t.monthlyRent,'USD'), deposit:money(t.deposit,'USD'), petDetails:t.petDetails || 'None'
+  monthlyRent:money(t.monthlyRent,t.currency ?? 'USD'), deposit:money(t.deposit,t.currency ?? 'USD'), petDetails:t.petDetails || 'None'
  }
 }
 

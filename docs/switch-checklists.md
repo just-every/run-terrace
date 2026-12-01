@@ -8409,7 +8409,7 @@ Acceptance source SHA-256: `111d9462ff01b27ee8a67abe57f19c1e088bca8e58198465c72f
 
 **Compose jurisdiction-reviewed lease templates — partial.**
 
-**Evidence:** `tests/lease-drafts.mjs`, registered in `tests/terrace.test.mjs`: native staff forms assemble two submitted co-signers, a pet addendum and required state and local material; a missing active local disclosure blocks issue; revised terms retain the pinned template and redline through approval, issue, restart and restore. Scoped access and erasure are exercised.
+**Evidence:** `tests/lease-drafts.mjs`, registered in `tests/terrace.test.mjs`: native staff forms assemble two submitted co-signers, a pet addendum and required state and local material. Missing local disclosure text blocks issue. Revised terms and disclosure changes compare against the approved baseline, retaining the pinned template and redline. Restore preserves issued copies and approval history and requires fresh destination approval for a new issue. The journey exercises scoped access and erasure.
 
 **Remaining clause gap:** Owner-supplied reviewed wording and operator-recorded application review. Terrace-authored counsel-reviewed templates and packs, and broader leasing-role delegation, remain open.
 

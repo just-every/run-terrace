@@ -75,12 +75,26 @@ function prepareDraft(d:Row) {
  +button(latest ? 'Prepare revision' : 'Generate draft'),d)}</section>`
 }
 
-function draftCard(d:Row, row:Row, latest:boolean) {
+function wordingChanges(before:Row, after:Row) {
+ const sections = (document:Row) => new Map<string,string>([
+  ['Lease wording',document.body],
+  ...document.disclosures.map((item:Row) => [`${item.code} disclosure`,`Pack v${item.version} · ${item.citation}\n${item.text}`]),
+  ...document.addenda.map((item:Row) => [`${item.key} addendum`,item.text])
+ ])
+ const prior = sections(before), current = sections(after)
+ const changes = [...new Set([...prior.keys(),...current.keys()])].filter(label => prior.get(label) !== current.get(label))
+ return changes.length ? `<details><summary>Compare lease wording, disclosures and addenda</summary>${changes.map(label =>
+  `<h5>${e(label)}</h5><p>Previous wording</p><pre><del>${e(prior.get(label) ?? 'Absent')}</del></pre>
+   <p>Revised wording</p><pre><ins>${e(current.get(label) ?? 'Absent')}</ins></pre>`).join('')}</details>` : ''
+}
+
+function draftCard(d:Row, row:Row, latest:boolean, baseline?:Row) {
  const {document,template,redline,baselineRevision,templateChange,applicationReview} = row.snapshot
  const base = hidden('draftId',row.id)+hidden('fingerprint',row.fingerprint)
  const stale = latest && d.sourceChanged && !row.issued_at
- const held = document.gaps.length || (latest && d.gaps.length) || stale
- const state = row.issued_at ? 'Issued unsigned' : held ? 'Held' : row.approved_at ? 'Approved for issue' : 'Awaiting approval'
+ const historical = latest && d.historicalApproval
+ const held = document.gaps.length || (latest && d.gaps.length) || stale || historical
+ const state = row.issued_at ? 'Issued unsigned' : !latest ? 'Superseded' : held ? 'Held' : row.approved_at ? 'Approved for issue' : 'Awaiting approval'
  const approval = row.approved_at ? `<p>Approved ${e(row.approved_at)} · ${e(row.approval_reference)}${row.approval_label ? ' · '+e(row.approval_label) : ''}</p>` : ''
  let action = ''
  if (row.issued_at) {
@@ -93,6 +107,7 @@ function draftCard(d:Row, row:Row, latest:boolean) {
  }
  const comparison = redline.map((change:Row) =>
   `<li>${e(termNames[change.field])} <del>${e(change.before)}</del> → <ins>${e(change.after)}</ins></li>`).join('')
+ const wordingComparison = baseline ? wordingChanges(baseline.snapshot.document,document) : ''
  const documents = `<h4>Lease wording</h4><pre>${e(document.body)}</pre>`
   +document.disclosures.map((item:Row) => `<h4>${e(item.code)} disclosure</h4><p>Pack v${e(item.version)} · ${e(item.citation)}</p><pre>${e(item.text)}</pre>`).join('')
   +document.addenda.map((item:Row) => `<h4>${e(item.key)} addendum</h4><pre>${e(item.text)}</pre>`).join('')
@@ -100,7 +115,10 @@ function draftCard(d:Row, row:Row, latest:boolean) {
  <p>${e(template.title)} · template v${e(template.version)} · wording reviewed by ${e(template.reviewer)} · ${e(template.reference)}</p>
  <p>Application review · ${e(applicationReview)}</p>${approval}
  ${gaps(document.gaps)}${stale ? '<p>The application, unit or governing rules changed. Prepare a new revision for review.</p>' : ''}
- ${comparison || templateChange ? `<h4>Changes from revision ${e(baselineRevision)}</h4><ul>${templateChange ? `<li>Template v${e(templateChange.before)} → v${e(templateChange.after)}</li>` : ''}${comparison}</ul>` : ''}
+ ${historical ? '<p>This approval is historical. Prepare and approve a revision in this installation before issuing.</p>' : ''}
+ ${comparison || templateChange || wordingComparison ? `<h4>Changes from revision ${e(baselineRevision)}</h4>` : ''}
+ ${comparison || templateChange ? `<ul>${templateChange ? `<li>Template v${e(templateChange.before)} → v${e(templateChange.after)}</li>` : ''}${comparison}</ul>` : ''}
+ ${wordingComparison}
  <details${latest?' open':''}><summary>Lease text, disclosures and addenda</summary>${documents}</details>${action}</article>`
 }
 
@@ -112,11 +130,12 @@ export function leaseDraftView(d:Row) {
  const pickApplication = `<form method="get" action="/app">${hidden('tab','lease-drafts')}${hidden('propertyId',d.property.id)}
  ${select('Application','applicationId',d.applications.map((a:Row) => ({id:a.id,label:a.name})),d.app?.id)}
  ${button('Open application')}</form>`
+ const revisions = new Map<number,Row>(d.drafts.map((row:Row) => [row.revision,row]))
  return `<section><p><a href="/app?tab=applications">Applications</a>${d.owner ? ' · <a href="/app?tab=rules">State &amp; local rules</a>' : ''}</p>
  <h2>${e(d.property.name)}</h2>${pickProperty}${d.applications.length ? pickApplication : '<p>No applications at this property.</p>'}
  ${d.gaps.length ? '<h3>Current rule setup gaps</h3>'+gaps(d.gaps) : ''}
  ${d.owner && d.jurisdiction ? templateForm(d) : ''}</section>
- ${d.app ? `<section><h2>Draft revisions</h2>${d.drafts.length ? d.drafts.map((r:Row,i:number) => draftCard(d,r,i===0)).join('') : '<p>No draft prepared.</p>'}</section>${prepareDraft(d)}` : ''}`
+ ${d.app ? `<section><h2>Draft revisions</h2>${d.drafts.length ? d.drafts.map((r:Row,i:number) => draftCard(d,r,i===0,revisions.get(r.snapshot.baselineRevision))).join('') : '<p>No draft prepared.</p>'}</section>${prepareDraft(d)}` : ''}`
 }
 
 export const openLeaseDraft = (appId:string) => `<a href="${e(draftPath(appId))}">Open lease drafts</a>`

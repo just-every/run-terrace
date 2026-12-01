@@ -6,15 +6,17 @@ export const draftProperties = (c:Context) =>
 export const propertyTemplates = (c:Context, propertyId:string) =>
  all(c,'SELECT * FROM tt_lease_draft_templates WHERE property_id=? ORDER BY version DESC',propertyId)
 
-export const draftApplications = (c:Context, propertyId:string) =>
+export const draftApplications = (c:Context, property:Row) =>
  all(c,`SELECT a.id,p.name AS name FROM tt_applications a JOIN tt_prospects p ON p.id=a.prospect_id
- WHERE a.property_id=? ORDER BY a.created_at DESC,a.id`,propertyId)
+ WHERE a.property_id=? AND a.portfolio_id=? AND p.portfolio_id=a.portfolio_id
+ ORDER BY a.created_at DESC,a.id`,property.id,property.portfolio_id)
 
 export const draftUnits = (c:Context, propertyId:string) =>
  all(c,'SELECT id,identifier,version FROM tt_units WHERE property_id=? AND rentable=1 ORDER BY identifier',propertyId)
 
 const revisions = `SELECT d.*,t.version AS template_version,t.title AS template_title,
- a.reference AS approval_reference,a.approved_by,a.approved_at,a.label AS approval_label,i.issued_by,i.issued_at
+ a.reference AS approval_reference,a.approved_by,a.approved_at,a.label AS approval_label,a.installation AS approval_installation,
+ i.issued_by,i.issued_at
  FROM tt_lease_drafts d JOIN tt_lease_draft_templates t ON t.id=d.template_id
  LEFT JOIN tt_lease_draft_approvals a ON a.draft_id=d.id
  LEFT JOIN tt_lease_draft_issues i ON i.draft_id=d.id WHERE d.application_id=?`
@@ -52,8 +54,9 @@ export const saveLeaseDraft = (c:Context, draftId:string, applicationId:string, 
  sql(c,`INSERT INTO tt_lease_drafts(id,application_id,template_id,revision,snapshot,fingerprint,prepared_by,prepared_at)
  VALUES(?,?,?,?,?,?,?,?)`,draftId,applicationId,templateId,revision,snapshot,fingerprint,c.actor.id,c.now)
 
-export const approveLeaseDraft = (c:Context, draftId:string, reference:string, label:string|null) =>
- sql(c,'INSERT INTO tt_lease_draft_approvals(draft_id,reference,approved_by,approved_at,label) VALUES(?,?,?,?,?)',draftId,reference,c.actor.id,c.now,label)
+export const approveLeaseDraft = (c:Context, draftId:string, reference:string, label:string|null, installation:string) =>
+ sql(c,'INSERT INTO tt_lease_draft_approvals(draft_id,reference,approved_by,approved_at,label,installation) VALUES(?,?,?,?,?,?)',
+  draftId,reference,c.actor.id,c.now,label,installation)
 
 export const issueLeaseDraft = (c:Context, draftId:string) =>
  sql(c,'INSERT INTO tt_lease_draft_issues(draft_id,issued_by,issued_at) VALUES(?,?,?)',draftId,c.actor.id,c.now)

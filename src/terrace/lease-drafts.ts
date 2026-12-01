@@ -14,13 +14,14 @@ import {
 
 export const LEASE_DRAFT_COMMANDS = ['lease.template.publish','lease.draft.prepare','lease.draft.approve','lease.draft.issue']
 const fingerprint = (value:string) => sha256(new TextEncoder().encode(value))
+const approvalInstallation = (c:Context) => fingerprint(`terrace:lease-draft-approval:${c.secret}`)
 const sourceFor = (c:Context, property:Row) => ruleSource(c,property.id,localDate(c.now,property.time_zone))
 const sourceKey = (source:Awaited<ReturnType<typeof ruleSource>>) => ({jurisdiction:source.jurisdiction,packs:source.packs})
 const changedSource = (snapshot:Row, property:Row, source:Awaited<ReturnType<typeof ruleSource>>,
  roster:Awaited<ReturnType<typeof submittedLeaseRoster>>, unit:Row|undefined) =>
  JSON.stringify(snapshot.source) !== JSON.stringify(sourceKey(source)) || snapshot.roster.revision !== roster?.revision ||
  snapshot.propertyAddress !== property.address || snapshot.unitVersion !== unit?.version
-const showDraft = (row:Row):Row => ({...row,snapshot:JSON.parse(row.snapshot)})
+const showDraft = ({approval_installation:_,...row}:Row):Row => ({...row,snapshot:JSON.parse(row.snapshot)})
 const selectUnit = (units:Row[], value:unknown) => {
  const unit = units.find(unit => unit.id === value)
  insist(unit,'not_found','Choose a rentable unit at this property.',404)
@@ -49,6 +50,8 @@ export async function leaseDraftCommand(c:Context, command:string, p:Row) {
  }
 
  const app = await applicationRecord(c,p.applicationId), property = await journalProperty(c,app.property_id)
+ insist(app.portfolio_id === property.portfolio_id && (!p.propertyId || p.propertyId === property.id),
+  'not_found','Application not found at this property.',404)
  const [previous, templates, units, roster, source] = await Promise.all([
   latestDraft(c,app.id),propertyTemplates(c,property.id),draftUnits(c,property.id),submittedLeaseRoster(c,app),sourceFor(c,property)
  ])
@@ -94,11 +97,13 @@ export async function leaseDraftCommand(c:Context, command:string, p:Row) {
   insist(p.consent === 'APPROVE DRAFT','review_required','Confirm the exact lease terms, wording, disclosures and redline.')
   const reference = text(p.reference,'Approval reference',1000)
   const approval = await independence(c,command,[previous.prepared_by],app.portfolio_id)
-  await commit(c,[...guards,...approval.guards,approveLeaseDraft(c,previous.id,reference,approval.label),
+  await commit(c,[...guards,...approval.guards,approveLeaseDraft(c,previous.id,reference,approval.label,await approvalInstallation(c)),
    touchDraftApplication(c,app.id)],command,previous.id)
   return result(property,app,{id:previous.id,revision,approvalLabel:approval.label},'Exact draft revision approved for issue.')
  }
  insist(previous.approved_at && !previous.issued_at,'issue_state','Only an approved, unissued revision can be issued.',409)
+ insist(previous.approval_installation === await approvalInstallation(c),'historical_approval',
+  'This approval is historical. Prepare and approve a revision in this installation before issuing.',409)
  insist(p.consent === 'ISSUE DRAFT','review_required','Confirm issue of this private unsigned copy.')
  await commit(c,[...guards,issueLeaseDraft(c,previous.id),touchDraftApplication(c,app.id)],command,previous.id)
  return result(property,app,{id:previous.id,revision},'Unsigned draft issued. Download the private copy below.')
@@ -109,12 +114,13 @@ export async function leaseDraftData(c:Context, query:Row) {
  allow(c,'lease.draft.read')
  const app = query.applicationId ? await applicationRecord(c,query.applicationId) : null
  const property = (query.propertyId || app) ? await journalProperty(c,query.propertyId || app?.property_id) : null
- insist(!app || app.property_id === property?.id,'not_found','Application not found at this property.',404)
+ insist(!app || (app.property_id === property?.id && app.portfolio_id === property?.portfolio_id),
+  'not_found','Application not found at this property.',404)
  const properties = (await draftProperties(c)).filter(p => reachesPortfolio(c,p.portfolio_id))
  const owner = c.actor.role === 'owner'
  if (!property) return {properties,owner}
  const [applications, templates, units, source, roster, drafts] = await Promise.all([
-  draftApplications(c,property.id),propertyTemplates(c,property.id),draftUnits(c,property.id),sourceFor(c,property),
+  draftApplications(c,property),propertyTemplates(c,property.id),draftUnits(c,property.id),sourceFor(c,property),
   app ? submittedLeaseRoster(c,app) : null, app ? draftRevisions(c,app.id) : []
  ])
  if (applications.length) await readLeaseDraft(c,app?.id ?? property.id)
@@ -123,7 +129,9 @@ export async function leaseDraftData(c:Context, query:Row) {
  const latestWording = latest && {title:latest.title,body:latest.body,addenda:JSON.parse(latest.addenda)}
  const history = drafts.map(showDraft), active = history[0]?.snapshot
  const sourceChanged = active && changedSource(active,property,source,roster,units.find(unit => unit.id === active.terms.unitId))
- return {properties,property,applications,latestWording,app:app && {id:app.id},units,roster,drafts:history,sourceChanged,owner,
+ const historicalApproval = Boolean(drafts[0]?.approved_at && !drafts[0].issued_at &&
+  drafts[0].approval_installation !== await approvalInstallation(c))
+ return {properties,property,applications,latestWording,app:app && {id:app.id},units,roster,drafts:history,sourceChanged,historicalApproval,owner,
   jurisdiction,requiredAddenda:requirements.addenda,gaps:requirements.gaps,
   templates:templates.map(t => ({id:t.id,version:t.version,title:t.title,reviewer:t.reviewer,reference:t.review_reference,applicable:t.jurisdiction === jurisdiction}))}
 }
@@ -132,8 +140,11 @@ export async function leaseDraftDownload(c:Context, query:Row) {
  applicationReviewer(c)
  allow(c,'lease.draft.read')
  const app = await applicationRecord(c,query.applicationId)
+ const property = await journalProperty(c,app.property_id)
+ insist(app.portfolio_id === property.portfolio_id,'not_found','Application not found at this property.',404)
  const row = await exactDraft(c,app.id,text(query.draftId,'Draft',100))
  insist(row?.issued_at,'not_found','Issued draft not found.',404)
+ insist(row.fingerprint === await fingerprint(row.snapshot),'draft_integrity','The issued draft failed its integrity check.',409)
  const {snapshot:{document,template}} = showDraft(row)
  const content = [
   'Unsigned lease draft', `Template: ${template.title} v${template.version} · Draft revision ${row.revision}`, document.body,
