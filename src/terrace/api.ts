@@ -57,7 +57,6 @@ import {PAYMENT_COMMANDS,paymentCommand,paymentData} from './payments'
 import {technicianFieldView} from './field-evidence-view'
 import {INSPECTION_COMMANDS,inspectionCommand} from './field-evidence-inspections'
 import {mobileInspectionView} from './field-evidence-inspection-view'
-import {portalMedia} from './field-evidence-media-portal'
 import {MEDIA_COMMANDS,mediaCommand,mediaDownload,mediaRows,mediaStatus} from './field-evidence-media'
 import {recordMediaView} from './field-evidence-media-view'
 import {PORTAL_COMMANDS,portalCommand,portalData,sendPortalEmail} from './portal'
@@ -234,7 +233,6 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
  if(url.pathname==='/api/resident-mail/events')return residentDeliveryWebhook(request,env)
  if(url.pathname==='/api/stripe/events')return stripeEventResponse(request,env)
  if(url.pathname==='/apply'||url.pathname.startsWith('/apply/'))return applicationResponse(request,env)
- if(url.pathname==='/portal/record-media')return portalMedia(request,env)
  if(url.pathname==='/portal'||url.pathname.startsWith('/portal/'))return portalResponse(request,env)
  if(!isApi&&!isPage)return null
  // Unknown API paths retain a genuine 404 without leaking installation data.

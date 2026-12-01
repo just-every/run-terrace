@@ -1,5 +1,5 @@
 // WORK-008: after handoff, staff record the vendor's completion report and then the resident's answer to
-// whether the original issue is resolved. Terrace has no vendor portal (PORTAL-003) and does not contact
+// whether the original issue is resolved. Terrace does not contact
 // residents (PORTAL-005), so every row says it was recorded by staff. An unresolved or recurring issue
 // reopens the work for a return visit (a callback to the vendor); only an owner or admin closes work without
 // the resident's confirmation, with a reason.

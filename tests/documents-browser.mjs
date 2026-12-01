@@ -71,14 +71,39 @@ try{
   await page.getByRole('button',{name:'Revoke access',exact:true}).click();await page.getByRole('status').waitFor()
   assert.equal(await page.getByRole('button',{name:'Revoke access',exact:true}).count(),0)
   await shoot(page,'portal-delegate-revoked');await context.close()
- },inspect:async({phase,r,north,cookies})=>{
+ },inspect:async({phase,r,north,cookies,photoFiles})=>{
   if(phase==='staff-portal'){const {context,page}=await open(r.origin,r.cookie);await page.goto(r.origin+'/app?tab=settings');await page.getByRole('heading',{name:'Portal access',exact:true,level:2}).waitFor();await page.locator('details:has(summary:text("Invite a resident"))').locator('summary').click();await shoot(page,'portal-staff-access');for(const [width,height] of [[1440,900],[390,844]]){await page.setViewportSize({width,height});await page.locator('details:has(summary:text("Invite a resident"))').screenshot({path:join(out,`portal-staff-invite-form-${width}.png`)})}await context.close()}
   if(phase==='vendor-response'){
    const {context,page}=await open(r.origin,cookies.vendor1)
    await page.goto(r.origin+'/portal/work');await page.getByRole('heading',{name:'Your work',exact:true}).waitFor()
-   await page.getByRole('checkbox').check();await shoot(page,'vendor-response-review')
+   await page.locator('form[action="/portal/work-response"]').getByRole('checkbox').check();await shoot(page,'vendor-response-review')
    await page.getByRole('button',{name:'Accept work',exact:true}).click()
    await page.getByRole('status').filter({hasText:'Your response: accepted'}).waitFor();await shoot(page,'vendor-response-accepted')
+   await context.close()
+  }
+  if(phase==='vendor-completion-photos'){
+   const {context,page}=await open(r.origin,cookies.vendor1)
+   await page.setViewportSize({width:390,height:844})
+   await page.goto(r.origin+'/portal/work')
+   await page.getByText('Completion photos',{exact:true}).click()
+   const form=page.locator('form[action="/portal/completion-photos"]')
+   await form.getByLabel('Before photo').setInputFiles(photoFiles.before)
+   await form.getByLabel('After photo').setInputFiles(photoFiles.after)
+   await form.getByRole('checkbox').check();await shoot(page,'vendor-completion-photos-form')
+   await page.setViewportSize({width:390,height:844})
+   await form.getByRole('button',{name:'Submit photos for review'}).click()
+   await page.getByText(/Submitted for staff review ·/).waitFor();await shoot(page,'vendor-completion-photos-submitted')
+   await context.close()
+  }
+  if(phase==='vendor-completion-photos-review'){
+   const {context,page}=await open(r.origin,r.cookie)
+   await page.goto(r.origin+'/app?tab=work&tenancy='+north.id)
+   await page.getByText('Review vendor completion photos (1)',{exact:true}).click()
+   await shoot(page,'staff-completion-photos-review')
+   const pending=page.waitForEvent('download')
+   await page.getByRole('link',{name:'Download before photo',exact:true}).click()
+   const download=await pending
+   assert.deepEqual(await readFile(await download.path()),photoFiles.before.buffer)
    await context.close()
   }
   if(phase==='vendor-estimate'){

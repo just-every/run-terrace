@@ -5,12 +5,19 @@ import {journey as residentRequests} from './portal-requests.mjs'
 // PORT-007: a vendor and an unrelated resident are denied every document door.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
+import {crc32} from 'node:zlib'
 import {installation,tenancyInput} from './api/harness.mjs'
 const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+n+'\n%%EOF').toString('base64')})
+const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
+function pngOriginal(note){
+ const data=Buffer.concat([Buffer.from('tEXtDescription\0'),Buffer.from(note)]),length=Buffer.alloc(4),crc=Buffer.alloc(4)
+ length.writeUInt32BE(data.length-4);crc.writeUInt32BE(crc32(data))
+ return Buffer.concat([pixel.subarray(0,-12),length,data,crc,pixel.subarray(-12)])
+}
 const SENTINELS=['SOUTH-SENTINEL','southres@example.test','Other Owner Sentinel','LANDLORD-SENTINEL','SCREEN-SENTINEL','LEASE-DOC-SENTINEL','987654321','Oakland Bank Sentinel']
 export async function journey({inspect,revokeDelegate,assets=false}={}){
  await residentRequests()
- const clock='2026-10-25T16:00:00.000Z',r=await installation({assets,now:clock})
+ const clock='2026-10-25T16:00:00.000Z',r=await installation({assets,now:clock,bufferedTransport:assets})
  try{
   const zone='America/Los_Angeles',vendorFields={name:'River Plumbing',email:'river-contact@example.test',phone:'510-555-0190',specialties:'plumbing',serviceAreas:'Oakland',w9:'received',insuranceExpires:'2036-12-31',licenseNumber:'PL-240',licenseExpires:'2036-12-31',availability:'Weekdays',rate:'95',standing:'approved'}
   const nf=await r.command('portfolio.add',{name:'North'}),sf=await r.command('portfolio.add',{name:'South'})
@@ -131,6 +138,59 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   assert.equal((await data('vendor1','/portal/api/vendor')).responses.length,1)
   assert.equal(r.messages.length,notices,'accepting work sends nothing')
   assert.equal((await r.state(north.id)).work.jobs.find(j=>j.id===job.id).state,'approved')
+  // PORTAL-003: the ordered pair is atomic, retryable and reviewable through the original file doors.
+  const photoFiles={before:{name:'valve-before.png',mimeType:'image/png',buffer:pngOriginal('Before service '.repeat(18000))},after:{name:'valve-after.png',mimeType:'image/png',buffer:pngOriginal('After service')}}
+  const smallPhotoFiles={...photoFiles,before:{...photoFiles.before,buffer:pixel}}
+  const submitPhotos=(k,fields={},files=smallPhotoFiles,opts={})=>{
+   const form=new FormData()
+   for(const [key,value] of Object.entries({jobId:job.id,version:responseVersion,consent:'yes',...fields}))form.set(key,value)
+   for(const [key,file] of Object.entries(files))form.set(key,new File([file.buffer],file.name,{type:file.mimeType}))
+   return r.request('/portal/api/completion-photos',{method:'POST',as:cookies[k]??'',form,...opts})
+  }
+  for(const k of ['resident','delegate','owner1','vendor2'])assert.equal((await submitPhotos(k)).status,404,k)
+  assert.equal((await submitPhotos('vendor1',{},smallPhotoFiles,{originHeader:'https://elsewhere.test'})).status,403)
+  assert.equal((await submitPhotos('vendor1',{version:'0'})).status,409)
+  assert.equal((await submitPhotos('vendor1',{consent:'no'})).status,400)
+  assert.equal((await submitPhotos('vendor1',{},{before:photoFiles.before})).status,400)
+  assert.equal((await submitPhotos('vendor1',{},{before:photoFiles.before,after:photoFiles.before})).status,400)
+  assert.equal((await submitPhotos('vendor1',{},{...photoFiles,after:{...photoFiles.after,buffer:Buffer.from('not a photo')}})).status,422)
+  assert.equal((await submitPhotos('vendor1',{},{...photoFiles,after:{...photoFiles.after,buffer:Buffer.alloc(5*1024*1024+1)}})).status,413)
+  await r.command('vendor.update',{...vendorFields,vendorId:river.id,standing:'blocked'})
+  assert.equal((await submitPhotos('vendor1')).status,409,'qualification hold applies to photo submission')
+  await r.command('vendor.update',{...vendorFields,vendorId:river.id})
+  assert.deepEqual((await data('vendor1','/portal/api/vendor')).completionPhotos,[])
+  assert.deepEqual((await r.state(north.id)).work.vendorCompletionPhotos,[],'refusals publish neither original')
+  const workBeforePhotos=(await r.state(north.id)).work,photoMailCount=r.messages.length
+  await inspect?.({phase:'vendor-completion-photos',r,north,cookies,photoFiles})
+  const photoRetries=await Promise.all([submitPhotos('vendor1',{},photoFiles),submitPhotos('vendor1',{},photoFiles)]);for(const reply of photoRetries)assert.equal(reply.status,200,await reply.clone().text())
+  const photoPair=await photoRetries[0].json();assert.deepEqual(await photoRetries[1].json(),photoPair)
+  await r.restart();assert.deepEqual(await (await submitPhotos('vendor1',{},photoFiles)).json(),photoPair,'retry after restart returns the same pair')
+  assert.deepEqual((await data('vendor1','/portal/api/vendor')).completionPhotos,[photoPair])
+  const workAfterPhotos=(await r.state(north.id)).work,[staffPair]=workAfterPhotos.vendorCompletionPhotos
+  assert.equal(workAfterPhotos.vendorCompletionPhotos.length,1)
+  assert.equal(staffPair.id,photoPair.id);assert.equal(staffPair.approval_sha256,accepted.approval_sha256)
+  assert.deepEqual(workAfterPhotos.attempts,workBeforePhotos.attempts,'photo submission creates no completion attempt')
+  assert.deepEqual(workAfterPhotos.jobs,workBeforePhotos.jobs,'photo submission changes no work or resident resolution state')
+  assert.equal(r.messages.length,photoMailCount)
+  const staffOriginal=side=>'/api/record-media/file?id='+staffPair[side+'_id']
+  for(const side of ['before','after']){
+   const original=photoFiles[side].buffer
+   const file=await r.request(staffOriginal(side),{as:staff.approver});assert.equal(file.status,200)
+   assert.equal(file.headers.get('cache-control'),'private, no-store')
+   assert.equal(file.headers.get('x-content-sha256'),createHash('sha256').update(original).digest('hex'))
+   assert.ok(Buffer.from(await file.arrayBuffer()).equals(original), 'staff downloads the exact '+side+' bytes')
+   const portalFile=await get('vendor1',photoPair[side].url)
+   assert.equal(portalFile.status,200,'vendor can download the '+side+' original')
+   assert.ok(Buffer.from(await portalFile.arrayBuffer()).equals(original), 'vendor downloads the exact '+side+' bytes')
+   assert.equal((await get('vendor2',photoPair[side].url)).status,404)
+   assert.equal((await get('resident',photoPair[side].url)).status,404)
+   assert.equal((await r.request(staffOriginal(side),{as:staff.leasing})).status,403)
+   assert.equal((await r.request(staffOriginal(side),{as:staff.southmanager})).status,404)
+  }
+  assert.match(await (await r.request('/app?tab=work&tenancy='+north.id,{as:staff.approver})).text(),/Review vendor completion photos \(1\)/)
+  assert.doesNotMatch(await (await r.request('/app?tab=work&tenancy='+north.id,{as:staff.leasing})).text(),/valve-before\.png/)
+  assert.equal((await(await r.request('/api/history')).json()).rows.filter(x=>x.action==='portal.completion-photos.submit'&&x.subject===photoPair.id).length,1)
+  await inspect?.({phase:'vendor-completion-photos-review',r,north,cookies,photoFiles})
   // Assigned vendors offer availability as evidence; only staff can book with resident permission.
   const proposalFields={jobId:job.id,version:responseVersion,startsAt:'2026-11-02T09:00-08:00',endsAt:'2026-11-02T11:00-08:00',reason:'Available after collecting the replacement valve',consent:'yes'}
   const propose=(k,fields={},opts={})=>r.request('/portal/api/appointment-proposal',{method:'POST',as:cookies[k]??'',form:new URLSearchParams({...proposalFields,...fields}),...opts})
@@ -274,6 +334,8 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   await inspect?.({phase:'vendor-appointment-cancelled',r,north,cookies})
   await r.command('vendor.update',{...vendorFields,vendorId:river.id})
   const moved=await r.command('appointment.reassign',{appointmentId:appt.id,version:3,vendorId:bay.id,reference:'Owner chose Bay'})
+  assert.equal((await submitPhotos('vendor1')).status,401)
+  assert.equal((await get('vendor1',photoPair.before.url)).status,401)
   for(const k of ['vendor1','vendor2'])assert.equal((await respond(k)).status,401,k+' cannot submit with an ended assignment session')
   for(const k of ['vendor1','vendor2'])assert.equal((await get(k,'/portal/api/vendor')).status,401,k+' session ended by the reassignment')
   assert.equal((await get('owner1','/portal/api/owner')).status,200);await again('vendor1','river@example.test');await again('vendor2','bay@example.test')
@@ -282,6 +344,13 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   await r.command('maintenance.approve',{jobId:job.id,version:moved.version},{as:staff.approver})
   assert.deepEqual((await data('vendor1','/portal/api/vendor')).jobs,[],'the former vendor no longer sees the job');assert.deepEqual((await data('vendor2','/portal/api/vendor')).jobs.map(j=>j.id),[job.id])
   const reassignedVersion=String((await r.state(north.id)).work.jobs.find(j=>j.id===job.id).version)
+  assert.equal((await submitPhotos('vendor1',{version:reassignedVersion})).status,404)
+  for(const k of ['vendor1','vendor2']){
+   assert.equal((await get(k,photoPair.before.url)).status,404)
+   assert.deepEqual((await data(k,'/portal/api/vendor')).completionPhotos,[])
+   assert.doesNotMatch(await body(k,'/portal/record-media'),/valve-before\.png/)
+  }
+  assert.equal((await r.request(staffOriginal('before'),{as:staff.approver})).status,200,'staff retains evidence after reassignment')
   assert.equal((await respond('vendor1',{version:reassignedVersion})).status,404,'former vendor cannot answer after signing in again')
   assert.deepEqual((await data('vendor1','/portal/api/vendor')).responses,[])
   assert.deepEqual((await data('vendor1','/portal/api/vendor')).appointments,[])
@@ -292,6 +361,18 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   assert.equal((await estimate('vendor1',{version:reassignedVersion})).status,404)
   assert.equal((await appointmentReply('vendor1',{version:'3'})).status,404)
   const declined=await respond('vendor2',{version:reassignedVersion,outcome:'declined'});assert.equal(declined.status,200,await declined.clone().text());assert.equal((await declined.json()).outcome,'declined')
+  const handedOff=await r.command('maintenance.sent',{jobId:job.id,version:reassignedVersion,reference:'Staff handed off the reassigned work'})
+  const successorReply=await submitPhotos('vendor2',{version:String(handedOff.version)})
+  assert.equal(successorReply.status,200,await successorReply.clone().text())
+  const successor=await successorReply.json(),sentWork=(await r.state(north.id)).work
+  const currentPair=sentWork.vendorCompletionPhotos.find(p=>p.id===successor.id),sentJob=sentWork.jobs.find(j=>j.id===job.id)
+  const completion={jobId:job.id,jobVersion:sentJob.version,approvalId:sentJob.approval_id,completedDate:'2026-10-25',summary:'Replaced and tested the kitchen valve',reference:'Vendor portal completion photos',fieldEvidence:'yes',laborMinutes:'45',materials:'New valve',accessOutcome:'granted',completedTasks:JSON.parse(sentJob.approval_snapshot).checklist.join('\n'),beforePhotoId:currentPair.before_id,afterPhotoId:currentPair.after_id}
+  await r.command('completion.record',{...completion,beforePhotoId:staffPair.before_id},{status:404})
+  await r.command('completion.record',{...completion,beforePhotoId:currentPair.after_id,afterPhotoId:currentPair.before_id},{status:404})
+  await r.command('completion.record',completion,{as:staff.approver})
+  const checkedWork=(await r.state(north.id)).work,evidence=JSON.parse(checkedWork.attempts.find(a=>a.job_id===job.id).field_evidence)
+  assert.deepEqual([evidence.beforePhoto.id,evidence.afterPhoto.id],[currentPair.before_id,currentPair.after_id])
+  assert.equal(checkedWork.jobs.find(j=>j.id===job.id).resolution,'awaiting_check','staff records evidence before a separate resident resolution check')
   await inspect?.({phase:'portal-people',r,north,cookies})
   // Revoking one grant ends that record at once; revoking a person ends their sessions, links and every grant.
   const delegateId=(await data('delegate','/portal/api/me')).grants[0].id,revokeAs=(k,grantId,opts={})=>r.request('/portal/delegate/revoke',{method:'POST',as:cookies[k],form:new URLSearchParams({grantId}),...opts})
@@ -334,9 +415,12 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   await inspect?.({phase:'portal-revoked',r,north,cookies});
   const archive=await(await r.request('/api/backup')).text(),manifest=JSON.parse(archive.split('\n')[0]);assert.ok(!manifest.tables.some(x=>x.name.startsWith('tt_portal_')),'portal people, links and sessions are never archived');assert.ok(!archive.includes('river@example.test'))
   // A restore carries no portal session, link or person: everyone is invited again by staff.
-  const restored=await installation()
+  const restored=await installation({bufferedTransport:true})
   try{
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'backup.rer')})
+   assert.ok((await restored.state(north.id)).work.vendorCompletionPhotos.some(p=>p.id===photoPair.id))
+   const restoredBefore=await restored.request(staffOriginal('before'));assert.equal(restoredBefore.status,200)
+   assert.ok(Buffer.from(await restoredBefore.arrayBuffer()).equals(photoFiles.before.buffer),'restore preserves the before original')
    assert.equal((await restored.db.prepare("SELECT COUNT(*) AS n FROM tt_job_quotes WHERE id LIKE 'portal-quote:%'").first()).n,1,'submitted estimate survives restore as staff comparison evidence')
    assert.equal((await restored.db.prepare("SELECT COUNT(*) AS n FROM tt_appointment_events WHERE id LIKE 'portal-appointment:%'").first()).n,2,'vendor appointment evidence survives restore without credentials')
    assert.equal((await restored.db.prepare('SELECT COUNT(*) AS n FROM tt_vendor_bank_references').first()).n,2,'private bank-reference evidence survives native restore')

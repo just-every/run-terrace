@@ -11,6 +11,12 @@ const field = (label: string, name: string, type = 'text', required = true, extr
 const STATE: Record<string, string> = { awaiting_check: 'Completed by the vendor · awaiting the resident’s check', reopened: 'Reopened · return visit needed', resolved: `Resolved · ${CONFIRMED_LABEL}`, closed: 'Closed without the resident’s confirmation' }
 const ANSWER: Record<string, string> = { confirmed: 'Resident confirmed resolved', unresolved: 'Resident reported not resolved', no_response: 'No response from the resident' }
 
+export function vendorCompletionReview(row:Row,data:Row) {
+ const pairs=(data.vendorCompletionPhotos??[]).filter((p:Row)=>p.job_id===row.id)
+ if(!pairs.length)return ''
+ return `<details><summary>Review vendor completion photos (${pairs.length})</summary>${pairs.map((p:Row)=>`<p>${e(p.vendor_name)} · ${usDate(p.recorded_at)} · work version ${e(p.job_version)}</p><ul><li><a href="/api/record-media/file?id=${e(p.before_id)}">Download before photo</a> · ${e(p.before_name)}</li><li><a href="/api/record-media/file?id=${e(p.after_id)}">Download after photo</a> · ${e(p.after_name)}</li></ul>`).join('')}</details>`
+}
+
 export function completionSection(t: Row, row: Row, data: Row, manage: boolean, who: (id: string) => string) {
  if (row.state !== 'sent') return ''
  const attempts = (data.attempts as Row[]).filter(a => a.job_id === row.id), checks = (data.checks as Row[]).filter(r => r.job_id === row.id)
