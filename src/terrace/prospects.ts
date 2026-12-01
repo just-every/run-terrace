@@ -41,7 +41,7 @@ const touch = (c: Context, r: Row, set = '', ...values: unknown[]) => sql(c, `UP
 async function recordEnquiry(c: Context, property: Row, p: Row, listing?: { unitId: string; revision: string; guard: D1PreparedStatement }) {
  const mail = emailOf(p.email), phone = phoneOf(p.phone), from = source(p.source)
  const reference = text(p.reference, 'Listing, message or call reference', 500)
- insist(mail || phone, 'invalid_input', 'Record an email or a phone number.')
+ insist(listing ? mail : mail || phone, 'invalid_input', listing ? 'Enter an email address.' : 'Record an email or a phone number.')
  const consent = Object.fromEntries(CHANNELS.map(ch => [ch, { state: consentState(p[`consent_${ch}`]), at: c.now, source: reference }]))
  const detail = { source: from, propertyId: property.id, ...(listing ? { unitId: listing.unitId, publicationId: listing.revision } : {}) }
  const key = id(), action = listing ? 'prospect.listing_enquiry' : 'prospect.add'

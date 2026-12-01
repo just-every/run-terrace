@@ -4,7 +4,7 @@ import { publicVacancies, publicVacancy, vacancyEnquiry, vacancyPhoto } from './
 import { vacancyIndex, vacancyListing, vacancyShell } from './vacancy-view'
 
 const headers = {
- 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
+ 'cache-control': 'no-store', 'referrer-policy': 'same-origin', 'x-content-type-options': 'nosniff',
  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 }
 const html = (body: string | null, status = 200) =>

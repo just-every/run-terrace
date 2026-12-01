@@ -322,6 +322,10 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
   insist(request.method==='GET','method','Method not allowed.',405)
   if(url.pathname==='/app')return await render(c,url,url.searchParams.get('notice')??'',{},200,request,env)
   insist(!c.gated,'second_factor_required','Pass your second factor first: open /app?tab=security.',403)
+  if(url.pathname==='/api/vacancy-preview-photo'){
+   const {unit,preview}=await vacancyManagerData(c,url.searchParams.get('unitId'))
+   return await vacancyPhoto(c,unit.id,url.searchParams.get('photoId')??'',preview)
+  }
   if(V1_PATH.test(url.pathname))return await apiV1(c,url)
   if(url.pathname==='/api/shadow-runs'){const data=await shadowData(c);await recordRead(c,'read:shadow-rent','comparisons');return json(data)}
   if(url.pathname==='/api/shadow-original')return await shadowOriginal(c,url.searchParams.get('id'))

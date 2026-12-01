@@ -1056,7 +1056,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for integrated property marketing website. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial)
 
 **Official source:** [af-marketing](https://www.appfolio.com/property-manager/marketing-leasing), captured 2026-11-05; section “AppFolio Sites”, [capture](switch-checklist-sources/af-marketing.txt) line 70.
 
@@ -1156,7 +1156,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for vacancy publication dashboard. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing); [REPORT-003](#clause-report-003) (done)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial); [REPORT-003](#clause-report-003) (done)
 
 **Official source:** [af-marketing](https://www.appfolio.com/property-manager/marketing-leasing), captured 2026-11-05; section “Vacancy Dashboard”, [capture](switch-checklist-sources/af-marketing.txt) line 92.
 
@@ -1166,7 +1166,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for own-site and ils vacancy publication. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing); [LEASE-002](#clause-lease-002) (missing); [LEASE-003](#clause-lease-003) (missing)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial); [LEASE-002](#clause-lease-002) (missing); [LEASE-003](#clause-lease-003) (missing)
 
 **Official source:** [af-marketing](https://www.appfolio.com/property-manager/marketing-leasing), captured 2026-11-05; section “Vacancy Posting”, [capture](switch-checklist-sources/af-marketing.txt) line 94.
 
@@ -1516,7 +1516,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for workflow templates for listing and withdrawal. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial)
 
 **Official source:** [af-automation](https://www.appfolio.com/property-manager/workflow-automation), captured 2026-11-05; section “Workflow automation”, [capture](switch-checklist-sources/af-automation.txt) line 35.
 
@@ -3182,7 +3182,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Vacancy advertising and showing coordination remains a named gap: no current passed Terrace replacement acceptance qualifies the documented actor, public door, prerequisites and outcome. Product boundaries and partner referrals do not remove the workflow.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing); [LEASE-004](#clause-lease-004) (missing)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial); [LEASE-004](#clause-lease-004) (missing)
 
 **Official source:** [bu-platform](https://www.buildium.com/features/), captured 2026-11-05; section “Leasing”, [capture](switch-checklist-sources/bu-platform.txt) line 133.
 
@@ -3222,7 +3222,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Property website and service marketing remains a named gap: no current passed Terrace replacement acceptance qualifies the documented actor, public door, prerequisites and outcome. Product boundaries and partner referrals do not remove the workflow.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial)
 
 **Official source:** [bu-platform](https://www.buildium.com/features/), captured 2026-11-05; section “Marketing”, [capture](switch-checklist-sources/bu-platform.txt) line 147.
 
@@ -3842,7 +3842,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing); [LEASE-007](#clause-lease-007) (partial)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial); [LEASE-007](#clause-lease-007) (partial)
 
 **Official source:** [bu-application](https://www.buildium.com/features/online-rental-applications/), captured 2026-11-05; section “Online rental applications”, [capture](switch-checklist-sources/bu-application.txt) line 77.
 
@@ -5118,7 +5118,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for self-managed property website templates. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial)
 
 **Official source:** [rm-leasing](https://www.rentmanager.com/marketing-leasing/), captured 2026-11-05; section “Web Template Suite”, [capture](switch-checklist-sources/rm-leasing.txt) line 136.
 
@@ -5138,7 +5138,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for existing website integration. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [LEASE-001](#clause-lease-001) (missing)
+**Related replacements:** [LEASE-001](#clause-lease-001) (partial)
 
 **Official source:** [rm-leasing](https://www.rentmanager.com/marketing-leasing/), captured 2026-11-05; section “Custom Website Design”, [capture](switch-checklist-sources/rm-leasing.txt) line 140.
 
@@ -8317,13 +8317,13 @@ Acceptance source SHA-256: `60c39a334c4b7dda73e155ad32e13a3d4646d228851a5579c6e4
 
 ### Clause LEASE-001
 
-**Publish property marketing and vacancies — missing.**
+**Publish property marketing and vacancies — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/vacancies-browser.mjs` publishes two units through the native manager preview, submits a mobile own-site enquiry held for duplicate review, and leases one unit while the other keeps its approved rent and fees. `tests/vacancies.mjs` through `tests/terrace.test.mjs` checks draft and portfolio privacy, exact rent revision, concurrent enquiries, withdrawal and dated history after restore.
 
-**Remaining clause gap:** Property marketing and vacancy publication are absent.
+**Remaining clause gap:** Zillow and Apartments.com submission, update and withdrawal, dedicated floorplans, and a direct listing-to-application door remain open.
 
-Acceptance source SHA-256: `d625ce6bbb920dad9cf0033307cac400b1f46092470c2df79dbf3a87575e188d`.
+Acceptance source SHA-256: `176a0cde6eee16db73cf752644ed546789447e0815d40a8a05644e67adce1156`.
 
 ### Clause LEASE-002
 
@@ -8719,11 +8719,11 @@ Acceptance source SHA-256: `40ec3211fe55ddb33bb5c40f331c6f4d0a1c6ffb4a70687633b2
 
 **Measure vacancy leasing and renewal performance — done.**
 
-**Evidence:** `src/terrace/leasing-report.ts`; `src/terrace/leasing-metrics.ts`; `src/terrace/leasing-view.ts`; `src/terrace/api.ts`; `tests/leasing-report.mjs`; `tests/terrace.test.mjs`
+**Evidence:** `src/terrace/leasing-report.ts`; `src/terrace/leasing-metrics.ts`; `src/terrace/leasing-view.ts`; `src/terrace/api.ts`; `tests/leasing-report.mjs`; `tests/vacancies.mjs`; `tests/terrace.test.mjs`
 
 **Remaining clause gap:** None in the clause; same-capability checklist qualification still required.
 
-Acceptance source SHA-256: `69b72e699f08f27209d1d6b62cdfb0e892acde8bd8d2ec53a83c1b6bcc3f2691`.
+Acceptance source SHA-256: `78571fb01fdeb3e2d09d7af78c0cbf7658545a19dc079aea96fdb1d07cf9c535`.
 
 ### Clause REPORT-004
 

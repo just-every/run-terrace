@@ -25,22 +25,24 @@ const unavailable = (u: Row, day: string) => {
  return null
 }
 const unitFacts = (c: Context, unitId: string) => one(c, `SELECT ${vacancyFacts} FROM tt_units u WHERE u.id=?`, unitId)
-const latest = (c: Context, unitId: string, filter = '') => one(c, `SELECT * FROM tt_vacancy_revisions WHERE unit_id=? ${filter} ORDER BY revision DESC LIMIT 1`, unitId)
-const snapshotOf = (row: Row | null): Vacancy | null => row?.snapshot ? JSON.parse(row.snapshot) : null
+const managerRevisions = (c: Context, unitId: string) => all(c, `SELECT * FROM tt_vacancy_revisions WHERE id IN (
+ (SELECT id FROM tt_vacancy_revisions WHERE unit_id=? AND kind='draft' ORDER BY revision DESC LIMIT 1),
+ (SELECT id FROM tt_vacancy_revisions WHERE unit_id=? AND kind<>'draft' ORDER BY revision DESC LIMIT 1)
+ ) ORDER BY revision DESC`, unitId, unitId)
+const snapshotOf = (row?: Row | null): Vacancy | null => row?.snapshot ? JSON.parse(row.snapshot) : null
 
 export async function vacancyManagerData(c: Context, unitId: unknown) {
  allow(c, 'vacancy.manage')
  insist(!c.actor.credential, 'credential_scope', 'Sign in as a manager to review vacancies.', 403)
  const unit = await propertyUnit(c, unitId)
- const [facts, head, draft, decision] = await Promise.all([
-  unitFacts(c, unit.id), latest(c, unit.id), latest(c, unit.id, "AND kind='draft'"), latest(c, unit.id, "AND kind<>'draft'"),
- ])
- const preview = snapshotOf(draft)
+ const [facts, revisions] = await Promise.all([unitFacts(c, unit.id), managerRevisions(c, unit.id)])
+ const preview = snapshotOf(revisions.find(row => row.kind === 'draft'))
+ const decision = revisions.find(row => row.kind !== 'draft')
  const published = snapshotOf(decision)
+ const today = localDate(c.now, unit.time_zone)
  return {
-  unit, preview, decision, version: Number(head?.revision ?? 0),
-  today: localDate(c.now, unit.time_zone),
-  blocked: unavailable(facts!, localDate(c.now, unit.time_zone)) ??
+  unit, preview, decision, version: Number(revisions[0]?.revision ?? 0), today,
+  blocked: unavailable(facts!, today) ??
    (preview && (preview.unitVersion !== unit.version || (unit.available_on && preview.availableOn < unit.available_on)) ? 'Unit details changed. Save a new preview.' : null),
   alreadyPublished: !!published && published.draftId === preview?.draftId,
  }
@@ -81,7 +83,7 @@ export async function vacancyCommand(c: Context, command: string, p: Row): Promi
  if (!VACANCY_COMMANDS.includes(command)) return
  allow(c, command)
  const data = await vacancyManagerData(c, p.unitId), { unit, preview, decision, version, today } = data
- insist(Number(p.version) === version && p.version !== '', 'conflict', 'Reload the vacancy before saving.', 409)
+ insist(String(p.version) === String(version), 'conflict', 'Reload the vacancy before saving.', 409)
  const writes = [vacancyRevisionGuard(c, unit.id, version)]
  const result = { id: unit.id, vacancyUnitId: unit.id, tab: 'vacancies' }
  if (command === 'vacancy.withdraw') {

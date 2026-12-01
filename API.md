@@ -148,13 +148,34 @@ Owner only: `privacy.request` takes tenancyId, kind (access/erase), source; `pri
 
 `lease.preview` accepts leaseId and month and returns the exact future charge lines and fingerprint. `lease.approve` accepts those three values and independently approves that unchanged snapshot. The existing `charges.preview`/`charges.post` run then posts the reviewed amounts once. Only owners/portfolio managers prepare, preview or approve. Owners, in-scope portfolio managers, bookkeepers and accountants read `leaseVersions` on `/api/state?tenancy=ID` and retrieve private original PDFs at `/api/lease-source?id=LEASE_VERSION_ID`. Leasing staff receive only nonfinancial version and obligation metadata, never original downloads or charge/HAP amounts. Signed originals and versions are included in backup, restore and readable export.
 
+### Own-site vacancy publication (LEASE-001)
+
+The signed-in owner and portfolio managers can open **Manage vacancy** in
+Properties for portfolios they manage. `vacancy.draft`, `vacancy.publish` and
+`vacancy.withdraw` use the existing command door. The draft takes `unitId`,
+the current `version` (zero for a new vacancy), `description`, `rent`,
+`deposit`, optional newline-separated `fees` formatted as name | USD amount,
+`availableOn`, and up to three JPEG or PNG uploads (`photo1` through `photo3`)
+with descriptions (`alt1` through `alt3`). Each photo can be up to 750 KB.
+`vacancy.publish` takes the preview’s exact `draftId` and current version.
+The preview and its media require a manager session. A new draft leaves the
+current public version in place until publication.
+
+Visitors can browse `/vacancies`, open `/vacancies/{unitId}` and submit the
+same-origin enquiry form without an account. Intake uses the approved publication
+and its property and records the unit and publication ID on the prospect’s
+enquiry event. The existing email and phone matching rules can hold it for review.
+The acknowledgement is the same for every accepted enquiry. Recording a current
+or future lease, taking a unit offline or opening make-ready withdraws the listing.
+A manager can also withdraw it directly. Withdrawn pages and photos return 404.
+
 ### Cash and vacancy comparison (REPORT-007)
 
 `GET /api/cash-scenario` uses the existing reports.read role and tenancy portfolio scope. Required shared query fields are tenancyId, from/to (inclusive property-local days), assumptionsDate, reference and confidence. For both `repair` and `market` prefixes provide Rent, RenewalDate (date or none), RenewalRent (0 for none), VacancyDays, MakeReadyDays, Concession, OpeningCash, DepositsHeld, NewDeposits, DepositRefunds, Capital, Distributions, CollectionPercent and Source. Money is exact decimal USD, including explicit zeros; rent uses the tenancy cadence. The response names current payable revisions, dated reserve agreements, every assumption, each plan’s cash/ready/deposit figures and their differences. It performs no write or approval. The native comparison form is on each authorized tenancy.
 
 ### Leasing performance (REPORT-003)
 
-`GET /api/leasing-report?from=YYYY-MM-DD&to=YYYY-MM-DD&propertyId=ID&unitId=ID` uses existing reports.read and portfolio scope. The inclusive property-local window ends today or earlier. Optional unitId drills one unit (property-attributed prospects are then excluded). The Properties page links the native report. Responses include occupancy/vacancy intervals, current-market assumptions versus classified external rent receipts, first-source conversion/drop-off, recorded renewal cohorts, formulas, source references and explicit coverage gaps. Prospect IDs/events/references require prospect.read as well; other report readers receive aggregate lead counts. Listing freshness, provider delivery and electronic signatures are never inferred.
+`GET /api/leasing-report?from=YYYY-MM-DD&to=YYYY-MM-DD&propertyId=ID&unitId=ID` uses existing reports.read and portfolio scope. The inclusive property-local window ends today or earlier. Optional unitId drills one unit (property-attributed prospects are then excluded). The Properties page links the native report. Responses include occupancy/vacancy intervals, current-market assumptions versus classified external rent receipts, first-source conversion/drop-off, recorded renewal cohorts, formulas, source references and explicit coverage gaps. Prospect IDs/events/references require prospect.read as well; other report readers receive aggregate lead counts. Own-site publication and withdrawal appear with their recorded dates and the number of property-local days since publication while listed. Provider delivery and electronic signatures are never inferred.
 
 ### Delinquency (REPORT-002)
 

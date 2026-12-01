@@ -9,7 +9,7 @@ export const vacancyTitle = (v: Vacancy) => `${v.property} · Unit ${v.identifie
 const availability = (v: Vacancy, today: string) => v.availableOn <= today ? 'Available now' : `Available ${usDate(v.availableOn)}`
 
 export function vacancyDetails(v: Vacancy, today: string, photoUrl: (id: string) => string) {
- return `<p>${e(v.address)}</p><p>${e(availability(v, today))} · ${v.bedrooms} bedrooms · ${v.bathrooms} bathrooms</p>
+ return `<p>${e(v.address)}</p><p>${e(availability(v, today))} · ${e(v.bedrooms)} bedrooms · ${e(v.bathrooms)} bathrooms</p>
  <p>${e(v.description)}</p>${v.amenities.length ? `<h3>Amenities</h3><ul>${v.amenities.map(a => `<li>${e(a)}</li>`).join('')}</ul>` : ''}
  <h3>Rent and move-in costs</h3><ul><li>Monthly rent: ${usd(v.rentCents)}</li><li>Security deposit: ${usd(v.depositCents)}</li>
  ${v.fees.map(fee => `<li>${e(fee.label)}: ${usd(fee.cents)}</li>`).join('') || '<li>No additional fees listed.</li>'}</ul>

@@ -1,3 +1,4 @@
+import {journey as vacancyJourney} from './vacancies.mjs'
 import {journey as operatingRiskJourney,name as operatingRiskName} from './operating-risks.mjs'
 import {journey as integrationHealthJourney} from './integration-health.mjs'
 import {journey as applicationJourney} from './applications.mjs'
@@ -47,6 +48,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
 before(async()=>{h=await installation();member=await h.invite('member','preparer@example.test');admin=await h.invite('admin','manager@example.test')})
 after(async()=>{await h?.close()})
 test(operatingRiskName,operatingRiskJourney)
+test('LEASE-001: staged own-site publication, duplicate-safe public intake, scoped dated history and restore',vacancyJourney)
 test('OPS-004: owner-only metadata, redacted provider diagnostics, durable counts and inert restore',integrationHealthJourney)
 test('PORTAL-005: approved repair communication, signed replies, arrival confirmation and opt-out survive restore',messageJourney)
 test('PAY-003 and SAFE-006: hosted consent, provider receipts and durable interrupted-payment recovery',cardJourney)
