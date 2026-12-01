@@ -53,7 +53,7 @@ const worker = {
     const localBindings = runtimeBindings(env)
     const state = await setupStateResponse(request, localBindings)
     if (state) return state
-    const lobby = await lobbyResponse(request, localBindings, identity, req => nativeOperatorAuth(localBindings).getSession(req))
+    const lobby = await lobbyResponse(request, localBindings, identity, undefined, req => nativeOperatorAuth(localBindings).getSession(req))
     if (lobby) return lobby
     return rejectedResponse(request, await dispatch(request, () => api.fetch(request, env, execution), async () => noTransform(await start.fetch(request))))
   },
