@@ -20,7 +20,8 @@ export async function residentData(c: Context, grant: Row) {
  const deposits=delegate?[]:await all(c,`SELECT CASE WHEN source_kind='deposit_receipt' THEN source_id ELSE id END AS receipt_id,
   day,source_kind,SUM(credit_cents-debit_cents) AS amount_cents FROM tt_journal_lines
   WHERE tenancy_id=? AND fund='deposit' AND account='deposit_liability'
-  GROUP BY source_kind,receipt_id,day ORDER BY day,receipt_id`,t.id)
+  GROUP BY source_kind,receipt_id,day,CASE WHEN source_kind<>'deposit_receipt' THEN position END
+  ORDER BY day,receipt_id,MIN(position)`,t.id)
  const funds=delegate?null:await externalFundsAsOf(c,t.id,l.today)
  return {
   access: grant.access, tenancy: delegate ? { id: t.id, address: t.address } : { id: t.id, address: t.address, unit: t.unit ?? null, property: t.property ?? null, startDate: t.start_date, endDate: t.end_date, endedOn: t.ended_on ?? null },

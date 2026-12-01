@@ -81,6 +81,7 @@ export async function journey(){
   assert.equal(recorded[0].id,recorded[1].id)
   assert.equal((await record({amount:'600.02'},{status:409})).error,'deposit_reference_used')
   assert.equal((await record({receivedOn:'2026-10-09',reference:'Too much',amount:'1000'},{status:409})).error,'deposit_limit')
+  assert.equal((await record({receivedOn:'2026-10-03',reference:'Exceeds the later obligation',amount:'600'},{status:409})).error,'deposit_limit')
 
   const otherProperty=await h.command('property.add',{portfolioId:other.id,name:'Birch Court',address:'2 Birch Lane, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})
   const otherUnit=await h.command('unit.add',{propertyId:otherProperty.id,identifier:'B',bedrooms:2,bathrooms:1})
@@ -111,7 +112,9 @@ export async function journey(){
   const invite=(email,access)=>h.command('portal.invite',{kind:'resident',tenancyId:t.id,email,displayName:email,source:'Deposit receipt access',access})
   await invite('alex@example.test')
   await invite('delegate@example.test','delegate')
+  await h.command('portal.invite',{kind:'resident',tenancyId:otherTenancy.id,email:'jordan@example.test',displayName:'Jordan Lee',source:'Other tenancy access'})
   const resident=await h.portalSignIn('alex@example.test'),delegate=await h.portalSignIn('delegate@example.test')
+  const otherResident=await h.portalSignIn('jordan@example.test')
   const portalPath='/portal/api/resident?tenancyId='+t.id
   const portal=await get(portalPath,{as:resident})
   assert.deepEqual([portal.balanceCents,portal.depositCents,portal.securityDeposit.remainingCents],[90023,107513,52487])
@@ -132,6 +135,8 @@ export async function journey(){
    const receipt=await get(url+'&format=json',{as:resident})
    assert.deepEqual([receipt.id,receipt.amountCents,receipt.date],[listed.id,listed.amountCents,listed.date])
    assert.equal((await h.request(url,{as:delegate})).status,404)
+   assert.equal((await h.request(url,{as:otherResident})).status,404)
+   assert.equal((await h.request(url.replace(t.id,otherTenancy.id),{as:otherResident})).status,404)
    assert.equal((await h.request(url,{as:''})).status,401)
   }
 
