@@ -124,7 +124,7 @@ export async function journey() {
   assert.equal(changed.current.refundCents, 167499, 'the original approved amounts remain in the record')
   assert.ok(changed.current.approvedAt)
   assert.deepEqual(changed.items, [])
-  assert.match(await (await h.request(page)).text(), /Review required\. Deposit balance or inspection evidence changed/)
+  assert.match(await (await h.request(page)).text(), /Review required\. The lease, deposit balance or inspection evidence changed/)
   assert.equal((await h.command('deposit.approve', approval, { as: manager, status: 409 })).error, 'deposit_review_changed')
   assert.equal((await h.command('deposit.prepare', {
    tenancyId, basis: changed.basis, version: changed.version, proposalIds: [sink.id],
@@ -133,8 +133,20 @@ export async function journey() {
   assert.equal(revised.refundCents, 180000)
   assert.equal(revised.status, 'awaiting_approval')
   await h.restart()
-  assert.equal((await get()).history[0].status, 'stale')
+  assert.equal((await get()).history[0].status, 'superseded')
   assert.deepEqual((await journal()).entries, before.entries)
+
+  const archive = await (await h.request('/api/backup')).text()
+  const restored = await installation({ now: '2026-10-26T12:00:00.000Z' })
+  try {
+   await restored.formCommand('data.restore', { confirm: 'RESTORE', backup: new File([archive], 'deposit-review.rer') })
+   const data = (await restored.state(tenancyId)).depositDisposition
+   assert.equal(data.heldCents, 180000)
+   assert.deepEqual(data.current, (await get()).current)
+   assert.deepEqual(data.history, (await get()).history)
+  } finally {
+   await restored.close()
+  }
  } finally {
   await h.close()
  }

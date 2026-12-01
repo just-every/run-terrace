@@ -61,6 +61,8 @@ OPS-003: workflow commands. `workflow.template` (owner or every-portfolio manage
 | `term.amend` | termId, effective (after the term's last posted period), amount | Owner, portfolio manager, bookkeeper |
 | `charges.preview` | month (YYYY-MM); returns lines, missing terms and the fingerprint | Owner, portfolio manager, bookkeeper |
 | `charges.post` | month, fingerprint from the preview | Owner, portfolio manager, bookkeeper |
+| `deposit.prepare` | `tenancyId`, current `basis` and `version` from the deposit panel or `GET /api/state?tenancy=…`, and `proposalIds` for reviewed inspection deductions (empty for a full refund). Terrace calculates the held and refund amounts in cents. | Scoped owner, portfolio manager or bookkeeper with a human session |
+| `deposit.approve` | `tenancyId`, `reviewId`, `fingerprint` of the current prepared revision. A changed lease, journal liability or inspection basis requires a new revision. | Scoped owner or portfolio manager with a human session and ROLE-003 independence |
 | `inspection.create` | tenancyId, date, notes | Owner, portfolio manager, maintenance coordinator |
 | `inspection.photo` | inspectionId, version, file (multipart JPEG/PNG) | Owner, portfolio manager, maintenance coordinator |
 | `inspection.complete` | inspectionId, version, notes | Owner, portfolio manager, maintenance coordinator |

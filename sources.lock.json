@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "9084772f9dfb8ca94824d3e3245a200859aae1f1b625c94a2773e433fe35fade",
+      "sha256": "3617f5ab60ac3cab8f8a8654a64b9364dcb1a9ea101e153e3ff968d68a473827",
       "executable": false
     },
     "agent-surface.json": {
@@ -113,7 +113,7 @@
       "executable": false
     },
     "API.md": {
-      "sha256": "9cf7c085c7947fcd1d2549610160e610f7cb322ea75e243c499b272e1e41f3e2",
+      "sha256": "a7d9ffc18b1f8fea50d209e90ca87a889bde0ce538362fb7f0c5c85a4b1ca6c9",
       "executable": false
     },
     "base-copies.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "35656cd4283c6125c67ec834ecc6420418ec0eb3767e079c0a62896a8ed3f29c",
+      "sha256": "0b08b1b9a25a4c12ce67810b8e1d0bb6afe15584642fb194117ac419c423c843",
       "executable": false
     },
     "DEMO.md": {
@@ -469,7 +469,7 @@
       "executable": false
     },
     "docs/tenancies.md": {
-      "sha256": "3d52d782d871835b61631ee8060a0234ea77fc344b5fbcb803de000d6a8b23ac",
+      "sha256": "93260e9b6ce1237b8ab718491e8c7e6882441a61bfb3482a6375423c2b0bfe3c",
       "executable": false
     },
     "docs/trust-accounts.md": {
@@ -952,6 +952,10 @@
       "sha256": "01c3e649a75c2124643b7ddc6ea9971109ebb5a561c1f7924fff67d0ab91bf06",
       "executable": false
     },
+    "migrations/core/0119_deposit_dispositions.sql": {
+      "sha256": "b8cb7d9a9ce2832c384f4b95411d5873fe21a9d4751d4883869626a0ce8f5f79",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "d9ae36e9db2e9bd75e88a78688c3a94155aec155ce7213160ebfd101c93ff3c5",
       "executable": false
@@ -1289,7 +1293,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "84c258b161776acd85cce1b5686e04c1071a08fb5d8a951f75d0f55103dc20ad",
+      "sha256": "04a54f964790300a9a8092f09f89af7daaa2dad885df3187bc863aad108c4295",
       "executable": false
     },
     "rer-project.json": {
@@ -1313,7 +1317,7 @@
       "executable": false
     },
     "scripts/contract-docs.mjs": {
-      "sha256": "5868cf1012ca721203a1214457ae9e4f3b586c6e210e06c9f589ab7ba554d0ce",
+      "sha256": "e7348bd023fcbc673e927af2a218aaf4131afab2cbfa5792e81609d2906bdd07",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
@@ -4384,6 +4388,14 @@
       "sha256": "f4590c64f6f7e0a1bcfe7438d88530656488dd7c223c65f6968f3e81772bebcf",
       "executable": false
     },
+    "src/terrace/deposit-disposition-view.ts": {
+      "sha256": "0e87e031920fecfc27e8650e9ab8c13a0943026323d649278b2aa0a9afec7284",
+      "executable": false
+    },
+    "src/terrace/deposit-dispositions.ts": {
+      "sha256": "b0362785fc488ada8153a24b8efde3299bb297d2b66fb6801fe1a6c64228f6cf",
+      "executable": false
+    },
     "src/terrace/dispatch-mail.ts": {
       "sha256": "27024be1b0dd65b3d5a2167c9c9c0dd897436920e62efd4a12cfd6f51c6d175f",
       "executable": false
@@ -4449,7 +4461,7 @@
       "executable": false
     },
     "src/terrace/field-evidence-inspections.ts": {
-      "sha256": "19301e3076eea9cc4c377490a6c0f8e7cec9ecde4abbc5971f31a856468c80b5",
+      "sha256": "faa41d11138e13b94cadb47c48c16911c6c281ab815b4081d05f462d9b37f8e6",
       "executable": false
     },
     "src/terrace/field-evidence-media-portal.ts": {
@@ -5346,6 +5358,10 @@
     },
     "tests/demo.test.mjs": {
       "sha256": "5ed38e3081fc18be57e7ade7922e63efcb63bd08e2fd68c30323f70c28c99de2",
+      "executable": false
+    },
+    "tests/deposit-dispositions.mjs": {
+      "sha256": "f64c0e06b1f14dc1a67eebb9684129c0912395710c80cb671997c7f73b960c9f",
       "executable": false
     },
     "tests/dispatch-browser.mjs": {

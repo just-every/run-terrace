@@ -71,3 +71,19 @@ Owners, portfolio managers, bookkeepers and accountants can download original PD
 On a property-linked USD tenancy, **Cash and vacancy scenarios** compares repairing before listing with immediate marketing and a concession. Enter both plans’ dated, sourced assumptions, including zero values. Rent and an assumed renewal use the tenancy’s cadence; make-ready precedes letting for the repair plan and overlaps it for immediate marketing. Current approved property payables and the reserve requirement come from records. Opening cash and deposit balances are your assumptions, never inferred bank balances.
 
 **Compare cash and vacant days** shows ready dates, gross/expected collected rent, costs, reserves and planned distributions. Deposit liability cash stays separate. Expand **Change assumptions and recalculate** to test another vacancy assumption. A shortfall is a forecast, not permission to spend; no lease pricing, approvals or actual books change.
+
+## Review a security deposit after move-out
+
+Record the move-out and the USD deposit already received in the property ledger.
+In **Mobile condition inspections**, link the move-out checklist to the move-in
+inspection, capture the matching condition findings and originals, and have a
+manager review each proposed deduction. Normal wear, missing comparisons and
+disputed findings are held.
+
+On the ended tenancy, open **Security deposit disposition**. Select the reviewed
+deductions you intend to propose and prepare the disposition. Terrace subtracts
+the selected amounts from the recorded deposit liability, including any journal
+corrections. A manager approves the exact revision. Changed evidence requires
+another review, and earlier revisions remain visible. Approval leaves the full
+recorded liability open while the refund is pending. Keep external
+settlement records with your books.

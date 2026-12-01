@@ -77,7 +77,7 @@ export const depositEvidenceQuery = `
  WITH inspections AS (
   SELECT * FROM tt_inspections WHERE tenancy_id=?1 AND kind IN ('move_in','move_out')
  ), latest AS (
-  SELECT i.id,i.kind,i.entry_id,i.version,f.id AS capture_id,f.items
+  SELECT i.id,i.kind,i.entry_id,i.version,i.state,f.id AS capture_id,f.inspection_version,f.items
   FROM inspections i
   JOIN tt_inspection_captures f ON f.id=(
    SELECT id FROM tt_inspection_captures WHERE inspection_id=i.id ORDER BY inspection_version DESC,id DESC LIMIT 1
@@ -92,6 +92,8 @@ export const depositEvidenceQuery = `
   JOIN json_each(entry.items) b ON json_extract(b.value,'$.key')=p.item_key
   JOIN json_each(exit.items) a ON json_extract(a.value,'$.key')=p.item_key
   WHERE exit.kind='move_out' AND p.kind='deduction' AND p.decision='approved' AND p.amount_cents>0
+   AND entry.version=entry.inspection_version+1+(entry.state='completed')
+   AND exit.version=exit.inspection_version+1+(exit.state='completed')
    AND json_extract(b.value,'$.room')=json_extract(a.value,'$.room')
    AND json_extract(b.value,'$.asset')=json_extract(a.value,'$.asset')
    AND json_extract(b.value,'$.condition') IN ('good','worn')
@@ -109,7 +111,11 @@ export const depositEvidenceQuery = `
    )
  )
  SELECT json_object(
-  'captures',(SELECT json_group_array(json_array(id,version,capture_id)) FROM (SELECT * FROM latest ORDER BY id)),
+  'inspections',(SELECT json_group_array(json_array(id,version)) FROM (SELECT id,version FROM inspections ORDER BY id)),
+  'disputes',(SELECT json_group_array(id) FROM (
+   SELECT ack.id FROM tt_inspection_acknowledgements ack JOIN tt_inspection_captures f ON f.id=ack.capture_id
+   JOIN inspections i ON i.id=f.inspection_id WHERE ack.outcome='disputed' ORDER BY ack.id
+  )),
   'items',(SELECT json_group_array(json_object('id',id,'entryId',entryId,'exitId',exitId,'itemKey',itemKey,
    'room',room,'asset',asset,'before',before,'after',after,'amountCents',amountCents,'reason',reason))
    FROM (SELECT * FROM deductions ORDER BY id))

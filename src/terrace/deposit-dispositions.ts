@@ -24,23 +24,29 @@ async function inputs(c: Context, t: Row) {
  return { basis, sources, items, heldCents, rows, journalValue, evidenceValue }
 }
 
-function review(row: Row, basis: string) {
+function review(row: Row, basis: string, superseded = false) {
  const items: DepositFinding[] = JSON.parse(row.items)
+ const status = superseded ? 'superseded'
+  : row.basis !== basis ? 'stale'
+  : !row.approved_at ? 'awaiting_approval'
+  : row.refund_cents > 0 ? 'refund_pending' : 'disposition_pending'
  return {
   id: row.id as string, version: row.version as number, fingerprint: row.fingerprint as string,
   heldCents: row.held_cents as number, refundCents: row.refund_cents as number, items,
   preparedAt: row.prepared_at as string, approvedAt: row.approved_at as string | null,
   approvalLabel: row.approval_label as string | null,
-  status: row.basis !== basis ? 'stale' : row.approved_at ? 'refund_pending' : 'awaiting_approval',
+  status,
  }
 }
 
 export async function depositDispositionData(c: Context, t: Row) {
  if (c.actor.credential || !can(c, 'deposit.read') || !depositReviewOpen(c, t)) return null
  const { basis, sources, items, heldCents, rows } = await inputs(c, t)
- const [current, ...history] = rows.map(row => review(row, basis))
+ const [latest, ...previous] = rows
+ const current = latest ? review(latest, basis) : null
  return {
-  basis, sources, items, heldCents, version: current?.version ?? 0, current, history,
+  basis, sources, items, heldCents, version: current?.version ?? 0, current,
+  history: previous.map(row => review(row, basis, true)),
   mayPrepare: can(c, 'deposit.prepare'), mayApprove: can(c, 'deposit.approve'),
  }
 }

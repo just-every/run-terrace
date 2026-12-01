@@ -9,8 +9,13 @@ const line = (item: Review['items'][number]) =>
  `${e(item.room)} · ${e(item.asset)} · ${usd(item.amountCents)} (${e(item.before)} → ${e(item.after)})<br>${e(item.reason)}`
 
 function reviewSummary(row: Review) {
- const status = row.status === 'stale' ? 'Review required. Deposit balance or inspection evidence changed.'
-  : row.status === 'refund_pending' ? 'Approved amounts · Refund pending' : 'Awaiting manager approval'
+ const status = {
+  stale: 'Review required. The lease, deposit balance or inspection evidence changed.',
+  refund_pending: 'Approved amounts · Refund pending',
+  disposition_pending: 'Approved amounts · Disposition pending',
+  awaiting_approval: 'Awaiting manager approval',
+  superseded: 'Superseded by a later review',
+ }[row.status]
  return `<p><strong>${status}</strong></p><dl class="side-metrics"><div><dt>Held at review</dt><dd>${usd(row.heldCents)}</dd></div>
   <div><dt>Proposed deductions</dt><dd>${usd(row.heldCents - row.refundCents)}</dd></div>
   <div><dt>Proposed refund</dt><dd>${usd(row.refundCents)}</dd></div></dl>
@@ -26,11 +31,12 @@ export function depositDispositionSection(t: Row, data: Disposition | null) {
    (data.items.length ? `<fieldset><legend>Select supported inspection deductions</legend>${data.items.map(item =>
     `<label><input type="checkbox" name="deduction:${e(item.id)}"${current?.items.some(old => old.id === item.id) ? ' checked' : ''}> ${line(item)}</label>`).join('')}</fieldset>`
     : '<p>No current, supported inspection deductions. A full refund can be proposed.</p>') +
-   button('Prepare deposit disposition'), t.id)
+   button(current ? 'Prepare revised disposition' : 'Prepare deposit disposition'), t.id)
   : ''
  return `<section id="deposit-disposition"><h2>Security deposit disposition</h2>
-  <p>Open deposit liability <strong>${usd(data.heldCents)}</strong>. <a href="/app?tab=journal&amp;tenancy=${e(t.id)}">Open property ledger</a></p>
-  <p class="muted">Internal review of recorded USD deposits and approved move-out findings. New damage needs matching entry and exit originals. Disputed findings are held. The liability stays open until settlement is recorded separately.</p>
+  <p>Open deposit liability <strong>${usd(data.heldCents)}</strong>. <a href="/app?tab=journal&amp;fund=deposit&amp;tenancyId=${e(t.id)}">Open deposit ledger</a></p>
+  <p class="muted">Internal review of recorded USD deposits and approved move-out findings. New damage needs matching entry and exit originals. Disputed findings are held. Approval leaves the journal liability open.</p>
+  ${data.mayApprove ? `<p><a href="/app?tab=field&amp;tenancy=${e(t.id)}#mobile-inspections">Review inspection evidence and proposals</a></p>` : ''}
   ${current ? reviewSummary(current) : '<p>No disposition prepared.</p>'}
   ${current?.status === 'awaiting_approval' && data.mayApprove ? form('deposit.approve',
    hidden('reviewId', current.id) + hidden('fingerprint', current.fingerprint) + button('Approve exact deposit amounts'), t.id) : ''}
