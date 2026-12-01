@@ -5209,7 +5209,7 @@
       "executable": false
     },
     "test-budget.json": {
-      "sha256": "b93c1e638cd3127b26c7943b1f8686b2a58c544454627f9c709c4334557d8f90",
+      "sha256": "63b4088c2f986cfd2ce8fdf242889b9d452d23edfefd44a45f903d33482f6668",
       "executable": false
     },
     "tests/accessibility-browser.mjs": {
@@ -5665,7 +5665,7 @@
       "executable": false
     },
     "tests/scenarios.mjs": {
-      "sha256": "38783107131977c9590b2df9608b81fc4e68b2a084194ef0d541acacaa051c9b",
+      "sha256": "a33521422c5283bc295b526543a2bc9e9abe50f6e586e24f610164d78400c9da",
       "executable": false
     },
     "tests/shadow-run-browser.mjs": {
@@ -5709,7 +5709,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "12bf513507612f241702902a4e919f3ef0b643132784039da17e3af98cab7ff8",
+      "sha256": "5f65e456e4cc7074f24625e46a2840cc50ce0b76f1ab102bbfb05c30a0fbba94",
       "executable": false
     },
     "tests/trust-browser.mjs": {

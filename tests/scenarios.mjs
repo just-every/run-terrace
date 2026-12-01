@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
 
 const original=n=>({name:'reviewed-invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nReviewed '+n+'\n%%EOF').toString('base64')})
-/** REPORT-007 public-door comparison, folded into the existing integrated property journey. */
+/** REPORT-007 comparison and AGENT-002 approval and delay through public doors. */
 export async function journey({inspect,assets=false}={}) {
  const h=await installation({assets})
  try {
