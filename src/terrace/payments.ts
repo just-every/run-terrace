@@ -59,14 +59,15 @@ async function recordAchReturn(c:Context,p:Row,payment:Row,t:Row){
  c.source=redactSensitive(reference)
  const priorReturn=()=>one(c,"SELECT on_day,reference FROM tt_payment_events WHERE payment_id=? AND state='returned'",payment.id)
  const matches=(prior:Row|null)=>prior?.on_day===day&&prior?.reference===reference
- const result={id:payment.id,tenancyId:t.id,state:'returned',notice:'Bank return recorded; the original receipts remain in the ledger.'}
+ const result={id:payment.id,tenancyId:t.id,state:'returned',notice:'Bank return recorded. The original receipts remain in the ledger.'}
  const prior=await priorReturn()
  if(prior){
   insist(matches(prior),'already_returned','A bank return is already recorded for this payment.',409)
   return {...result,replay:true}
  }
  const settled=await one(c,"SELECT on_day FROM tt_payment_events WHERE payment_id=? AND state='settled' ORDER BY on_day DESC LIMIT 1",payment.id)
- insist(settled&&day>=settled.on_day&&day<=localDate(c.now,t.time_zone),'invalid_date','Return date must be on or after settlement and no later than today at the property.')
+ const property=await one(c,'SELECT p.time_zone FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.id=?',t.unit_id)
+ insist(settled&&day>=settled.on_day&&day<=localDate(c.now,property?.time_zone??t.time_zone),'invalid_date','Return date must be on or after settlement and no later than today at the property.')
  const allocations=await all(c,'SELECT receipt_id FROM tt_payment_allocations WHERE payment_id=? ORDER BY charge_id',payment.id)
  const writes=[tenancyGuard(c,t),
   guard(c,"EXISTS(SELECT 1 FROM tt_payments WHERE id=? AND method='ach' AND state='settled' AND version=?)",payment.id,payment.version),

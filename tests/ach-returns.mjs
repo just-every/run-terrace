@@ -4,13 +4,15 @@ import {editArchive} from './archive-edit.mjs'
 import {syntheticPack} from './rule-packs.mjs'
 
 export async function journey(){
- const h=await installation({now:'2026-10-15T12:00:00.000Z'})
+ const now='2026-10-16T05:00:00.000Z' // Still October 15 at the property.
+ const h=await installation({now})
  try{
   const portfolio=await h.command('portfolio.add',{name:'ACH return portfolio'})
   const outside=await h.command('portfolio.add',{name:'Outside portfolio'})
   const property=await h.command('property.add',{portfolioId:portfolio.id,name:'ACH return property',address:'10 Terrace Road, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})
   const unit=await h.command('unit.add',{propertyId:property.id,identifier:'A',bedrooms:2,bathrooms:1})
   const t=await h.command('tenancy.create',{...tenancyInput,unitId:unit.id})
+  await h.command('tenancy.timezone',{tenancyId:t.id,timeZone:'America/New_York'})
   const september=await h.command('rent.charge',{tenancyId:t.id,dueDate:'2026-09-01',amount:'700',description:'September rent',reference:'ACH-RENT-SEP'})
   const october=await h.command('rent.charge',{tenancyId:t.id,dueDate:'2026-10-01',amount:'300',description:'October rent',reference:'ACH-RENT-OCT'})
   const stages=[{minDaysPastDue:0,allowPartial:true,overpayment:'credit'}]
@@ -69,6 +71,9 @@ export async function journey(){
    before.receipts.map(r=>[r.id,-r.amount_cents,returnedOn,bankReference]).sort())
   assert.deepEqual(after.payments.payments[0].events.filter(e=>e.state==='returned').map(e=>[e.on_day,e.reference]),[[returnedOn,bankReference]])
   assert.doesNotMatch(await(await h.request(ledgerPage,books)).text(),/name="command" value="payment.return"/)
+  const access=await h.request('/api/resident-access?tenancyId='+t.id)
+  assert.equal(access.status,200)
+  assert.equal((await access.json()).receipts.filter(r=>r.reference===bankReference).length,2)
   const history=(await(await h.request('/api/history',accountant)).json()).rows.filter(row=>row.action==='payment.return')
   assert.deepEqual(history.map(r=>[r.subject,r.source,r.policy,r.tenancyId]),[[payment.id,bankReference,'bookkeeper v1',t.id]])
   const journal=(await(await h.request('/api/journal',accountant)).json()).entries
@@ -103,7 +108,7 @@ export async function journey(){
   assert.match(csv,/Recorded ACH return sources/)
   assert.match(csv,/BANK-RETURN-42.*1025\.00.*1000\.00/)
 
-  const archive=await(await h.request('/api/backup')).text(),fresh=await installation({now:'2026-10-15T12:00:00.000Z'})
+  const archive=await(await h.request('/api/backup')).text(),fresh=await installation({now})
   try{
    const invalid=await editArchive(archive,(table,row)=>{if(table==='tt_payment_events'&&row.state==='returned')row.on_day='2026-10-11'})
    await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([invalid],'invalid-return.rer')},{status:400})
