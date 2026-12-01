@@ -3,7 +3,8 @@ import {randomUUID} from 'node:crypto'
 import {installation,tenancyInput} from './api/harness.mjs'
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')
 export async function journey({inspect,assets=false}={}) {
- const r=await installation({assets,asyncDatabase:true,now:'2026-10-25T12:00:00Z'})
+ // Collect the multipart body before dispatch so an early refusal remains readable.
+ const r=await installation({assets,asyncDatabase:true,bufferedTransport:true,now:'2026-10-25T12:00:00Z'})
  try {
   const f=await r.command('portfolio.add',{name:'Repair homes'}),other=await r.command('portfolio.add',{name:'Other homes'})
   const p=await r.command('property.add',{portfolioId:f.id,name:'Alder Court',address:'1 Alder St, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})

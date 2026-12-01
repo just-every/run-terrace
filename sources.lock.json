@@ -5253,7 +5253,7 @@
       "executable": false
     },
     "tests/api/harness.mjs": {
-      "sha256": "5de2f87bc406935b7bb6fee049b6aefdd28309726ee664548288edefb45d4458",
+      "sha256": "936db9fe5c4a2bfc658ca2543321d0f68337b6c83c9088b649533d63484cbbe3",
       "executable": false
     },
     "tests/api/worker.ts": {
@@ -5557,7 +5557,7 @@
       "executable": false
     },
     "tests/portal-requests.mjs": {
-      "sha256": "1b302bb2b2d51dffe83bb06ffb037e2896798dfcb6f4a168ad79fe3fe298df26",
+      "sha256": "b855e8e834da1e0ffad5b97cd5aa2ea4a8c487b059a77f308d88cd5ff5110f28",
       "executable": false
     },
     "tests/portal-threads-browser.mjs": {
