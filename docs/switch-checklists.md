@@ -256,7 +256,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-003](#clause-acct-003) (missing)
+**Related replacements:** [ACCT-003](#clause-acct-003) (partial)
 
 **Official source:** [af-accounting](https://www.appfolio.com/property-manager/accounting-reporting), captured 2026-11-05; section “Holding Deposits”, [capture](switch-checklist-sources/af-accounting.txt) line 88.
 
@@ -4122,7 +4122,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Incoming rent and security-deposit accounting on the documented accounting surface remain unqualified.
 
-**Related replacements:** [ACCT-003](#clause-acct-003) (missing)
+**Related replacements:** [ACCT-003](#clause-acct-003) (partial)
 
 **Official source:** [bu-company](https://www.buildium.com/features/company-financials/), captured 2026-11-05; section “Company financials”, [capture](switch-checklist-sources/bu-company.txt) line 74.
 
@@ -8137,11 +8137,11 @@ Acceptance source SHA-256: `893e29feee775ab7a4943cf398731bc1cbfbca1758b856506e7d
 
 ### Clause ACCT-003
 
-**Receive hold and accrue security deposits — missing.**
+**Receive hold and accrue security deposits — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/deposits.mjs` (through `tests/payer-accounting.test.mjs`): pre-move-in and backdated external installments against dated approved signed terms, concurrent replay, scoped account refusal, exact liability and designated custody, unchanged rent, scoped resident acknowledgments, and complete receipt row restore with signed source validation. `migrations/core/0119_deposit_receipts.sql`; `src/terrace/deposits.ts`
 
-**Remaining clause gap:** Security-deposit liabilities, custody, receipts and interest rules are absent.
+**Remaining clause gap:** Counsel-reviewed collection, installment permissions, caps, statutory receipts, bank disclosures and interest await PORT-008. Owner-held custody, ownership transfer, ACCT-004 disposition and REPORT-007 deposit actuals remain open.
 
 Acceptance source SHA-256: `27c0eeb2ea23a3423953fd46e92fc59ac1a96f251856bca623d577ed9ed000c2`.
 

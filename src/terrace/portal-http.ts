@@ -1,3 +1,4 @@
+import {residentDepositReceipt} from './deposits'
 import {residentPreference,saveResidentPreference,residentOriginal,residentReceipt} from './resident-account'
 import {residentSettings} from './resident-settings-view'
 import {externalThreads,externalThreadPost,threadFile} from './portal-threads'
@@ -25,7 +26,7 @@ import { csv } from './exports'
 import { ownerStatementTable } from './owners'
 import { invoiceFile, ownerData, ownerPeriodStatement, residentCsv, residentData, vendorData } from './portal-data'
 import { COOKIE, current, portalContext, redeem, hash, linkExpiry, secret, type Portal } from './portal-session'
-import { acceptPage, failurePage, homePage, leasePage, ownerPage, shell, signinPage, statementPage, workPage } from './portal-view'
+import { acceptPage, depositReceiptPage, failurePage, homePage, leasePage, ownerPage, shell, signinPage, statementPage, workPage } from './portal-view'
 
 const headers = (extra: Record<string, string> = {}) => ({ 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'", ...extra })
 // A native POST needs its Origin header. no-referrer makes browsers send Origin: null on form navigation; strict-origin
@@ -36,7 +37,7 @@ const missing = (api: boolean) => api ? json({ error: 'not_found', message: 'Not
 const cookie = (env: Bindings, value: string, age: number) => `${COOKIE}=${value}; Path=/portal; HttpOnly; SameSite=Lax; Max-Age=${age}${env.AUTH_ORIGIN.startsWith('https') ? '; Secure' : ''}`
 
 export async function portalResponse(request: Request, env: Bindings): Promise<Response> {
- const url = new URL(request.url), now = new Date().toISOString(), path = url.pathname.replace(/\/$/, '') || '/portal', api = path.startsWith('/portal/api/') || ['/portal/receipt','/portal/lease-document','/portal/thread-file','/portal/resident-document','/portal/report', '/portal/statement', '/portal/transaction', '/portal/owner-statement', '/portal/owner-invoice', '/portal/invoice-file'].includes(path)
+ const url = new URL(request.url), now = new Date().toISOString(), path = url.pathname.replace(/\/$/, '') || '/portal', api = path.startsWith('/portal/api/') || ['/portal/receipt','/portal/deposit-receipt','/portal/lease-document','/portal/thread-file','/portal/resident-document','/portal/report', '/portal/statement', '/portal/transaction', '/portal/owner-statement', '/portal/owner-invoice', '/portal/invoice-file'].includes(path)
  try {
   if (url.origin !== env.AUTH_ORIGIN) return html(shell('Forbidden', '<p>The request origin does not match this installation.</p>'), 403)
   if (request.method === 'POST') insist(request.headers.get('origin') === env.AUTH_ORIGIN && request.headers.get('sec-fetch-site') !== 'cross-site', 'origin', 'Same-origin confirmation is required.', 403)
@@ -65,11 +66,17 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
   if (!portal) return api ? json({ error: 'unauthorized', message: 'Sign in first.' }, 401) : new Response(null, { status: 303, headers: headers({ location: '/portal/signin' }) })
   if (path === '/portal/signout') { await env.DB.prepare('UPDATE tt_portal_sessions SET revoked_at=? WHERE hash=?').bind(now, portal.sessionHash).run(); return new Response(null, { status: 303, headers: headers({ location: '/portal/signin', 'set-cookie': cookie(env, '', 0) }) }) }
   const c = portalContext(env.DB, portal, now, env.SESSION_SECRET), mine = (key: string, value: unknown) => portal.grants.find(g => g[key] === value)
-  if(['/portal/settings','/portal/api/preferences','/portal/lease-document','/portal/receipt'].includes(path)){
+  if(['/portal/settings','/portal/api/preferences','/portal/lease-document','/portal/receipt','/portal/deposit-receipt'].includes(path)){
    const tenancyId=request.method==='POST'?String(form.get('tenancyId')??''):url.searchParams.get('tenancyId')
    const g=portal.grants.find(g=>g.access==='resident'&&g.tenancy_id===tenancyId)
    if(!g)return missing(api)
    if(path==='/portal/lease-document'){insist(request.method==='GET','method','Use GET.',405);return await residentOriginal(c,g,url.searchParams.get('id')??'',url.searchParams.get('source')??'document')}
+   if(path==='/portal/deposit-receipt'){
+    insist(request.method==='GET','method','Use GET.',405)
+    const receipt=await residentDepositReceipt(c,g,url.searchParams.get('id'))
+    await recordRead(c,'portal.read:deposit-receipt',receipt.id)
+    return url.searchParams.get('format')==='json'?json(receipt):html(depositReceiptPage(portal.identity,receipt))
+   }
    if(path==='/portal/receipt'){
     insist(request.method==='GET','method','Use GET.',405)
     const d=await residentReceipt(c,g,url.searchParams.get('id')??'');await recordRead(c,'portal.read:receipt',d.receipt.id)

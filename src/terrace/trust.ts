@@ -5,6 +5,12 @@ import {split} from './owners'
 import {independence} from './dual-control'
 import {localDate} from './zones'
 export const TRUST_COMMANDS=['trust.account.add','trust.map','trust.assign','trust.prepare','trust.approve','trust.record']
+/** The journal assigns new cash to this mapping inside the posting transaction. */
+export const primaryDepositBank = (c:Context,propertyId:string) => one(c,`
+ SELECT a.id,a.name,a.bank_name,a.last4 FROM tt_trust_mappings m
+ JOIN tt_operating_accounts a ON a.id=m.bank_id
+ WHERE m.property_id=? AND m.fund='deposit' AND m.is_primary=1 AND a.purpose='deposit' AND a.currency='USD'
+`,propertyId)
 const balance=(c:Context,bank:string,property:string,owner:string,fund:string,day:string)=>one(c,'SELECT COALESCE(SUM(amount_cents),0) AS cents FROM tt_trust_cash WHERE bank_id=? AND property_id=? AND owner_key=? AND fund=? AND day<=?',bank,property,owner,fund,day)
 async function ownerReserve(c:Context,t:Row){
  const set=await one(c,'SELECT id FROM tt_ownership_sets WHERE property_id=? AND effective_from<=? ORDER BY effective_from DESC LIMIT 1',t.property_id,t.day)

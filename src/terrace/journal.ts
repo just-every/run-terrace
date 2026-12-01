@@ -6,6 +6,15 @@ export async function journalProperty(c:Context,value:unknown){
  const p=await one(c,'SELECT * FROM tt_properties WHERE id=?',text(value,'Property',100))
  insist(p&&reachesPortfolio(c,p.portfolio_id),'not_found','Property not found.',404);return p
 }
+export function depositReceiptPosting(c:Context,receipt:Row,ownerId:string,amountCents:number,reference:string){
+ const lines=[
+  {account:'cash',debit:amountCents,credit:0},
+  {account:'deposit_liability',debit:0,credit:amountCents}
+ ]
+ return sql(c,`INSERT INTO tt_journal(id,day,property_id,owner_key,tenancy_id,fund,source_kind,source_id,reference,lines,recorded_by,recorded_at)
+  VALUES(?,?,?,?,?,'deposit','deposit_receipt',?,?,?,?,?)`,
+  id(),receipt.received_on,receipt.property_id,ownerId,receipt.tenancy_id,receipt.id,reference,JSON.stringify(lines),c.actor.id,c.now)
+}
 async function entry(c:Context,value:unknown){
  const j=await one(c,'SELECT * FROM tt_journal WHERE id=?',text(value,'Entry',250));insist(j,'not_found','Journal entry not found.',404)
  if(j.property_id)await journalProperty(c,j.property_id);else everywhere(c)
@@ -40,7 +49,7 @@ export async function journalCommand(c:Context,command:string,p:Row):Promise<Row
  if(command==='journal.reverse'){
   const j=await entry(c,p.entryId)
   insist(!j.reversal_of,'reversal','Reverse the original, not its reversal.',409)
-  insist(!['hap_resident_effect','hap_pha_effect','hap_receipt','hap_charge','charge','receipt','reduction','bill','migration_bill_clearance','fee','refund','stock_receipt','stock_use','chargeback'].includes(j.source_kind),'source_door','Correct this entry through its source door; receipts use Reverse receipt.',409)
+  insist(!['hap_resident_effect','hap_pha_effect','hap_receipt','hap_charge','charge','receipt','reduction','bill','migration_bill_clearance','fee','refund','stock_receipt','stock_use','chargeback','deposit_receipt'].includes(j.source_kind),'source_door','Correct this entry through its source door; receipts use Reverse receipt.',409)
   const zone=j.property_id?(await journalProperty(c,j.property_id)).time_zone:c.zone??'UTC'
   insist(day>=j.day&&day<=localDate(c.now,zone),'invalid_date','A reversal cannot predate its original or be later than today at the property.')
   const reverse=JSON.parse(j.lines).map((l:Row)=>({account:l.account,debit:l.credit,credit:l.debit}))
