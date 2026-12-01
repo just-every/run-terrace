@@ -311,6 +311,9 @@ import file. Add other residents through Terrace's household screen after
 import. Handle leases without a fixed end date, ledger balances, deposits,
 documents and work separately.
 
+RentCheck's published Buildium sample maps three tenancies and holds two rows
+that share a unit and lease start with another resident in the file.
+
 [Buildium export walkthrough](https://help.getrentcheck.com/en/articles/5379970-downloading-units-and-residents-from-buildium) ·
 [Published example with export columns](https://help.getrentcheck.com/en/articles/10168467-uploading-residents-from-a-buildium-template) ·
 [Synthetic test fixture](../fixtures/buildium-tenants.csv)
