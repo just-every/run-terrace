@@ -2,7 +2,7 @@
 
 Use **Rent & arrears** for the selected tenancy's charges, recorded receipts and corrections. An owner, portfolio manager or bookkeeper records these entries and downloads statements. Members can read the ledger and prepare an arrears follow-up.
 
-Terrace records money already received elsewhere. Collection, bank reconciliation, trust accounting and disbursements stay in your existing systems.
+Terrace records money already received elsewhere. Monthly owner statements use reviewed bank statements to reconcile recorded book entries. Collection and disbursements stay in your existing systems.
 
 ## Add a rent charge
 
@@ -50,6 +50,14 @@ Under **Owner statement**, choose **Period start** and **Period end**, then sele
 The opening receivable uses entries dated before the period. Charge entries use their due date; receipts use their received date; reductions use the property-local day they were recorded. Closing receivable equals opening receivable plus period charges, minus period receipts and reductions.
 
 This is a record of rent receivables. It is not a statutory trust, owner disbursement, bank reconciliation or tax statement. Store and share the downloaded CSV with the same care as other tenant and owner records.
+
+## Publish a monthly owner statement
+
+Open **Properties → Owners → Review and publish monthly owner statements** as the signed-in installation owner. Select an owner and a completed month. For each property and fund with cash activity or an opening balance, designate the bank accounts and sign off on their monthly reconciliations. The review shows the owner's opening cash, inflows, outflows and closing cash alongside their reconciled beneficiary balance. Operating cash and security deposits appear separately.
+
+Review the recorded management fees, approved repairs and other expenses, dated reserve requirements and available operating cash. Approved expenses appear once as obligations. Only journaled cash movements affect closing cash. Choose **Publish to owner portal** to make the reviewed version available. For a correction, update the accounting sources and refresh the sign-off if the cash evidence changed. Review again, enter a reason and choose **Publish corrected version**. The portal keeps the original and marks it superseded.
+
+Owners open **Published monthly statements** on their portal property page and can download any published version as CSV. Invoice links are pinned to the reviewed originals and remain subject to current approval, invoice-date ownership and a live portal grant. Joint-owner originals remain with staff. Publication gives the owner portal access and sends no notification or payment.
 
 ## Resident statements and receipts
 

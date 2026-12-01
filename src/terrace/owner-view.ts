@@ -11,12 +11,13 @@ const pct = (bp: number) => `${(bp / 100).toFixed(2).replace(/\.00$/, '')}%`
 const w9 = (o: Row) => o.w9_status === 'received' ? `W-9 received ${usDate(o.w9_date)} · kept at ${e(o.w9_location)}` : o.w9_status === 'requested' ? `W-9 requested ${usDate(o.w9_date)}` : 'W-9 not requested'
 
 /** The directory: shown to the owner and all-portfolio staff (directory is null otherwise). edit: may add owners and record W-9 status; reports: may download statements. */
-export function ownerDirectory(directory: Row[] | null, edit: boolean, reports: boolean) {
+export function ownerDirectory(directory: Row[] | null, edit: boolean, reports: boolean, publish: boolean) {
  if (!directory) return ''
  const list = directory.length ? `<ul>${directory.map(o => `<li><strong>${e(o.legal_name)}</strong> · ${o.kind} · ${e(o.email)} · ${w9(o)}${edit ? `<details><summary>Record W-9</summary>${form('owner.w9', hidden('ownerId', o.id) + '<label>Status<select name="status"><option value="requested">Requested</option><option value="received">Received</option></select></label>' + field('Date', 'date', 'date', 'required') + field('Where the signed W-9 is kept (if received)', 'location') + '<button type="submit">Record W-9</button>')}</details>` : ''}</li>`).join('')}</ul>` : '<p class="muted">No owners yet.</p>'
  const add = edit ? `<details><summary>Add an owner</summary>${form('owner.add', '<label>Kind<select name="kind"><option value="individual">Individual</option><option value="entity">Entity</option></select></label>' + field('Legal name', 'legalName', 'text', 'required') + field('Email', 'email', 'email', 'required') + field('Mailing address', 'mailingAddress', 'text', 'required') + '<button type="submit">Add owner</button>')}</details>` : ''
  const statement = reports && directory.length ? `<form method="get" action="/api/owner-statement"><label>Owner<select name="ownerId">${directory.map(o => `<option value="${e(o.id)}">${e(o.legal_name)}</option>`).join('')}</select></label>${field('Period start', 'from', 'date', 'required')}${field('Period end', 'to', 'date', 'required')}<input type="hidden" name="format" value="csv"><button type="submit">Download allocation statement</button></form>` : ''
- return `<section class="owners"><h2>Owners</h2><p class="muted">W-9 status is recorded by staff. Terrace stores no taxpayer identification number and has not validated one.</p>${list}${add}${statement}</section>`
+ const monthly = publish ? '<p><a href="/app?tab=owner-statements">Review and publish monthly owner statements</a></p>' : ''
+ return `<section class="owners"><h2>Owners</h2><p class="muted">W-9 status is recorded by staff. Terrace stores no taxpayer identification number and has not validated one.</p>${list}${add}${statement}${monthly}</section>`
 }
 
 /** One property's owners: the share set in force today, earlier and later sets, and the agreement in force. */

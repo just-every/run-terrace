@@ -1,4 +1,4 @@
-// ACCT-012 foundation: a staff-only cash draft from authoritative, dated beneficiary postings.
+// ACCT-012 cash draft from authoritative, dated beneficiary postings.
 import {all,type Context,type Row} from './core'
 import {journalData} from './journal'
 import {banks,reconciliation} from './reconcile-data'
@@ -9,18 +9,26 @@ export async function statementCash(c:Context,ownerId:string,from:string,to:stri
   const cash=j.lines.filter((l:Row)=>cashAccounts.has(l.account)),debit=cash.reduce((n:number,l:Row)=>n+l.debit,0),credit=cash.reduce((n:number,l:Row)=>n+l.credit,0)
   g.closingCents+=debit-credit;g.liabilitiesCents+=j.lines.filter((l:Row)=>liabilityAccounts.has(l.account)).reduce((n:number,l:Row)=>n+l.credit-l.debit,0)
   if(j.day<from)g.openingCents+=debit-credit
-  else{g.inflowCents+=debit;g.outflowCents+=credit;g.lines.push({id:j.id,day:j.day,sourceKind:j.source_kind,sourceId:j.source_id,reference:j.reference,cashCents:debit-credit,postings:j.lines})}
+  else{g.inflowCents+=debit;g.outflowCents+=credit;g.lines.push({id:j.id,day:j.day,sourceKind:j.source_kind,sourceId:j.source_id,reference:j.reference,cashCents:debit-credit,cashInCents:debit,cashOutCents:credit,postings:j.lines})}
   groups.set(k,g)
  }
- const permitted=new Set((await banks(c)).map(b=>b.id)),maps=await all(c,'SELECT property_id,bank_id,fund FROM tt_trust_mappings'),statements=await all(c,'SELECT * FROM tt_reconcile_statements WHERE from_day=? AND to_day=?',from,to)
+ const permitted=new Set((await banks(c)).map(b=>b.id)),maps=await all(c,'SELECT property_id,bank_id,fund FROM tt_trust_mappings ORDER BY bank_id'),statements=await all(c,'SELECT * FROM tt_reconcile_statements WHERE from_day=? AND to_day=?',from,to)
+ const checks=new Map<string,Awaited<ReturnType<typeof reconciliation>>>()
  const rows:Row[]=[]
  for(const g of groups.values()){
   const accounts=maps.filter(m=>m.property_id===g.propertyId&&m.fund===g.fund),bankChecks:Row[]=[]
-  for(const m of accounts){if(!permitted.has(m.bank_id)){bankChecks.push({status:'unavailable in staff scope'});continue}const s=statements.find(s=>s.bank_id===m.bank_id),d=s?await reconciliation(c,s):null;bankChecks.push({bankId:m.bank_id,statementId:s?.id??null,status:d?.currentSignoff?'reconciled':'review required'})}
+  for(const m of accounts){
+   if(!permitted.has(m.bank_id)){bankChecks.push({status:'unavailable in staff scope'});continue}
+   const s=statements.find(s=>s.bank_id===m.bank_id)
+   if(s&&!checks.has(s.id))checks.set(s.id,await reconciliation(c,s))
+   const d=s?checks.get(s.id):undefined
+   bankChecks.push({bankId:m.bank_id,statementId:s?.id??null,status:d?.currentSignoff?'reconciled':'review required',
+    signoffId:d?.currentSignoff?.id??null,beneficiaryClosingCents:d?.beneficiaries.find(b=>b.propertyId===g.propertyId&&b.ownerId===ownerId&&b.fund===g.fund)?.cents??0})
+  }
   if(!accounts.length)bankChecks.push({status:'no designated bank account'})
   rows.push({...g,availableBeforeDistributionCents:g.fund==='operating'?Math.max(0,g.closingCents-g.reserveCents-Math.max(0,g.liabilitiesCents)):0,bankChecks})
  }
- return{status:'draft',published:false,currency:'USD',rows,boundary:'Staff cash draft only. No scheduled delivery, portal publication, distribution approval or receipt attachment bundle. Deposits remain separate; cash movement follows posted journal sources, and reserve requirements are not expenses.'}
+ return{status:'draft',published:false,currency:'USD',rows,boundary:'Staff cash draft. Deposits are separate. Cash movement follows posted journal sources. Reserve requirements reduce available cash.'}
 }
 export function statementCashTable(d:Awaited<ReturnType<typeof statementCash>>):(string|number)[][]{
  const usd=(n:number)=>(n/100).toFixed(2)

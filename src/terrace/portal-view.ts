@@ -4,6 +4,7 @@ import {APPOINTMENT_PROPOSAL_DECLARATION} from './portal-vendor-proposals'
 import { fontHead } from '../base/font-head'
 import { escape as e, money, type Row } from './core'
 import { usDate } from './format'
+import {monthlyStatementDetails,publicationVersions} from './owner-publication-view'
 
 const styles = ['shell', 'controls', 'content', 'pages'].map(n => `<link rel="stylesheet" href="/app/${n}.css">`).join('')
 const form = (action: string, body: string) => `<form method="post" action="${action}">${body}</form>`
@@ -28,9 +29,18 @@ export function leasePage(person: Row, d: Row, revoked = false) {
  const receipts = (d.receipts ?? []).map((r: Row) => `<tr><td>${usDate(r.date)}</td><td>${money(r.amountCents, cur)}</td><td>${r.amountCents>0?`<a href="${e(r.url)}">Download receipt (PDF)</a>`:''}</td></tr>`).join('')
  return shell(t.address, `${revoked ? '<div role="status" class="notice">Access revoked. That person’s open sessions have ended.</div>' : ''}<section><h2>Balance</h2><p><strong>${money(d.balanceCents, cur)}</strong>${d.arrearsCents > 0 ? ` · ${money(d.arrearsCents, cur)} past due` : ''}</p>${t.startDate ? `<p>Lease ${usDate(t.startDate)} to ${usDate(t.endDate)}${t.unit ? ` · Unit ${e(t.unit)}` : ''}</p>` : ''}<p><a href="/portal/statement?tenancyId=${encodeURIComponent(t.id)}">Download statement (CSV)</a></p>${d.access==='resident'?`<p><a href="/portal/card?tenancy=${e(t.id)}">Pay by card</a></p><form method="get" action="/portal/statement"><input type="hidden" name="tenancyId" value="${e(t.id)}"><label>Statement month<input type="month" name="month" required></label><button>View monthly statement</button></form>`:''}</section><section><h2>Charges</h2><div class="table-scroll" style="overflow-x:auto"><table class="resident-charges"><thead><tr><th scope="col">Due</th><th>Description</th><th>Amount</th><th>Balance</th></tr></thead><tbody>${charges || '<tr><td colspan="4">No charges.</td></tr>'}</tbody></table></div></section>${pha}${account}${d.receipts ? `<section><h2>Recorded payments</h2><div class="table-scroll" tabindex="0" aria-label="Recorded payments"><table><thead><tr><th>Date</th><th>Amount</th><th>Receipt</th></tr></thead><tbody>${receipts || '<tr><td colspan="3">No payments recorded.</td></tr>'}</tbody></table></div><p class="muted">${e(d.boundary)}</p></section>` : ''}${d.access === 'resident' ? `<section><h2>Repairs</h2><a href="/portal/repairs?tenancy=${e(t.id)}">Request a repair and track your reports</a></section>` : ''}${shared}`, person)
 }
-export function ownerPage(person: Row, d: Row, from: string, to: string) {
+export function ownerPage(person: Row, d: Row, from: string, to: string, publications:Row[]) {
  const props = d.properties.map((p: Row) => `<article><h3>${e(p.name)}</h3><p>${e(p.address)}</p><ul>${p.periods.map((x: Row) => `<li>${usDate(x.from)} to ${x.to ? usDate(x.to) : 'now'} · ${(x.shareBp / 100).toFixed(2)}% share</li>`).join('')}</ul>${p.payerBalances?`<h4>Separate payer balances</h4><p>Your resident receivable: ${money(p.payerBalances.residentCents,'USD')}; your PHA receivable: ${money(p.payerBalances.phaCents,'USD')}; combined: ${money(p.payerBalances.totalCents,'USD')}.</p><p>${e(p.payerBalances.boundary)}</p>`:''}</article>`).join('')
- return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section><section><h2>Statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)
+ return shell('Your properties', `<section><h2>Properties and ownership periods</h2>${props || '<p class="empty">You hold no property share right now.</p>'}</section>
+ <section><h2>Published monthly statements</h2>${publications.length?publicationVersions(publications):'<p>No monthly statements have been published for you.</p>'}</section>
+ <section><h2>Allocation statement</h2><form method="get" action="/portal/owner-statement"><label>From<input type="date" name="from" value="${e(from)}" required></label><label>To<input type="date" name="to" value="${e(to)}" required></label><button type="submit">View statement</button><button type="submit" name="format" value="csv" class="secondary">Download CSV</button></form></section>`, person)
+}
+export function monthlyOwnerStatementPage(person:Row,s:Row){
+ const state=s.version===s.latestVersion?'Current version':`Superseded by version ${s.latestVersion}`
+ const name=`Version ${s.version} · ${state} · Published ${usDate(s.publishedAt)}`
+ return shell('Monthly owner statement',`<section><p><a href="/portal/owner">Back to your properties</a></p>
+ <p>${e(name)}</p><p><a href="/portal/owner-statement?month=${e(s.month)}&amp;version=${s.version}&amp;format=csv">Download statement CSV</a></p>
+ ${s.history.length>1?publicationVersions(s.history,s.version):''}</section>${monthlyStatementDetails(s,s.invoices,true)}`,person)
 }
 export function statementPage(person: Row, s: Row) {
  const rows = s.rows.map((r: Row) => `<tr><td>${usDate(r.date)}</td><td>${e(r.property)}</td><td>${e(r.address)}</td><td>${money(r.allocatedCents, r.currency === 'unconfirmed' ? 'USD' : r.currency)}</td><td>${money(r.netCents, r.currency === 'unconfirmed' ? 'USD' : r.currency)}</td></tr>`).join('')

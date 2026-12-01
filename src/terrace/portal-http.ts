@@ -3,6 +3,9 @@ import {residentSettings} from './resident-settings-view'
 import {externalThreads,externalThreadPost,threadFile} from './portal-threads'
 import {externalThreadView} from './portal-thread-view'
 import {ownerInvoiceFile,ownerInvoices} from './owner-invoices'
+import {ownerPublicationHistory} from './owner-publication-records'
+import {publishedOwnerStatement} from './owner-publications'
+import {monthlyStatementCsv} from './owner-publication-view'
 import {deliveryDocument} from './resident-deliveries'
 import {residentDocumentResponse} from './resident-delivery-http'
 import {residentPdf} from './resident-pdf'
@@ -25,7 +28,7 @@ import { csv } from './exports'
 import { ownerStatementTable } from './owners'
 import { invoiceFile, ownerData, ownerPeriodStatement, residentCsv, residentData, vendorData } from './portal-data'
 import { COOKIE, current, portalContext, redeem, hash, linkExpiry, secret, type Portal } from './portal-session'
-import { acceptPage, failurePage, homePage, leasePage, ownerPage, shell, signinPage, statementPage, workPage } from './portal-view'
+import { acceptPage, failurePage, homePage, leasePage, monthlyOwnerStatementPage, ownerPage, shell, signinPage, statementPage, workPage } from './portal-view'
 
 const headers = (extra: Record<string, string> = {}) => ({ 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'", ...extra })
 // A native POST needs its Origin header. no-referrer makes browsers send Origin: null on form navigation; strict-origin
@@ -184,9 +187,18 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
   }
   if (['/portal/owner', '/portal/api/owner', '/portal/api/owner-invoices', '/portal/owner-statement'].includes(path)) {
    if (!ownerGrant) return missing(api)
+   if(path==='/portal/owner-statement'&&url.searchParams.has('month')){
+    const statement=await publishedOwnerStatement(c,ownerGrant.owner_id,url.searchParams.get('month'),url.searchParams.get('version'))
+    const format=url.searchParams.get('format')??'html'
+    await recordRead(c,'portal.read:owner-statement',`${ownerGrant.owner_id} ${statement.month} v${statement.version}`)
+    if(format==='csv')return new Response(csv(monthlyStatementCsv(statement)),{headers:headers({
+     'content-type':'text/csv;charset=utf-8','content-disposition':`attachment; filename="terrace-owner-${statement.month}-v${statement.version}.csv"`,
+    })})
+    return format==='json'?json(statement):html(monthlyOwnerStatementPage(portal.identity,statement))
+   }
    const d = await ownerData(c, ownerGrant.owner_id), today = now.slice(0, 10), first = d.properties.flatMap(p => p.periods.map(x => x.from)).sort()[0] ?? today
    if (path === '/portal/api/owner') return json(d)
-   if (path === '/portal/owner') return html(ownerPage(portal.identity, d, first, today))
+   if (path === '/portal/owner') return html(ownerPage(portal.identity, d, first, today, await ownerPublicationHistory(c,ownerGrant.owner_id)))
    const from = url.searchParams.get('from') ?? first, to = url.searchParams.get('to') ?? today, base = await ownerPeriodStatement(c, ownerGrant.owner_id, from, to), s = {...base,invoices:await ownerInvoices(c,ownerGrant.owner_id,base.expenses)}, format = url.searchParams.get('format') ?? 'html'
    if(path==='/portal/api/owner-invoices'){await recordRead(c,'portal.read:owner-invoices',ownerGrant.owner_id);return json({invoices:s.invoices})}
    await recordRead(c, 'portal.read:owner-statement', `${ownerGrant.owner_id} ${s.from}..${s.to}`)

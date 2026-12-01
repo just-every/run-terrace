@@ -75,5 +75,15 @@ export async function billData(c: Context) {
 }
 export async function ownerExpenses(c: Context,ownerId: string,propertyIds: string[],from: string,to: string) {
  if(!propertyIds.length)return []
- return all(c,`SELECT x.*,p.name AS property,b.invoice_number,v.name AS supplier FROM tt_bill_expenses x JOIN tt_bills b ON b.id=x.bill_id AND b.version=x.version AND b.state='payable' JOIN tt_properties p ON p.id=x.property_id JOIN tt_vendors v ON v.id=b.vendor_id WHERE x.owner_id=? AND x.day BETWEEN ? AND ? AND x.property_id IN (${propertyIds.map(()=>'?').join(',')}) ORDER BY x.day,b.invoice_number`,ownerId,from,to,...propertyIds)
+ return all(c,`SELECT x.*,p.name AS property,b.invoice_number,v.name AS supplier,
+  CASE WHEN EXISTS(SELECT 1 FROM json_each(r.terms,'$.allocations') a
+     WHERE json_extract(a.value,'$.propertyId')=x.property_id AND json_extract(a.value,'$.jobId') IS NOT NULL)
+   OR (json_array_length(r.terms,'$.allocations')=1 AND EXISTS(SELECT 1 FROM json_each(r.terms,'$.lines') l
+     WHERE lower(json_extract(l.value,'$.code')) IN ('repair','repairs','maintenance')))
+   THEN 'Repair' ELSE 'Property expense' END AS category
+  FROM tt_bill_expenses x JOIN tt_bills b ON b.id=x.bill_id AND b.version=x.version AND b.state='payable'
+  JOIN tt_bill_revisions r ON r.bill_id=x.bill_id AND r.version=x.version
+  JOIN tt_properties p ON p.id=x.property_id JOIN tt_vendors v ON v.id=b.vendor_id
+  WHERE x.owner_id=? AND x.day BETWEEN ? AND ? AND x.property_id IN (${propertyIds.map(()=>'?').join(',')})
+  ORDER BY x.day,b.invoice_number,x.property_id,x.id`,ownerId,from,to,...propertyIds)
 }
