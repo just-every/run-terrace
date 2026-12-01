@@ -153,7 +153,7 @@
       "executable": false
     },
     "docs/adapting-terrace.md": {
-      "sha256": "53f307046bc4e8b9cdb91714d25203c763c4ae26b9cd299660f7161060aa9790",
+      "sha256": "e62a2ba8129824d2f2bc6958e926233920ea16f6b6d9a0eed993d04f5c33cd47",
       "executable": false
     },
     "docs/agent-door-adoption.md": {
@@ -493,7 +493,7 @@
       "executable": false
     },
     "examples/atlas-robotics/branding.patch": {
-      "sha256": "b480d16ec517a453e568bac2842b71e8e567544d07748d27ac86b6c755362d9e",
+      "sha256": "928a1180cd031278b162ff2853c506d818069535548c3133222b10f6cafe9224",
       "executable": false
     },
     "examples/atlas-robotics/commissioning-report.json": {
@@ -501,7 +501,7 @@
       "executable": false
     },
     "examples/atlas-robotics/README.md": {
-      "sha256": "2b557dbe2692330669ff55ad044238e484ae4ad1b4b8ebf15cacdeeca03b53bc",
+      "sha256": "527aadce52d5db25420ada582e9049f13d0a0c20bc27c2a9bb269d363ac1aa58",
       "executable": false
     },
     "examples/atlas-robotics/renewal-template.json": {

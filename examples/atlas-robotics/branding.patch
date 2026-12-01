@@ -7,19 +7,6 @@
 +  "name": "Atlas Robotics Housing",
 +  "primaryColor": "#005C55"
  }
---- a/src/identity.ts
-+++ b/src/identity.ts
-@@ -6,8 +6,8 @@
- export const identity: EditionIdentity = {
-   product: branding.name,
-   deployment: branding.name,
--  purpose: '{deployment} keeps leases, rent, repairs and owner statements in one place.',
--  tagline: 'Rent in. Repairs done. Owners informed.',
-+  purpose: '{deployment} coordinates short-term staff housing for warehouse robot deployments.',
-+  tagline: 'Housing for Atlas field teams.',
-   signInPath: '/signin',
-   // The run site `rer deploy --site` publishes (deploy-site.json).
-   runSite: 'https://run-terrace.com',
 --- a/public/rer-theme.css
 +++ b/public/rer-theme.css
 @@ -8,8 +8,8 @@

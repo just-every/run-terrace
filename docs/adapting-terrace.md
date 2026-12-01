@@ -9,8 +9,10 @@ branding, a custom field with a filtered export, and a renewal workflow.
 
 - **Branding.** The installer writes the public name and colour to
   `src/branding.json` from `APP_NAME` and `PRIMARY_COLOR`. In a Git checkout
-  you can edit that file directly. The lobby's purpose and tagline come
-  from `src/identity.ts`. To change the visual accent, review
+  you can edit that file directly. The installed lobby reads its name and
+  colour through `src/identity.ts` and uses the shared setup and sign-in copy
+  in `src/base/lobby.ts`. The signed-in app's introductory line is in
+  `src/terrace/view.ts`. To change the visual accent, review
   `public/rer-theme.css` and the shared palette in `public/fonts/fonts.css`.
   Check the installed lobby, setup, sign-in and signed-in app separately.
   Check the resident-facing pages your installation actually uses. Some views

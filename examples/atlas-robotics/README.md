@@ -17,15 +17,14 @@ git apply examples/atlas-robotics/branding.patch
 rer dev
 ```
 
-To commit the branding, stage the five changed files, run
+To commit the branding, stage the four changed files, run
 `node scripts/edition-authoring/cli.mjs lock` and
 `node scripts/edition-authoring/cli.mjs check`, then include the regenerated
 `sources.lock.json` in the commit.
 
 Finish owner setup privately. Look for **Atlas Robotics Housing** and a
 deep teal accent on the lobby, setup and sign-in, and for the Atlas housing
-copy in the signed-in app. The patch uses the existing branding file,
-lobby identity and theme tokens. The operator app's title, wordmark and
+copy in the signed-in app. The patch uses the existing branding file and theme tokens. The operator app's title, wordmark and
 introductory line needed an edit in `src/terrace/view.ts`. This example
 covers the installed Facilities workflow. The Terrace run site and
 resident-facing application and portal journeys are outside this example.
