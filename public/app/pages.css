@@ -98,6 +98,7 @@
 
 /* Keep quote columns whole and agent attribution readable on a phone. */
 .work-quotes{min-width:620px;overflow-wrap:normal}
+.completion .pill{max-width:100%;white-space:normal}
 @media(max-width:650px){
  .history-table,.history-table tbody{display:block}.history-table thead{display:none}
  .history-table tr{display:grid;grid-template-columns:minmax(0,1fr);padding:16px 0;border-bottom:1px solid var(--rule)}

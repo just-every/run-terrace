@@ -104,11 +104,17 @@ export async function ownerRepairPhoto(c: Context, ownerId: string, jobId: strin
  return repair ? repairCompletionPhoto(c, repair, photoId) : null
 }
 
+// A payee correction must not give the new supplier any files retained under the former supplier.
+const vendorInvoiceFiles=`FROM tt_bill_attachments a
+ JOIN tt_bills b ON b.id=a.bill_id
+ JOIN tt_bill_revisions r ON r.bill_id=a.bill_id AND r.version=a.version
+ WHERE b.vendor_id=? AND json_extract(r.terms,'$.vendorId')=b.vendor_id`
+
 /** Approved or sent work currently assigned to the vendor, and the vendor's own bills with their original files. */
 export async function vendorData(c: Context, vendorId: string) {
  const jobs = await all(c, "SELECT j.id,j.version,j.title,j.scope,j.checklist,j.state,j.due_date,j.estimate_cents,j.trade,t.address,t.time_zone FROM tt_maintenance_jobs j JOIN tt_tenancies t ON t.id=j.tenancy_id WHERE j.vendor_id=? AND j.state IN ('approved','sent') AND t.erased_at IS NULL ORDER BY j.due_date,j.id", vendorId)
  const bills = await all(c, 'SELECT b.id,b.invoice_number,b.day,b.state,b.version,(SELECT terms FROM tt_bill_revisions r WHERE r.bill_id=b.id AND r.version=b.version) AS terms FROM tt_bills b WHERE b.vendor_id=? ORDER BY b.day DESC,b.id', vendorId)
- const files = await all(c, 'SELECT a.id,a.bill_id,a.name,a.type,a.sha256 FROM tt_bill_attachments a JOIN tt_bills b ON b.id=a.bill_id WHERE b.vendor_id=? ORDER BY a.recorded_at', vendorId)
+ const files = await all(c, `SELECT a.id,a.bill_id,a.name,a.type,a.sha256 ${vendorInvoiceFiles} ORDER BY a.recorded_at`, vendorId)
  return {
   appointmentProposals:await vendorAppointmentProposals(c,vendorId),
   responses: await vendorResponses(c,vendorId),
@@ -119,5 +125,5 @@ export async function vendorData(c: Context, vendorId: string) {
  }
 }
 export async function invoiceFile(c: Context, vendorId: string, fileId: string) {
- return one(c, 'SELECT a.name,a.type,a.bytes,a.sha256 FROM tt_bill_attachments a JOIN tt_bills b ON b.id=a.bill_id WHERE a.id=? AND b.vendor_id=?', fileId, vendorId)
+ return one(c, `SELECT a.name,a.type,a.bytes,a.sha256 ${vendorInvoiceFiles} AND a.id=?`, vendorId, fileId)
 }

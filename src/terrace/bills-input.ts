@@ -3,6 +3,17 @@ import { all, cents, date, guard, insist, one, reachesPortfolio, sha256, sql, te
 export const BILL_COMMANDS = ['bill.create','bill.revise','bill.attach','bill.owner','bill.approve','bill-template.create','bill-template.revise','bill-template.approve','bill-template.run']
 export const digest = (v: unknown) => sha256(new TextEncoder().encode(JSON.stringify(v)))
 export const zero = (v: unknown) => !v || /^0(\.0{1,2})?$/.test(String(v)) ? 0 : cents(v)
+function lineMatch(line: Row, allocations: Row[]) {
+ const propertyId=line.propertyId ? text(line.propertyId,'Line allocation property',100) : allocations.length===1 ? allocations[0].propertyId : null
+ insist(!propertyId||allocations.some(a=>a.propertyId===propertyId),'invalid_input','Use a property allocated on this bill for each line.')
+ const invoiceLocation=line.invoiceLocation ? text(line.invoiceLocation,'Location in the original invoice',200) : null
+ insist(!invoiceLocation||!/[|\r\n]/.test(invoiceLocation),'invalid_input','Give the invoice location on one line without a pipe.')
+ const source=String(line.workSource??'').trim()
+ insist(['','quote','labor','materials'].includes(source),'invalid_input','Use quote, labor or materials for the work source.')
+ const minutes=line.laborMinutes===undefined||line.laborMinutes===null||line.laborMinutes==='' ? null : Number(String(line.laborMinutes))
+ insist(minutes===null||(source==='labor'&&Number.isSafeInteger(minutes)&&minutes>0),'invalid_input','Billed labor is a positive whole number of minutes.')
+ return {propertyId,invoiceLocation,source:source||null,minutes}
+}
 export function array(v: unknown, label: string): Row[] {
  if (typeof v === 'string') { try { v = JSON.parse(v) } catch { insist(false,'invalid_input',`${label} must be a JSON array.`) } }
  insist(Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(x=>x && typeof x==='object' && !Array.isArray(x)),'invalid_input',`Give 1 to 50 ${label}.`)
@@ -22,8 +33,12 @@ export const billGuard = (c: Context, b: Row) => guard(c,'EXISTS(SELECT 1 FROM t
 export async function input(c: Context, p: Row, template = false) {
  const v = await one(c,'SELECT id,name FROM tt_vendors WHERE id=?',text(p.vendorId,'Supplier',100))
  insist(v,'not_found','Supplier not found. Add the supplier to Vendors first.',404)
- const sourceLines = p.lines ?? (String(p.lineItems ?? '').split('\n').filter(Boolean).map(s => { const [description,code,amount,tax] = s.split('|').map(x => x.trim()); return {description,code,amount,tax} }))
- const lines = array(sourceLines,'line items').map(l => ({description:text(l.description,'Line description',500),code:text(l.code,'Expense coding',100),amountCents:cents(l.amount),taxCents:zero(l.tax)}))
+ const sourceLines = array(p.lines ?? (String(p.lineItems ?? '').split('\n').filter(s=>s.trim()).map(s => {
+  const [description,code,amount,tax,invoiceLocation,workSource,laborMinutes,propertyId,...extra]=s.split('|').map(x=>x.trim())
+  insist(!extra.length,'invalid_input','Each invoice row has at most eight fields.')
+  return {description,code,amount,tax,invoiceLocation,workSource,laborMinutes,propertyId}
+ })),'line items')
+ const lines = sourceLines.map(l => ({description:text(l.description,'Line description',500),code:text(l.code,'Expense coding',100),amountCents:cents(l.amount),taxCents:zero(l.tax)}))
  const totalCents = lines.reduce((s,l) => s+l.amountCents+l.taxCents,0)
  insist(Number.isSafeInteger(totalCents) && totalCents <= 100000000,'invalid_money','Bill total must be at most 1,000,000.00.')
  const source = p.allocations ?? Object.keys(p).filter(k => k.startsWith('allocation:') && zero(p[k]) > 0).map(k => ({propertyId:k.slice(11),amount:p[k],jobId:p['job:'+k.slice(11)] || null,costClass:p['costClass:'+k.slice(11)],assetId:p['asset:'+k.slice(11)]||null}))
@@ -31,6 +46,7 @@ export async function input(c: Context, p: Row, template = false) {
  insist(new Set(allocations.map(a => a.propertyId)).size===allocations.length && allocations.reduce((s,a) => s+a.amountCents,0)===totalCents,'allocation_total','Each property appears once and allocated amounts must total the invoice including tax.')
  const terms: Row = {vendorId:v.id,supplier:v.name,invoiceNumber:text(p.invoiceNumber,'Invoice number or recurring reference prefix',100),day:date(p.date ?? p.starts,'Invoice date'),lines,allocations,totalCents,currency:'USD'}
  await scopes(c,terms)
+ if(!template&&allocations.some(a=>a.jobId))terms.lines=lines.map((l,i)=>({...l,match:lineMatch(sourceLines[i],allocations)}))
  for(const a of allocations)if(a.assetId){
   const asset=await one(c,'SELECT a.id FROM tt_assets a JOIN tt_units u ON u.id=a.unit_id WHERE a.id=? AND u.property_id=?',a.assetId,a.propertyId)
   insist(asset,'not_found','Asset not found for this property.',404)

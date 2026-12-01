@@ -19,7 +19,7 @@ export async function fixture(h) {
  return {f,p,u,t,i,v,j,b}
 }
 export async function journey({assets=false,inspect}={}) {
- const h=await installation({assets}),fresh=await installation()
+ const h=await installation({assets,bufferedTransport:true}),fresh=await installation({bufferedTransport:true})
  try {
   const f=await fixture(h),{t,i,j,b}=f
   const video=await readFile(new URL('./fixtures/inspection-walkthrough.mp4',import.meta.url))

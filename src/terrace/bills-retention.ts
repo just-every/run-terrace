@@ -1,12 +1,17 @@
 /** Vendor bills are property accounting. Work-linked resident subjects survive removal of their work order. */
-import { all, guard, insist, sql, type Context, type Row } from './core'
+import { all, guard, insist, one, sql, type Context, type Row } from './core'
+const liveWorkSubject = `SELECT j.tenancy_id FROM tt_maintenance_jobs j
+ JOIN tt_tenancies t ON t.id=j.tenancy_id JOIN tt_units u ON u.id=t.unit_id
+ WHERE j.id=? AND u.property_id=? AND t.erased_at IS NULL`
 export async function billSubjects(c:Context,key:string,terms:Row,kind='bill') {
- const ids=new Set<string>()
- for(const a of terms.allocations) if(a.jobId) {
-  const rows=await all(c,'SELECT tenancy_id FROM tt_maintenance_jobs WHERE id=?',a.jobId)
-  for(const j of rows)ids.add(j.tenancy_id)
+ const ids=new Set<string>(),guards:D1PreparedStatement[]=[]
+ for(const {jobId,propertyId} of terms.allocations) if(jobId) {
+  const job=await one(c,liveWorkSubject,jobId,propertyId)
+  insist(job,'not_found','Work order not found for this property.',404)
+  ids.add(job.tenancy_id)
+  guards.push(guard(c,`EXISTS(${liveWorkSubject} AND j.tenancy_id=?)`,jobId,propertyId,job.tenancy_id))
  }
- return [...ids].map(t=>sql(c,'INSERT INTO tt_bill_subjects(kind,entity_id,tenancy_id) VALUES(?,?,?) ON CONFLICT DO NOTHING',kind,key,t))
+ return [...guards,...[...ids].map(t=>sql(c,'INSERT INTO tt_bill_subjects(kind,entity_id,tenancy_id) VALUES(?,?,?) ON CONFLICT DO NOTHING',kind,key,t))]
 }
 export async function billRetentionDay(c:Context,tenancyId:string) {
  const rows=await all(c,"SELECT b.day FROM tt_bill_subjects s JOIN tt_bills b ON s.entity_id=b.id AND s.kind='bill' WHERE s.tenancy_id=? UNION ALL SELECT json_extract(t.terms,'$.starts') AS day FROM tt_bill_subjects s JOIN tt_bill_templates t ON s.entity_id=t.id AND s.kind='template' WHERE s.tenancy_id=?",tenancyId,tenancyId)
@@ -19,7 +24,7 @@ export async function billSharedHolds(c:Context,tenancyId:string) {
  const rows=await all(c,`SELECT DISTINCT h.class FROM tt_bill_subjects own JOIN tt_bill_subjects other ON other.kind=own.kind AND other.entity_id=own.entity_id JOIN tt_legal_holds h ON h.tenancy_id=other.tenancy_id WHERE own.tenancy_id=? AND other.tenancy_id<>? AND h.released_at IS NULL AND h.class IN ('all','accounting')`,tenancyId,tenancyId)
  return rows.map(r=>({class:r.class,reason:'Shared vendor accounting evidence is under another subject’s legal hold'}))
 }
-const retained=(t:Row,key:string)=>({...t,invoiceNumber:key,...('purpose'in t?{purpose:'Retained accounting record'}:{}),lines:t.lines.map((l:Row)=>({...l,description:'Retained accounting record',code:'retained-expense'}))})
+const retained=(t:Row,key:string)=>({...t,invoiceNumber:key,...('purpose'in t?{purpose:'Retained accounting record'}:{}),lines:t.lines.map((l:Row)=>({...l,description:'Retained accounting record',code:'retained-expense',...(l.match?{match:{...l.match,invoiceLocation:null}}:{})}))})
 /** Call only after accounting retention/holds permit and while tt_erasure_work contains this subject.
  * Numeric/date/payee/share evidence and original fingerprints remain. Invoice bytes and personal free text go.
  */

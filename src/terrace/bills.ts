@@ -26,6 +26,7 @@ export async function prepareBill(c: Context,p: Row) {
  const terms=await input(c,p),key=id();await unique(c,terms)
  const a=await attachment(c,key,1,p.original??p.invoice,true)
  terms.attachments=[{id:a.id,sha256:a.sha}]
+ terms.invoiceSource=terms.attachments[0]
  const sha=await digest(terms)
  return {key,terms,statements:[guard(c,"NOT EXISTS(SELECT 1 FROM tt_bill_revisions WHERE json_extract(terms,'$.vendorId')=? AND lower(json_extract(terms,'$.invoiceNumber'))=?)",terms.vendorId,terms.invoiceNumber.toLowerCase()),sql(c,'INSERT INTO tt_bills(id,vendor_id,invoice_number,invoice_key,day,prepared_by,revised_by,created_at) VALUES(?,?,?,?,?,?,?,?)',key,terms.vendorId,terms.invoiceNumber,terms.invoiceNumber.toLowerCase(),terms.day,c.actor.id,c.actor.id,c.now),revision(c,key,1,terms,sha),...await billSubjects(c,key,terms),...a.statements]}
 }
@@ -42,9 +43,22 @@ export async function billCommand(c: Context,command: string,p: Row): Promise<Ro
  insist(Number(p.version)===b.version,'conflict','Reload the current bill revision.',409)
  if(command==='bill.revise'||command==='bill.attach') {
   const terms=command==='bill.revise'?{...await input(c,p),attachments:b.parsed.attachments??[]}:structuredClone(b.parsed)
+  if(command==='bill.revise') {
+   for(const a of b.parsed.allocations)if(a.jobId) {
+    insist(terms.allocations.some((next:Row)=>next.propertyId===a.propertyId&&next.jobId),
+     'work_link_required','Keep a linked work order on each existing repair allocation when revising this invoice.',409)
+   }
+  }
   await unique(c,terms,b.id)
-  const version=b.version+1,a=command==='bill.attach'?await attachment(c,b.id,version,p.attachment??p.invoice,false):null
-  if(a)terms.attachments=[...(terms.attachments??[]),{id:a.id,sha256:a.sha}]
+  const version=b.version+1,corrected=p.correctedOriginal??(p.correctedInvoice instanceof File&&p.correctedInvoice.name?p.correctedInvoice:null)
+  const a=command==='bill.attach'?await attachment(c,b.id,version,p.attachment??p.invoice,false):corrected?await attachment(c,b.id,version,corrected,true):null
+  const previous=b.parsed.invoiceSource??(await one(c,'SELECT id,sha256 FROM tt_bill_attachments WHERE bill_id=? AND original=1 ORDER BY version DESC LIMIT 1',b.id))
+  if(a){
+   const kept=(terms.attachments??[]).filter((x:Row)=>command!=='bill.revise'||x.id!==previous?.id)
+   terms.attachments=[...kept,{id:a.id,sha256:a.sha}]
+  }
+  if(command==='bill.revise'&&a)terms.invoiceSource={id:a.id,sha256:a.sha}
+  else if(previous)terms.invoiceSource=previous
   const sha=await digest(terms)
   await commit(c,[billGuard(c,b),...await reverseMarkup(c,b),...(a?.statements??[]),sql(c,"UPDATE tt_bills SET vendor_id=?,invoice_number=?,invoice_key=?,day=?,version=?,state='pending',revised_by=? WHERE id=?",terms.vendorId,terms.invoiceNumber,terms.invoiceNumber.toLowerCase(),terms.day,version,c.actor.id,b.id),revision(c,b.id,version,terms,sha),...await billSubjects(c,b.id,terms),...(b.vendor_id===terms.vendorId?[]:[endSessions(c,'vendor_id',[b.vendor_id,terms.vendorId])])],command,b.id)
   return {id:b.id,version,state:'pending',notice:'Bill changed: previous approval and owner decision no longer apply. Review the exact new terms before it becomes a payable.'}
