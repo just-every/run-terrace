@@ -5,6 +5,7 @@
 // the resident's confirmation, with a reason.
 import {fieldEvidence,directFieldReplay} from './field-evidence'
 import {mediaBytes} from './field-evidence-media'
+import {queueOwnerRepair} from './owner-repair-queue'
 import { all, commit, date, guard, id, insist, allow, one, sql, text, tenancy, type Context, type Row } from './core'
 
 export const CONFIRMED_LABEL = 'confirmed by staff, resident not contacted by Terrace'
@@ -56,6 +57,7 @@ export async function completionCommand(c: Context, command: string, p: Row): Pr
    resolutionIs(c, j),
    sql(c, 'INSERT INTO tt_resident_checks(id,job_id,attempt_id,outcome,note,satisfaction,safety_concern,label,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?)', key, j.id, last.id, outcome, note, satisfaction, safety, LABELS[outcome], c.actor.id, c.now),
    sql(c, 'UPDATE tt_maintenance_jobs SET resolution=? WHERE id=?', next, j.id),
+   ...(outcome === 'confirmed' ? await queueOwnerRepair(c, [j.id]) : []),
   ], command, j.id)
   const notice = outcome === 'confirmed' ? `Resolved: ${CONFIRMED_LABEL}.` : outcome === 'unresolved' ? 'Reopened: the issue is not resolved. Arrange a return visit with the vendor and record it.' : 'No response recorded. The work stays open until the resident confirms or an owner or administrator closes it with a reason.'
   return { id: key, tenancyId: j.tenancy_id, resolution: next, notice }
@@ -68,6 +70,7 @@ export async function completionCommand(c: Context, command: string, p: Row): Pr
    resolutionIs(c, j),
    sql(c, 'INSERT INTO tt_job_closures(id,job_id,reason,closed_by,closed_role,closed_at) VALUES(?,?,?,?,?,?)', id(), j.id, text(p.reason, 'Reason for closing without the resident’s confirmation', 1000), c.actor.id, c.actor.role, c.now),
    sql(c, "UPDATE tt_maintenance_jobs SET resolution='closed' WHERE id=?", j.id),
+   ...await queueOwnerRepair(c, [j.id]),
   ], command, j.id)
   return { tenancyId: j.tenancy_id, notice: 'Closed without the resident’s confirmation. The reason is kept with the work.' }
  }
@@ -87,23 +90,6 @@ export async function completionData(c: Context, tenancyId: string) {
   return { jobId: r.job_id, concern: r.safety_concern, recordedAt: r.recorded_at, unresolved: !cleared }
  })
  return { attempts, checks, closures, concerns, callbacks: attempts.filter(a => a.callback).map(a => ({ jobId: a.job_id, attempt: a.attempt, kind: a.callback })) }
-}
-
-/** Only the final attempt on resolved or staff-closed work in a period the owner held. */
-export function ownerRepairCompletions(c: Context, ownerId: string, jobId?: string) {
- return all(c, `SELECT j.id, j.title, t.id AS tenancy_id, u.identifier AS unit, p.id AS property_id,
-  p.name AS property, a.completed_date, a.summary, a.field_evidence, j.resolution
-  FROM tt_maintenance_jobs j
-  JOIN tt_tenancies t ON t.id=j.tenancy_id AND t.erased_at IS NULL AND t.custody_retired_at IS NULL
-  JOIN tt_units u ON u.id=t.unit_id
-  JOIN tt_properties p ON p.id=u.property_id
-  JOIN tt_completion_attempts a ON a.id=(SELECT id FROM tt_completion_attempts WHERE job_id=j.id ORDER BY attempt DESC LIMIT 1)
-  JOIN tt_ownership_shares h ON h.set_id=(SELECT id FROM tt_ownership_sets
-    WHERE property_id=p.id AND effective_from<=a.completed_date ORDER BY effective_from DESC LIMIT 1)
-  WHERE h.owner_id=? AND j.state='sent' AND j.resolution IN ('resolved','closed')
-  AND NOT EXISTS(SELECT 1 FROM tt_resident_checks r WHERE r.attempt_id=a.id AND r.outcome='unresolved')
-  ${jobId === undefined ? '' : 'AND j.id=?'}
-  ORDER BY a.completed_date DESC, j.id`, ownerId, ...(jobId === undefined ? [] : [jobId]))
 }
 
 export function repairCompletionPhotos(attempt: Row) {

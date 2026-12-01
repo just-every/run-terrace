@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
+import {createHmac,randomUUID} from 'node:crypto'
 import {installation,tenancyInput} from './api/harness.mjs'
 
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
+const clock='2026-10-27T12:00:00.000Z'
+const webhookFixture=Buffer.from('synthetic-terrace-311-owner-notice-fixture')
+const repairMailWebhookKey=['wh','sec_'].join('')+webhookFixture.toString('base64')
+const noticeSubject='Your Terrace repair update'
 
-async function repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,otherCookie,residentCookie}) {
+async function repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,otherCookie,residentCookie,member,providerId,inspectRepair}) {
  const title='Kitchen sink leak', summary='Replaced the base seal and verified the sink holds water.'
  const job=await h.command('maintenance.prepare',{tenancyId:t.id,title,vendorId:vendor.id,trade:'plumbing',dueDate:'2026-09-21',estimate:'400'})
  await h.command('maintenance.approve',{jobId:job.id,version:1})
@@ -18,6 +23,12 @@ async function repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,oth
  }
  const detail='/portal/owner-repair?id='+job.id, photo=id=>'/portal/owner-repair-photo?id='+job.id+'&photo='+id
  const check={jobId:job.id,outcome:'confirmed'}
+ const notices='/api/owner-repair-notices?tenancyId='+t.id
+ const noticeRows=async()=>{
+  const response=await h.request(notices);assert.equal(response.status,200);return (await response.json()).notices
+ }
+ const sends=()=>h.messages.filter(m=>m.subject===noticeSubject)
+ const scheduledTime=Date.parse(clock)
  const invoice={vendorId:vendor.id,invoiceNumber:'synthetic-terrace-21',date:'2026-09-22',lines:[{description:title,code:'repairs',amount:'385',tax:'0'}],allocations:[{propertyId:p.id,amount:'385',jobId:job.id}]}
  const bill=await h.command('bill.create',{...invoice,original:original(21)})
  await h.command('bill.approve',{billId:bill.id,version:1})
@@ -27,6 +38,9 @@ async function repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,oth
  assert.deepEqual(await read(buyerCookie),[],'a reopened repair creates no update')
  assert.equal((await h.request(detail,{as:buyerCookie})).status,404)
  assert.equal((await h.request(photo(first.photoId),{as:buyerCookie})).status,404)
+ await h.scheduled(scheduledTime)
+ assert.deepEqual(sends(),[])
+ assert.deepEqual(await noticeRows(),[])
  await h.command('completion.record',{...report,completedDate:'2026-09-22',summary,callback:'warranty',beforePhotoId:before.photoId,afterPhotoId:after.photoId})
  await h.command('completion.check',check)
  const updates=await read(buyerCookie)
@@ -50,12 +64,44 @@ async function repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,oth
  assert.ok(html.includes(`href="${period.url.replace('&','&amp;')}"`))
  const statement=await h.request(period.url,{as:buyerCookie});assert.equal(statement.status,200)
  assert.match(await statement.text(),new RegExp(`id="${period.url.split('#')[1]}"[^<]*synthetic-terrace-21[^<]*\\$385\\.00`))
+ await inspectRepair?.({h,buyerCookie,update})
  for(const as of [sellerCookie,otherCookie,residentCookie]){
   assert.equal((await h.request(detail,{as})).status,404)
   for(const {url} of update.photos)assert.equal((await h.request(url,{as})).status,404)
  }
  for(const as of [sellerCookie,otherCookie])assert.deepEqual(await read(as),[])
  assert.equal((await h.request(update.photos[0].url,{as:h.cookie})).status,401)
+ const tick=scheduledTime+3600000
+ await h.restart()
+ await Promise.all([h.scheduled(tick),h.scheduled(tick)])
+ assert.equal(sends().length,1,'concurrent scheduler replays only send one notice')
+ const [mail]=sends()
+ assert.deepEqual(mail.to,['buyer@example.test'])
+ for(const part of ['Unit A',title,summary,'$385.00',detail,period.url,...update.photos.map(p=>p.url)])assert.ok(mail.text.includes(part))
+ const [delivery]=await noticeRows()
+ assert.equal(delivery.state,'accepted')
+ assert.equal(delivery.next_action,null)
+ const bounce=async(to,valid=true)=>{
+  const id='synthetic-terrace-311-'+to.split('@')[0],timestamp=String(scheduledTime/1000)
+  const body={type:'email.bounced',created_at:clock,data:{email_id:providerId,to:[to]}}
+  const signature=createHmac('sha256',webhookFixture).update(id+'.'+timestamp+'.'+JSON.stringify(body)).digest('base64')
+  return h.request('/api/repair-mail/events',{method:'POST',as:'',body,headers:{
+   'svix-id':id,'svix-timestamp':timestamp,'svix-signature':'v1,'+(valid?signature:Buffer.alloc(32).toString('base64')),
+  }})
+ }
+ assert.equal((await bounce('seller@example.test')).status,400)
+ assert.equal((await bounce('buyer@example.test',false)).status,400)
+ assert.equal((await bounce('buyer@example.test')).status,200)
+ assert.equal((await bounce('buyer@example.test')).status,200)
+ const [failed]=await noticeRows()
+ assert.equal(failed.state,'bounced');assert.match(failed.next_action,/contact the owner/)
+ const staffPage=await h.request('/app?tab=work&tenancy='+t.id)
+ assert.match(await staffPage.text(),/Owner repair notices[\s\S]*Record follow-up/)
+ assert.equal((await h.request(notices,{as:member})).status,403)
+ await h.command('repair-notice.followup',{noticeId:delivery.id,reference:'Confirmed updated contact details'},{as:member,status:403})
+ await h.command('repair-notice.followup',{noticeId:delivery.id,reference:'Confirmed updated contact details'})
+ assert.equal((await bounce('buyer@example.test')).status,200,'duplicate bounce leaves the recorded follow-up intact')
+ assert.equal((await noticeRows())[0].next_action,null)
  await h.command('bill.revise',{...invoice,billId:bill.id,version:1})
  assert.deepEqual(await read(buyerCookie),[],'a pending bill revision withdraws the approved cost and update')
  assert.equal((await h.request(update.photos[0].url,{as:buyerCookie})).status,404)
@@ -68,10 +114,18 @@ async function repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,oth
  assert.deepEqual(await read(buyerCookie),[],'administrative closure cannot publish the visit the resident reported unresolved')
  assert.equal((await h.request(detail,{as:buyerCookie})).status,404)
  assert.equal((await h.request(photo(after.photoId),{as:buyerCookie})).status,404)
+ await h.command('completion.check',{jobId:job.id,outcome:'unresolved',note:'Return visit requested'})
+ await h.command('completion.record',{...report,completedDate:'2026-09-23',summary,callback:'warranty',beforePhotoId:before.photoId,afterPhotoId:after.photoId})
+ await h.command('completion.close',{jobId:job.id,reason:'Staff verified the return visit on site'})
+ const [closed]=await read(buyerCookie);assert.equal(closed.resolution,'closed')
+ await h.scheduled(tick+3600000)
+ assert.equal(sends().length,1,'reapproval and a further closure do not resend the same repair')
+ return {...closed,noticeId:delivery.id}
 }
 
-export async function journey({assets=false,inspect}={}){
- const h=await installation({assets,now:'2026-10-27T12:00:00.000Z'})
+export async function journey({assets=false,inspect,inspectRepair}={}){
+ const providerId=randomUUID()
+ const h=await installation({assets,now:clock,repairMailWebhookKey,mailResponse:m=>Response.json({id:m.subject===noticeSubject?providerId:randomUUID()})})
  try{
   const f=await h.command('portfolio.add',{name:'Statement portfolio'}),p=await h.command('property.add',{portfolioId:f.id,name:'Statement House',address:'1 Alder Lane, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'}),u=await h.command('unit.add',{propertyId:p.id,identifier:'A',bedrooms:'2',bathrooms:'1'}),t=await h.command('tenancy.create',{...tenancyInput,unitId:u.id})
   const owner=async name=>h.command('owner.add',{kind:'individual',legalName:name,email:name.toLowerCase()+'@example.test',mailingAddress:'1 Alder Lane'}),seller=await owner('Seller'),buyer=await owner('Buyer')
@@ -117,7 +171,7 @@ export async function journey({assets=false,inspect}={}){
   const unrelated=await owner('Unrelated');unrelated.name='Unrelated'
   const unrelatedProperty=await h.command('property.add',{portfolioId:other.id,name:'Unrelated property',address:'4 Alder Lane',kind:'duplex',timeZone:'America/Los_Angeles'})
   await h.command('ownership.set',{propertyId:unrelatedProperty.id,effectiveFrom:'2025-01-01',reason:'Synthetic other ownership',shares:[{ownerId:unrelated.id,percent:'100'}]})
-  await repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,otherCookie:await invite(unrelated),residentCookie})
+  const repair=await repairUpdates({h,p,t,vendor,original,buyerCookie,sellerCookie,otherCookie:await invite(unrelated),residentCookie,member,providerId,inspectRepair})
   const screen=await h.formCommand('document.upload',{tenancyId:t.id,kind:'screening',title:'synthetic-terrace-12 screening',source:'Staff',file:new File(['private background'],'screen.txt',{type:'text/plain'})})
   assert.equal((await h.request('/portal/owner-invoice?id='+screen.id,{as:sellerCookie})).status,404)
   // A shared original is held even though the owner's own expense remains visible.
@@ -149,7 +203,11 @@ export async function journey({assets=false,inspect}={}){
   await h.command('portal.revoke',{grantId:grants.grants[0].id,reason:'synthetic-terrace-15 access ended'})
   assert.equal((await h.request(oldFile.url,{as:freshSeller})).status,401)
   const history=await(await h.request('/api/history?action=portal.read:owner-invoice')).json();assert.ok(history.rows.some(x=>x.subject===oldFile.id),'source reads remain in attributable history')
-  const archive=await(await h.request('/api/backup')).text(),restored=await installation({now:'2026-10-27T12:00:00.000Z'})
+  await h.command('operator.invite',{displayName:'Other portfolio manager',email:'other-manager@example.test',role:'portfolio_manager',portfolioIds:[other.id]})
+  const scopedManager=await h.accept('other-manager@example.test')
+  assert.equal((await h.request('/api/owner-repair-notices?tenancyId='+t.id,{as:scopedManager})).status,404)
+  await h.command('repair-notice.followup',{noticeId:repair.noticeId,reference:'Confirmed updated contact details'},{as:scopedManager,status:404})
+  const archive=await(await h.request('/api/backup')).text(),restored=await installation({now:clock,repairMailWebhookKey})
   try{
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'statement.rer')})
    assert.equal((await restored.request(oldFile.url,{as:freshSeller})).status,401,'restoring accounting originals never restores portal credentials')
@@ -157,6 +215,15 @@ export async function journey({assets=false,inspect}={}){
    const cookie=await restored.portalSignIn('seller@example.test'),file=await restored.request(oldFile.url,{as:cookie})
    assert.equal(file.status,200);assert.equal(await file.text(),Buffer.from(original(10).base64,'base64').toString())
    assert.equal((await restored.request(newFile.url,{as:cookie})).status,404)
+   await restored.command('portal.invite',{kind:'owner',ownerId:buyer.id,email:'buyer@example.test',displayName:'Buyer',source:'Fresh destination authorization'})
+   const restoreBuyer=await restored.portalSignIn('buyer@example.test')
+   const repairPage=await restored.request(repair.url,{as:restoreBuyer})
+   assert.equal(repairPage.status,200);assert.match(await repairPage.text(),/Closed by staff/)
+   for(const {url} of repair.photos)assert.deepEqual(Buffer.from(await (await restored.request(url,{as:restoreBuyer})).arrayBuffer()),png)
+   const noticeQuery='SELECT * FROM tt_owner_repair_notices WHERE job_id=?'
+   assert.deepEqual(await restored.db.prepare(noticeQuery).bind(repair.id).first(),await h.db.prepare(noticeQuery).bind(repair.id).first())
+   await restored.scheduled(Date.parse(clock))
+   assert.equal(restored.messages.filter(m=>m.subject===noticeSubject).length,0,'restored delivery evidence cannot send')
   }finally{await restored.close()}
  }finally{await h.close()}
 }

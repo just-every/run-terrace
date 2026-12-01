@@ -306,13 +306,28 @@ Owner invoice originals: `GET /portal/api/owner-invoices?from=YYYY-MM-DD&to=YYYY
 
 PORTAL-010 repair updates appear on `/portal/owner` and in `repairUpdates` on
 `GET /portal/api/owner`. A live owner grant must cover the property on the
-completion date and have an approved expense on the linked invoice date. Each
-completed repair has one update at `/portal/owner-repair?id=JOB_ID`, with the
-property’s approved invoice cost and links to the owner’s allocated expenses by
-statement month. The latest completion’s before and after image originals use
+completion date and have an approved expense on the linked invoice date. The
+latest visit needs a resident confirmation or a reasoned staff closure, plus
+two original images. A visit the resident reported unresolved remains private
+after administrative closure. Each eligible repair has one update at
+`/portal/owner-repair?id=JOB_ID` with the property’s approved invoice cost and
+links to the owner’s allocated expenses by statement month. The two photo originals use
 `/portal/owner-repair-photo?id=JOB_ID&photo=PHOTO_ID` with the same authorization
 and private, no-store headers. Reopening the repair removes the update.
 Revising a bill removes its cost from the update until reapproval.
+
+Confirmation, closure or bill approval queues an eligible notice in the same
+transaction. The existing hourly Worker schedule sends it once to the owner’s
+recorded email when it matches an active owner portal grant. The email includes
+the repair and cost, with sign-in-protected links to the photos and statement.
+Configure Resend and `REPAIR_MAIL_WEBHOOK_KEY` to send and receive signed
+outcomes at `POST /api/repair-mail/events`. Provider acceptance, delivery and
+bounce are distinct. Failed or uncertain sends open staff follow-up without an
+automatic resend. The installation owner and in-scope portfolio managers see
+the result in Inspections & maintenance and at
+`GET /api/owner-repair-notices?tenancyId=ID`. They record follow-up evidence
+using `repair-notice.followup` with `noticeId` and `reference`. Backup and restore
+preserve the delivery evidence. Archived notices stay inert in the destination.
 
 ## Shared conversations and service evidence
 
