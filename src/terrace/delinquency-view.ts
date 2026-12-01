@@ -27,18 +27,13 @@ function arrearsControls(q: Row) {
  </div></div><p>Include zero when you expect no cost or delay.</p>${button('Compare options')}</form></details>`
 }
 
-function arrearsOptions(x: Row, q: Row, mayPrepare: boolean) {
- const r = x.arrearsComparison
- if (!r) return ''
+export function arrearsComparisonView(r: Row) {
  if (r.state === 'held') return `<div><h4>Arrears comparison held</h4><ul>${r.gaps.map((s: string) => `<li>${e(s)}</li>`).join('')}</ul></div>`
- const m = (n: number) => money(n,x.currency)
+ const m = (n: number) => money(n,r.currency)
  const options = r.options.map((o: Row) => `<tr><th scope="row">${optionName(o.id)}${r.recommendation === o.id ? ' · Recommended' : ''}</th><td>${m(o.expectedCashCents)}</td><td>${o.expectedVacantDays}</td><td>${m(o.expectedTurnoverCostCents)}</td><td>${m(o.netCashCents)}</td><td>${m(o.expectedLossCents)}</td></tr>`).join('')
  const installments = r.planPayments.map((p: Row) => `<li>${usDate(p.on)} · proposed ${m(p.proposedCents)} · expected ${m(p.expectedCents)}</li>`).join('')
  const packs = r.notices.map((p: Row) => `<li>${e(p.code)} v${e(p.version)}, effective ${usDate(p.packEffectiveFrom)} · ${e(p.calendarDays)} calendar days effective ${usDate(p.effectiveDate)} · ${e(p.citation)}</li>`).join('')
  const evidence = r.history.map((p: Row) => `<li>Charge ${e(p.chargeId)}, due ${usDate(p.dueDate)} · ${m(p.netReceivedCents)} received of ${m(p.billedCents)} after reductions<ul>${p.receipts.map((receipt: Row) => `<li>${usDate(receipt.date)} · ${m(receipt.cents)} · ${e(receipt.reference)}</li>`).join('')}</ul></li>`).join('')
- const draft = mayPrepare && r.recommendation !== 'wait' && x.today === q.asOf
-  ? form('arrears.prepare',hidden('asOf',q.asOf) + hidden('comparisonRevision',r.revision) + assumptionFields(q) + button('Prepare recommended draft'),x.tenancyId)
-  : ''
  return `<div><h4>Arrears options</h4><p>Recommended option is ${optionName(r.recommendation)}. Confidence is ${e(r.confidence)}.</p>
  <div class="table-scroll" tabindex="0" role="region" aria-label="Arrears option estimates"><table><caption>Estimates on ${m(r.overdueCents)} of overdue resident charges</caption><thead><tr><th scope="col">Option</th><th scope="col">Expected receipts</th><th scope="col">Expected vacant days</th><th scope="col">Expected turnover cost</th><th scope="col">Expected net cash</th><th scope="col">Expected loss</th></tr></thead><tbody>${options}</tbody></table></div>
  <details><summary>Dated assumptions and payment history</summary>
@@ -47,13 +42,22 @@ function arrearsOptions(x: Row, q: Row, mayPrepare: boolean) {
  <ul>${installments}</ul>
  <p>The notice estimate assumes ${r.inputs.noticeCurePercent}% pay in full. For the rest, the model uses ${usDate(r.dates.modeledCureDay)} as the modeled cure date, ${usDate(r.dates.assumedMoveOut)} as assumed move-out, and ${usDate(r.dates.assumedReadyOn)} as assumed ready. These dates are for forecasting.</p>
  <p>Turnover assumes ${r.inputs.vacantDays} vacant days costing ${m(r.vacantRentCents)} at recorded rent, ${m(r.inputs.makeReadyCents)} make-ready and ${m(r.inputs.leasingCents)} leasing. The notice option weights those costs and days by the assumed share of households that move out.</p>
- <h5>Notice rule sources</h5><ul>${packs}</ul><h5>Resident receipt history through ${usDate(q.asOf)}</h5><ul>${evidence}</ul>
- </details>${draft}</div>`
+ <h5>Notice rule sources</h5><ul>${packs}</ul><h5>Resident receipt history through ${usDate(r.asOf)}</h5><ul>${evidence}</ul>
+ </details></div>`
+}
+
+function arrearsOptions(x: Row, q: Row, mayPrepare: boolean) {
+ const r = x.arrearsComparison
+ if (!r) return ''
+ const draft = mayPrepare && r.state === 'compared' && r.recommendation !== 'wait' && x.today === q.asOf
+  ? form('arrears.prepare',hidden('asOf',q.asOf) + hidden('comparisonRevision',r.revision) + assumptionFields(q) + button('Prepare recommended draft'),x.tenancyId)
+  : ''
+ return arrearsComparisonView(r) + draft
 }
 
 function arrearsHold(x: Row, q: Row, mayHold: boolean) {
  const record = x.arrearsCase
- const note = record ? `<p><strong>${record.label ? 'Arrears case held' : 'Arrears hold cleared'}</strong> · ${e(record.label ?? '')} ${usDate(record.recordedAt)} · ${e(record.reference)}</p>` : ''
+ const note = record ? `<p><strong>${record.label ? 'Arrears case held' : 'Arrears hold cleared'}</strong>${record.label ? ' · ' + e(record.label) : ''} · ${usDate(record.recordedAt)}${record.reference ? ' · ' + e(record.reference) : ''}</p>` : ''
  if (!mayHold || x.today !== q.asOf || !x.overdueCents && !record?.label) return note
  const choices = [...Object.entries(arrearsHoldLabels), ...(record?.label ? [['cleared','Clear hold']] : [])]
  const fields = hidden('version',x.arrearsCaseVersion) + hidden('reportTenancyId',q.tenancyId ?? '')

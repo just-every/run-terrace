@@ -8,7 +8,7 @@ import { ownershipData, sharesOn } from './owners'
 import { rights } from './households'
 import { localDate } from './zones'
 import { arrearsCaseFence, arrearsHoldLabels, recordArrearsHold } from './arrears-case'
-import { arrearsDraft, arrearsInputs, arrearsNotice, arrearsOptionLabels, compareArrears } from './arrears-options'
+import { arrearsDraft, arrearsInputs, arrearsNotice, arrearsOptionLabels, compareArrears, savedArrearsInputs } from './arrears-options'
 
 export const DELINQUENCY_COMMANDS = ['delinquency.assign', 'delinquency.hold']
 const operational = (c: Context) => c.actor.role === 'owner' || ['portfolio_manager','bookkeeper'].includes(c.actor.staff?.role ?? '')
@@ -118,16 +118,18 @@ export async function delinquencyReport(c: Context, q: Row) {
   const external=await externalFundsAsOf(c,t.id,asOf)
   const today = localDate(c.now, aging.timeZone)
   const lastCase = caseEvents.findLast(event => event.tenancy_id === t.id)
-  const datedCase = caseEvents.findLast(event => event.tenancy_id === t.id && localDate(event.recorded_at, aging.timeZone) <= asOf)
-  const hold = datedCase && arrearsHoldLabels[datedCase.state]
-  const nextAction = hold ? 'review the arrears hold' : !person ? 'assign follow-up owner' : approvedDraft ? 'review and send externally; Terrace has not sent it' : 'prepare and review an arrears proposal'
+  const hold = lastCase && arrearsHoldLabels[lastCase.state]
+  const caseVersion = lastCase?.version ?? 0
   const arrearsComparison = inputs && aging.overdueCents > 0
-   ? await compareArrears(t, aging, inputs, t.property_id ? await noticeFor(t.property_id) : null, hold || null)
+   ? await compareArrears(t, aging, inputs, t.property_id ? await noticeFor(t.property_id) : null, hold || null, caseVersion)
    : null
+  const nextAction = hold ? 'review the arrears hold' : !person ? 'assign follow-up owner' :
+   arrearsComparison?.recommendation === 'wait' ? 'review again on ' + arrearsComparison.dates.waitUntil :
+   approvedDraft ? 'review and send externally; Terrace has not sent it' : 'prepare and review an arrears proposal'
   return { tenancyId: t.id, unitId: t.unit_id, propertyId: t.property_id ?? null, property: t.property_name ?? t.address, unit: t.unit ?? '', resident: t.tenant_name,
    ...aging, phaAging,payerCorrections:effects.filter(e=>e.posting_day<=asOf), household, ownership: ownershipRows, approvedDraft, assignment, assignmentVersion: current?.version ?? 0,
-   arrearsComparison, arrearsCase: datedCase ? { state: datedCase.state, label: hold ?? null, reference: datedCase.reference, recordedAt: datedCase.recorded_at } : null,
-   arrearsCaseVersion: lastCase?.version ?? 0, today,
+   arrearsComparison, arrearsCase: lastCase ? { state: lastCase.state, label: hold ?? null, reference: can(c, 'delinquency.hold') ? lastCase.reference : null, recordedAt: lastCase.recorded_at } : null,
+   arrearsCaseVersion: caseVersion, today,
    assignees: operational(c) && can(c, 'arrears.prepare') ? assignees : [], nextAction,
    pendingFunds: 'Processor pending payments not recorded; manual external funds shown separately',pendingExternalCents:external.pendingCents,pendingExternalPayments:external.pending, returnedAch: 'not recorded', paymentPlan: 'not recorded', subsidyShare: phaCharges.length?'Separate PHA receivables recorded':'Separate HAP posting not recorded', collectionOutcome: 'not recorded' }
  }))
@@ -151,29 +153,45 @@ export async function delinquencyReport(c: Context, q: Row) {
    aging: 'Due charges through As of, less external receipts received through that local day and reductions dated by their explicit approved posting day, or property-local recorded day when absent. Current = due today; past due = 1–30, 31–60, 61–90 and over 90 elapsed calendar days. Future charges and their allocations are excluded.',
    ownership: 'The owner filter matches the ownership set effective on As of. Each household balance is counted once in full; amounts are not allocated by ownership percentage. Missing ownership is unknown, never inferred from tenancy contact names.',
    household: 'One receivable balance per tenancy, shared by its household. Membership uses inclusive joining/leaving dates. Roles identify liability; no balance is multiplied by member count.',
-   followup: 'Approved arrears drafts and assignment events are dated through As of. Assignee eligibility is checked against live active role and portfolio scope; assignment changes no financial or sending authority.',
+   followup: 'Approved arrears drafts and assignment events are dated through As of. Active arrears holds and assignee eligibility are checked live. Assignment changes no financial or sending authority.',
   }, boundary: 'Effective-date reconstruction from records known now, not a snapshot of what was known then. Currencies remain separate, including currency unconfirmed. Recorded external receipts are not proof of bank settlement. Manually recorded external pending funds are shown separately without reducing receivables. Processor pending payments, returns, plans, promises, historical subsidy splits and collection outcomes are not inferred; none is inferred zero, resolved or collected. This report exposes no screening records.' }
+}
+
+async function reviewArrearsComparison(c: Context, t: Row, p: Row) {
+ const auditCursor = await one(c, 'SELECT COALESCE(MAX(rowid),0) AS last FROM tt_audit')
+ const report = await delinquencyReport(c, { ...p, propertyId: null, ownerId: null, tenancyId: t.id })
+ const row = report.rows[0], comparison = row?.arrearsComparison
+ insist(row && row.today === report.asOf, 'arrears_review_day', 'Review the comparison for property-local today.', 409)
+ if (comparison?.state === 'held')
+  insist(false, 'arrears_held', comparison.gaps.join(' '), 409)
+ insist(comparison?.state === 'compared', 'arrears_comparison_changed', 'Recalculate and review the current arrears comparison.', 409)
+ const writes = [
+  arrearsCaseFence(c, t.id, row.arrearsCaseVersion),
+  guard(c, `NOT EXISTS(SELECT 1 FROM tt_audit WHERE rowid>? AND outcome NOT IN ('read','exported') AND
+   (tenancy_id=? OR tenancy_id IS NULL))`, auditCursor?.last ?? 0, t.id),
+ ]
+ return { comparison, writes }
 }
 
 export async function prepareComparedArrears(c: Context, t: Row, p: Row) {
  const revision = text(p.comparisonRevision, 'Reviewed comparison', 64)
- const auditCursor = await one(c, 'SELECT COALESCE(MAX(rowid),0) AS last FROM tt_audit')
- const report = await delinquencyReport(c, { ...p, propertyId: null, ownerId: null, tenancyId: t.id })
- const row = report.rows[0], comparison = row?.arrearsComparison
- insist(row && row.today === report.asOf, 'arrears_review_day', 'Recalculate the comparison for property-local today before preparing.', 409)
- if (comparison?.state === 'held')
-  insist(false, 'arrears_held', comparison.gaps.join(' '), 409)
- insist(comparison?.state === 'compared' && comparison.revision === revision,
-  'arrears_comparison_changed', 'Recalculate and review the current arrears comparison before preparing.', 409)
+ const { comparison, writes } = await reviewArrearsComparison(c, t, p)
+ insist(comparison.revision === revision, 'arrears_comparison_changed', 'Recalculate and review the current arrears comparison before preparing.', 409)
  const draft = arrearsDraft(comparison)
  insist(draft, 'arrears_wait', 'Waiting is recommended. Review again on the suggested date.', 409)
- const writes = [
-  arrearsCaseFence(c, t.id, row.arrearsCaseVersion),
-  guard(c, "NOT EXISTS(SELECT 1 FROM tt_proposals WHERE tenancy_id=? AND kind='arrears' AND state='pending' AND json_extract(payload,'$.comparison.revision')=?)", t.id, revision),
-  guard(c, `NOT EXISTS(SELECT 1 FROM tt_audit WHERE rowid>? AND
-   (tenancy_id=? OR action IN ('rules.pack','rules.activate','property.rules','property.rules.confirm','data.restore')))`, auditCursor?.last ?? 0, t.id),
- ]
+ writes.push(guard(c, `NOT EXISTS(SELECT 1 FROM tt_proposals WHERE tenancy_id=? AND kind='arrears' AND state='pending'
+  AND json_extract(payload,'$.comparison.revision')=?)`, t.id, revision))
  return { payload: { ...draft, comparison }, writes }
+}
+
+export async function reviewComparedArrears(c: Context, t: Row, payload: Row) {
+ const property = await one(c, 'SELECT p.time_zone FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.id=?', t.unit_id)
+ const asOf = localDate(c.now, property?.time_zone ?? t.time_zone)
+ insist(payload.followUpDate >= asOf, 'arrears_comparison_changed', 'The draft’s follow-up date has passed. Prepare a current comparison.', 409)
+ const { comparison, writes } = await reviewArrearsComparison(c, t, { ...savedArrearsInputs(payload.comparison), asOf })
+ insist(comparison.evidenceRevision === payload.comparison.evidenceRevision && comparison.caseVersion === payload.comparison.caseVersion,
+  'arrears_comparison_changed', 'Arrears evidence changed. Review and prepare a new comparison.', 409)
+ return writes
 }
 
 export function delinquencyTable(r: Awaited<ReturnType<typeof delinquencyReport>>): (string | number)[][] {

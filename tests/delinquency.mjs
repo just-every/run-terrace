@@ -6,6 +6,8 @@ import {syntheticPack} from './rule-packs.mjs'
 /** AGENT-009: compare scoped households and save a forecast-backed draft through the native review door. */
 async function arrearsOptions({h,t,second,out,p,shift,q,read,staff}) {
  const oldB = await h.command('rent.charge',{tenancyId:second.id,dueDate:shift(-40),amount:'40',description:'Prior unpaid rent B',reference:'LINDEN-B-40'})
+ const reversed = await h.command('rent.receipt',{chargeId:oldB.id,amount:'5',receivedDate:shift(-37),reference:'Early receipt B',method:'cash'})
+ await h.command('rent.reverse-receipt',{receiptId:reversed.id,day:shift(-15),reference:'Reversed early receipt B',reason:'Receipt returned'})
  await h.command('rent.receipt',{chargeId:oldB.id,amount:'10',receivedDate:shift(-12),reference:'Partial external rent B',method:'cash'})
  const inputs={vacantDays:'0',turnoverLagDays:'5',noticeCurePercent:'60',makeReady:'0',leasing:'0',estimateDate:q.asOf,estimateReference:'Dated Linden turnover estimate'}
  const scenario={...q,...inputs}
@@ -29,6 +31,7 @@ async function arrearsOptions({h,t,second,out,p,shift,q,read,staff}) {
  assert.equal(option(a,'notice').expectedCashCents,78900)
  assert.equal(option(a,'wait').expectedCashCents,0)
  assert.equal(option(b,'plan').expectedCashCents,2750,'the second household uses its own dated receipts')
+ assert.equal(option(b,'wait').expectedCashCents,0,'a later reversal offsets the original early receipt')
  assert.ok(a.history.some(x=>x.receipts.some(r=>r.date===shift(-2)&&r.reference==='External bank receipt')))
 
  const longer={...scenario,vacantDays:'90'},changed=find(await read(longer),t.id)
@@ -46,6 +49,8 @@ async function arrearsOptions({h,t,second,out,p,shift,q,read,staff}) {
  await h.command('arrears.prepare',{...prepare,tenancyId:out.id},{as:staff.books,status:404})
  const noticeDraft=await h.command('arrears.prepare',{...scenario,tenancyId:second.id,comparisonRevision:b.revision},{as:staff.books})
  assert.equal(noticeDraft.state,'pending')
+ const manual={tenancyId:second.id,message:'Please contact the office to review the balance.',followUpDate:shift(2)}
+ const manualDraft=await h.command('arrears.prepare',manual,{as:staff.member})
  const noticeReview=await (await h.request('/app?tab=tenancy&tenancy='+second.id)).text()
  assert.match(noticeReview,/Pay-or-quit notice forecast/)
  assert.match(noticeReview,/Pay \[reviewed amount\] by \[reviewed cure deadline\]/)
@@ -60,12 +65,28 @@ async function arrearsOptions({h,t,second,out,p,shift,q,read,staff}) {
  assert.match(held.gaps.join(' '),/Disputed balance/)
  assert.equal((await h.command('arrears.prepare',{...scenario,tenancyId:second.id,comparisonRevision:b.revision},{as:staff.books,status:409})).error,'arrears_held')
  assert.equal((await h.command('proposal.approve',{proposalId:noticeDraft.id},{status:409})).error,'arrears_held')
+ assert.equal((await h.command('arrears.prepare',manual,{as:staff.member,status:409})).error,'arrears_held')
+ assert.equal((await h.command('proposal.approve',{proposalId:manualDraft.id},{status:409})).error,'arrears_held')
+ assert.equal((await h.command('proposal.reject',{proposalId:manualDraft.id})).state,'rejected')
+ assert.equal(find(await read({...scenario,asOf:shift(-1),estimateDate:shift(-1)}),second.id).state,'held','a historical report still respects a live hold')
+ const heldForAccountant=await read(scenario,{as:staff.accountant})
+ assert.equal(heldForAccountant.rows.find(x=>x.tenancyId===second.id).arrearsCase.reference,null)
  const heldPage=await (await h.request('/app?tab=delinquency&'+new URLSearchParams({...longer,tenancyId:second.id}))).text()
  assert.match(heldPage,/Arrears comparison held/)
  assert.doesNotMatch(heldPage,/Prepare recommended draft/)
  const csv=await (await h.request('/api/delinquency?'+new URLSearchParams({...longer,format:'csv'}))).text()
  assert.match(csv,/Arrears option estimates/)
  assert.match(csv,/Disputed balance/)
+ const heldReview=await (await h.request('/app?tab=tenancy&tenancy='+second.id)).text()
+ assert.match(heldReview,/Approval paused · Disputed balance/)
+ assert.doesNotMatch(heldReview,/Approve arrears/)
+ await h.command('delinquency.hold',{...hold,state:'cleared',version:1,reference:'Dispute reviewed'})
+ assert.equal((await h.command('proposal.approve',{proposalId:noticeDraft.id},{status:409})).error,'arrears_comparison_changed')
+ assert.equal((await h.command('arrears.prepare',{...scenario,tenancyId:second.id,comparisonRevision:b.revision},{status:409})).error,'arrears_comparison_changed')
+ const reviewed=find(await read(scenario),second.id)
+ const currentNotice=await h.command('arrears.prepare',{...scenario,tenancyId:second.id,comparisonRevision:reviewed.revision},{as:staff.books})
+ assert.equal((await h.command('proposal.approve',{proposalId:currentNotice.id})).state,'approved')
+ await h.command('delinquency.hold',{...hold,version:2},{as:staff.books})
 
  const form=new URLSearchParams({command:'arrears.prepare',tab:'tenancy',...prepare})
  const response=await h.request('/app/command',{method:'POST',form,as:staff.books})
@@ -74,12 +95,19 @@ async function arrearsOptions({h,t,second,out,p,shift,q,read,staff}) {
  assert.match(review,/Arrears draft saved for human review. Nothing was sent./)
  assert.match(review,/Proposed payment plan for \$1,315\.00 overdue/)
  assert.match(review,/Payment plan forecast/)
+ assert.match(review,/Comparison used for this draft/)
  assert.match(review,/\$82\.88/)
  await h.command('arrears.prepare',prepare,{as:staff.books,status:409})
- assert.equal(h.messages.length,mailCount,'preparing a recommendation never reaches the mail provider')
  assert.equal((await read()).rows.find(x=>x.tenancyId===t.id).overdueCents,131500,'preparing changes no receivables')
+ const proposal=(await h.state(t.id)).proposals.find(x=>x.state==='pending')
+ const memberState=await (await h.request('/api/state?tenancy='+t.id,{as:staff.member})).json()
+ assert.equal(JSON.parse(memberState.proposals.find(x=>x.id===proposal.id).payload).comparison,undefined,'forecast source data requires report access')
+ const chargeId=changed.overdueCharges[0].chargeId
+ await h.command('rent.receipt',{chargeId,amount:'10',receivedDate:q.asOf,reference:'New receipt after draft',method:'cash'})
+ assert.equal((await h.command('proposal.approve',{proposalId:proposal.id},{status:409})).error,'arrears_comparison_changed')
+ assert.equal(h.messages.length,mailCount,'preparation and human review never reach the mail provider')
  const caseHistory=await (await h.request('/api/resident-access?tenancyId='+second.id)).json()
- assert.deepEqual(caseHistory.arrearsCaseHistory.map(x=>[x.state,x.reference]),[['disputed',hold.reference]])
+ assert.deepEqual(caseHistory.arrearsCaseHistory.map(x=>[x.state,x.reference]),[['disputed',hold.reference],['cleared','Dispute reviewed'],['disputed',hold.reference]])
 }
 
 /** REPORT-002: effective-date household balances, dated-owner filters and named operational follow-up. */
@@ -142,7 +170,19 @@ export async function journey({inspect,assets=false}={}) {
   assert.equal(access.followupAssignments[0].reference,'Morning collection meeting');assert.ok(!Object.keys(access.followupAssignments[0]).some(k=>/assigned_to|assigned_by|email/i.test(k)),'subject access includes references without staff identity')
   await arrearsOptions({h,t,second,out,p,shift,q,read,staff})
   const backup=await(await h.request('/api/backup')).text(),fresh=await installation()
-  try{await fresh.formCommand('data.restore',{backup:new File([backup],'backup.rer',{type:'application/json'}),confirm:'RESTORE'});const restored=await(await fresh.request(url(q))).json(),restoredRow=restored.rows.find(x=>x.tenancyId===t.id);assert.equal(restoredRow.balanceCents,141500);assert.equal(restoredRow.assignment.assignedTo,null,'source staff identity never becomes destination authority');assert.ok(restoredRow.assignment.reference.includes('Morning collection meeting'));assert.equal(restored.rows.find(x=>x.tenancyId===second.id).arrearsCase.state,'disputed')}finally{await fresh.close()}
+  try {
+   assert.equal((await fresh.request(url({asOf:today,tenancyId:t.id}))).status,404,'another installation cannot read the source tenancy')
+   await fresh.formCommand('data.restore',{backup:new File([backup],'backup.rer',{type:'application/json'}),confirm:'RESTORE'})
+   const restored=await(await fresh.request(url(q))).json(),restoredRow=restored.rows.find(x=>x.tenancyId===t.id)
+   assert.equal(restoredRow.balanceCents,140500)
+   assert.equal(restoredRow.assignment.assignedTo,null,'source staff identity never becomes destination authority')
+   assert.ok(restoredRow.assignment.reference.includes('Morning collection meeting'))
+   const restoredCase=restored.rows.find(x=>x.tenancyId===second.id),sourceCase=(await read()).rows.find(x=>x.tenancyId===second.id)
+   assert.equal(restoredCase.arrearsCaseVersion,3)
+   assert.deepEqual(restoredCase.arrearsCase,sourceCase.arrearsCase)
+   const drafts=async instance=>(await instance.state(t.id)).proposals.map(x=>[x.id,x.payload]).sort()
+   assert.deepEqual(await drafts(fresh),await drafts(h),'every draft field survives readable export and restore')
+  }finally{await fresh.close()}
   const csvImport=['ref,address,owner_name,owner_email,tenant_name,tenant_email,start_date,end_date,rent,cadence,created_at',`FOLLOWUP-1,10 Source Street,Owner,source-owner@example.test,Source Resident,source-resident@example.test,2024-01-01,${shift(365)},1000.00,monthly,2024-01-01T00:00:00.000Z`].join('\n')
   const previewImport=await h.command('import.preview',{csv:csvImport,namespace:'aging-undo'}),appliedImport=await h.command('import.apply',{csv:csvImport,namespace:'aging-undo',fingerprint:previewImport.fingerprint}),importId=previewImport.rows[0].targetId
   await h.command('delinquency.assign',{tenancyId:importId,assignedTo:people.find(x=>x.email==='owner@example.test').id,version:0,reference:'Later native collection work'})

@@ -11,9 +11,9 @@ const total = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0)
 const inRange = (n: unknown, max: number) => Number.isInteger(n) && Number(n) >= 0 && Number(n) <= max
 const assumedAmount = (v: unknown) => /^0+(\.0{1,2})?$/.test(String(v)) ? 0 : cents(v)
 const whole = (v: unknown, label: string, max: number) => {
- const n = Number(text(String(v ?? ''), label, 3))
- insist(inRange(n, max), 'arrears_assumption', `${label} must be a whole number from 0 to ${max}.`)
- return n
+ const value = text(String(v ?? ''), label, 3)
+ insist(/^\d+$/.test(value) && inRange(Number(value), max), 'arrears_assumption', `${label} must be a whole number from 0 to ${max}.`)
+ return Number(value)
 }
 export function arrearsInputs(q: Row, asOf: string) {
  if (!arrearsInputKeys.some(key => q[key] !== undefined)) return null
@@ -31,7 +31,7 @@ export function arrearsInputs(q: Row, asOf: string) {
 export async function arrearsNotice(c: Context, propertyId: string, asOf: string) {
  const preview = await rulePreview(c, { propertyId, on: asOf, action: 'pay_or_quit' })
  const gaps: string[] = [...preview.gaps]
- const sources = preview.calculations.flatMap((p: Row) => {
+ const sources = (preview.calculations as Row[]).flatMap(p => {
   const field = p.fields.payOrQuit, pack = preview.packs.find((pack: Row) => pack.code === p.code)
   const days = field.value?.calendarDays
   if (!inRange(days, 366)) {
@@ -41,7 +41,7 @@ export async function arrearsNotice(c: Context, propertyId: string, asOf: string
   return [{ code: p.code, packId: pack.id, version: p.version, packEffectiveFrom: pack.effectiveFrom,
    effectiveDate: field.effectiveDate as string, citation: field.citation as string, calendarDays: days as number }]
  })
- return { gaps, sources, days: gaps.length ? null : Math.max(...sources.map((s: Row) => s.calendarDays)) }
+ return { gaps, sources, days: gaps.length || !sources.length ? null : Math.max(...sources.map(s => s.calendarDays)) }
 }
 
 type Aging = ReturnType<typeof ageReceivables>
@@ -49,13 +49,14 @@ type Assumptions = NonNullable<ReturnType<typeof arrearsInputs>>
 type Notice = Awaited<ReturnType<typeof arrearsNotice>>
 type OptionId = keyof typeof arrearsOptionLabels
 
-export async function compareArrears(t: Row, aging: Aging, inputs: Assumptions, notice: Notice | null, hold: string | null) {
+export async function compareArrears(t: Row, aging: Aging, inputs: Assumptions, notice: Notice | null, hold: string | null, caseVersion: number) {
  const { asOf, currency, overdueCents } = aging
  const charges = aging.charges.filter(q => q.ageDays >= 30 && q.ageDays <= 180)
  const history = charges.map(q => {
   const billedCents = Math.max(0, q.billedCents - q.reductionsCents)
   const netReceivedCents = Math.min(billedCents, q.receiptsCents)
-  const earlyCents = total(q.receipts.filter(r => r.date <= addDays(q.dueDate, 14)).map(r => r.cents))
+  const earlyReceiptIds = new Set(q.receipts.filter(r => !r.reversalOf && r.date <= addDays(q.dueDate, 14)).map(r => r.id))
+  const earlyCents = total(q.receipts.filter(r => earlyReceiptIds.has(r.reversalOf ?? r.id)).map(r => r.cents))
   return { chargeId: q.chargeId, dueDate: q.dueDate, billedCents, netReceivedCents,
    earlyCents: Math.max(0, Math.min(earlyCents, netReceivedCents)), receipts: q.receipts }
  })
@@ -91,18 +92,28 @@ export async function compareArrears(t: Row, aging: Aging, inputs: Assumptions, 
   option('plan', planTotal),
   option('notice', round(overdue * cure, 100n), inputs.vacantDays * Number(turnover) / 100, expectedTurnoverCostCents),
  ]
+ insist(options.every(o => Number.isSafeInteger(o.expectedLossCents)), 'arrears_amount', 'Expected arrears loss exceeds exact integer cents.')
  // A tie favors the option with fewer expected vacant days, then the least intervention.
  const recommendation = [...options].sort((a, b) => b.netCashCents - a.netCashCents || a.expectedVacantDays - b.expectedVacantDays)[0].id
  const rent = { cents: t.rent_cents as number, cadence: t.cadence as string, tenancyVersion: t.version as number }
  const confidence = history.filter(q => q.billedCents > 0).length < 3 ? 'Low · fewer than three dated charges' : 'Limited · observed receipt amounts, no measured option outcomes'
- const facts = { asOf, tenancyId: t.id as string, propertyId: t.property_id as string, currency, overdueCents, inputs, rent, notices,
-  dates, history, billed, planRecoveryPercent: round(planPaid * 10000n, base) / 100, waitRecoveryPercent: round(waitPaid * 10000n, base) / 100,
-  vacantRentCents: vacantRent, confidence, planPayments, options, recommendation }
+ const overdueCharges = aging.charges.filter(q => q.ageDays > 0 && q.outstandingCents > 0)
+  .map(q => ({ chargeId: q.chargeId, dueDate: q.dueDate, outstandingCents: q.outstandingCents }))
+ const evidence = { tenancyId: t.id as string, propertyId: t.property_id as string, currency, overdueCents, overdueCharges, inputs, rent, notices,
+  history, billed, planRecoveryPercent: round(planPaid * 10000n, base) / 100, waitRecoveryPercent: round(waitPaid * 10000n, base) / 100,
+  vacantRentCents: vacantRent, confidence, options, recommendation }
+ const evidenceRevision = await sha256(new TextEncoder().encode(JSON.stringify(evidence)))
+ const facts = { ...evidence, asOf, dates, planPayments, evidenceRevision, caseVersion }
  const revision = await sha256(new TextEncoder().encode(JSON.stringify(facts)))
  return { state: 'compared' as const, ...facts, revision }
 }
 
 type Comparison = Extract<Awaited<ReturnType<typeof compareArrears>>, { state: 'compared' }>
+export function savedArrearsInputs(comparison: Comparison) {
+ const { inputs } = comparison
+ return { ...inputs, makeReady: (inputs.makeReadyCents / 100).toFixed(2), leasing: (inputs.leasingCents / 100).toFixed(2) }
+}
+
 export function arrearsDraft(comparison: Comparison) {
  const { recommendation, overdueCents, currency, dates, planPayments, asOf } = comparison
  const amount = (n: number) => money(n, currency)
