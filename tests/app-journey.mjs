@@ -101,9 +101,13 @@ try {
  await row.getByText('$1,250.00').waitFor()
 
  // The existing work, move-in and data/access forms remain on their tabs.
- for(const [tab,command] of [['work','inspection.create'],['import','import.preview'],['settings','data.restore']]){
+ for(const [tab,command,count] of [['work','inspection.create',1],['import','import.preview',3],['settings','data.restore',1]]){
   assert.equal((await page.goto(`${origin}/app?tab=${tab}&tenancy=${tenancyId}`)).status(),200,tab)
-  assert.equal(await page.locator(`form input[name="command"][value="${command}"]`).count(),1,`${tab} keeps ${command}`)
+  assert.equal(await page.locator(`form input[name="command"][value="${command}"]`).count(),count,`${tab} keeps ${command}`)
+ }
+ await page.goto(`${origin}/app?tab=import&tenancy=${tenancyId}`)
+ for(const name of ['Preview import','Preview AppFolio import','Preview Buildium import']){
+  assert.equal(await page.getByRole('button',{name,exact:true}).count(),1,name)
  }
  console.log('TER-012 passed: run site /, /run, /docs and a 404 document; linked tenancy and ledger actions with a stacked 390-pixel ledger')
 } finally {await browser.close();await site.dispose();await app.dispose();await rm(directory,{recursive:true,force:true})}

@@ -5529,7 +5529,7 @@
       "executable": false
     },
     "tests/app-journey.mjs": {
-      "sha256": "2a484629fb1f776540afa7ff931abb84773666b665df0b6e497fee2c8a68eea7",
+      "sha256": "366422050b6754f5f989f63d10800df0b1f2dca5701cfc5d466b969445661622",
       "executable": false
     },
     "tests/appfolio-import.mjs": {
