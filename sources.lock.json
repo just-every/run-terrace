@@ -153,7 +153,7 @@
       "executable": false
     },
     "docs/adapting.md": {
-      "sha256": "3d8897a7378b5fd45fdb6c0ccf97342e547cd7e7d723007a43c811d1494f1749",
+      "sha256": "ebd2ec7588f0d3eafb87639635afff3ba0223947e9458edaed543422e0f1856e",
       "executable": false
     },
     "docs/agent-door-adoption.md": {
@@ -497,7 +497,7 @@
       "executable": false
     },
     "examples/harbour-and-vine/README.md": {
-      "sha256": "5d22b900577f9ce37843649bd11fbe22a6584b10cbf2dd0596af1251376540b0",
+      "sha256": "c3a9062815f47438283a281489b90bab5b9afb48e601cf0d2cf52c23349a73eb",
       "executable": false
     },
     "examples/harbour-and-vine/turnover-steps.txt": {
@@ -4861,7 +4861,7 @@
       "executable": false
     },
     "src/terrace/property-view.ts": {
-      "sha256": "544924ac324d148d7df4c79a59dd2e169aadc23cf74998a45dd4bb8ea1e2af7d",
+      "sha256": "4f7a9b72db869c9dfa74e211422bb7fdae0586e25ab79f3093b39806bdc60d27",
       "executable": false
     },
     "src/terrace/prospect-mail.ts": {
@@ -5133,7 +5133,7 @@
       "executable": false
     },
     "src/terrace/turnover-view.ts": {
-      "sha256": "9a1144dbcbfe51d9e76fa9664dc7583a1bba740cdec9f620270e81091e5f5363",
+      "sha256": "440e9a79f9a80083a96230a3552717f33e712acfbc6db888c5bb42288429ab59",
       "executable": false
     },
     "src/terrace/turnover-writes.ts": {
@@ -5289,7 +5289,7 @@
       "executable": false
     },
     "tests/api/harness.mjs": {
-      "sha256": "5de2f87bc406935b7bb6fee049b6aefdd28309726ee664548288edefb45d4458",
+      "sha256": "e77e7916a0377d7291540cf5a27c5cf7db9c8c8d64507c2ad5ee4bc7cf53c463",
       "executable": false
     },
     "tests/api/worker.ts": {
@@ -5474,6 +5474,10 @@
     },
     "tests/hap.mjs": {
       "sha256": "80bd151120621b78df4ebb3ad6acddabe29da5a88665e7fd7caa93ebf32d38f8",
+      "executable": false
+    },
+    "tests/harbour-and-vine-browser.mjs": {
+      "sha256": "68cff5b517efe04d96b802069215d1a7174526791c20ae32c3445b5a9e6f9667",
       "executable": false
     },
     "tests/households-browser.mjs": {
@@ -5777,7 +5781,7 @@
       "executable": false
     },
     "verification.json": {
-      "sha256": "82bd420994c0268dedcce32a94f4166f9b77940489a22aa0701d0ac0f7754873",
+      "sha256": "ed3ad41466e99aa2001f651d3f38a62ceb7c3716a23a6d04d680c3c188971122",
       "executable": false
     },
     "VERIFY-WORKFLOW.md": {

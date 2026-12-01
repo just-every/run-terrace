@@ -58,13 +58,14 @@ trial. Paste [turnover-steps.txt](turnover-steps.txt) into **Steps** and record
 **Accommodation handover procedure** as the reason. Use both properties under
 this template by leaving the property filter unset in this dedicated workspace.
 
-Open a make-ready board for the vacant Carlton unit with yesterday's
-Melbourne date, then choose **Run now** in the **Sweep** section under **Workflows**. The first
-task is due on the current Melbourne day, so the lead can resolve keys
-before the next shift. Record completion with a key-register or photo
-reference. The second task is due the following day and tracks cleaning and
-the handover log. The native make-ready board remains the source for formal
-ready status.
+On the vacant Carlton unit, enter yesterday’s Melbourne date in **Check-out
+date** for this trial and choose **Open make-ready board**. Select **Run now**
+under **Workflows → Sweep** if a scheduled sweep has yet to start the run.
+The first task is due on the current Melbourne day. Record completion with a
+key-register or photo reference. The second task is due one Melbourne
+calendar day after you record the first completion and tracks cleaning and
+the handover log. The standard make-ready board supplies the vacancy trigger.
+Leave it open for this trial, which tracks completion in the workflow.
 
 The [adaptation guide](../../docs/adapting.md) documents the reusable settings,
 permissions and report behavior.

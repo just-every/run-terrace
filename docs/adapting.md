@@ -10,13 +10,13 @@ through the branding, custom report and workflow below.
 
 ## Installed name, accent and wording
 
-- Set `name` and `primaryColor` in `src/branding.json`, or use the setup form's
-  **Application name** and **Brand color** fields on a fresh installation.
-  This sets the name in the Lobby, staff sign-in, setup and signed-in app.
+- Set `name` in `src/branding.json`, or use **Application name** during fresh
+  setup. The Lobby, staff sign-in, setup and signed-in app use this name.
 - Change `--rer-accent` and `--rer-accent-text` together in
   `public/rer-theme.css`. These literal color tokens control the filled
   buttons on those surfaces and take precedence over `primaryColor`. Choose a
-  pair with at least 4.5:1 contrast. Separately edit `public/fonts/fonts.css`
+  pair with at least 4.5:1 contrast. Keep `primaryColor` in `src/branding.json`
+  aligned for the installer. Separately edit `public/fonts/fonts.css`
   if you want to replace the broader seed palette.
 - In `src/workspace.json`, set `lobbyDescription` for the public Lobby and
   `appDescription` for the signed-in app header. Use plain text. An empty
@@ -35,7 +35,9 @@ New lease and office operations follow the US and USD rules in [PORT-001](../CON
 To use property and unit records for operational work elsewhere, add an
 IANA time-zone-to-label map as `propertyTimeZones` in `src/workspace.json`.
 The **Add a property** form and `property.add` accept those zones. The stored
-zone drives property-local dates for vacancy and unit turn workflows.
+zone drives property-local dates for vacancy and unit turn workflows. A vacant
+operations-only unit can open a make-ready board from its recorded check-out
+date without a lease in Terrace.
 Units in these additional zones cannot take a new tenancy or a transfer.
 Existing historical tenancy CSVs continue to support explicit AUD and IANA
 time zones under the [move-in contract](move-in.md).
