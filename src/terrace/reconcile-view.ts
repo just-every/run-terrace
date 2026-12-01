@@ -2,7 +2,7 @@ import {escape as e,money,type Row} from './core'
 import {type Payout} from './reconcile-data'
 import {button,form,hidden,input} from './view'
 const amount=(n:number)=>money(n,'USD')
-const select=(label:string,name:string,rows:Row[],key:string,title:string)=>`<label>${e(label)}<select name="${e(name)}">${rows.map(r=>`<option value="${e(r[key])}">${e(r[title])}</option>`).join('')}</select></label>`
+const select=(label:string,name:string,rows:Row[],key:string,title:string,placeholder='')=>`<label>${e(label)}<select name="${e(name)}"${placeholder?' required':''}>${placeholder?`<option value="">${e(placeholder)}</option>`:''}${rows.map(r=>`<option value="${e(r[key])}">${e(r[title])}</option>`).join('')}</select></label>`
 const action=(name:string,body:string,label:string,extra='')=>form(name,body+button(label),'','reconcile',extra)
 const sourceField=(label:string,name:string,required=false)=>`<label>${e(label)}<textarea name="${name}" rows="3"${required?' required':''}></textarea></label>`
 function payoutView(d:Row,statementKey:string,availableDeposits:Row[]){
@@ -12,7 +12,7 @@ function payoutView(d:Row,statementKey:string,availableDeposits:Row[]){
   const status=p.link?.matchId?'Matched':p.link?'Open exception':'Awaiting bank deposit'
   const comparison=p.link?`<p class="reconcile-source">Bank deposit ${amount(p.link.bankCents)} · net difference <strong>${amount(p.differenceCents!)}</strong> · bank id ${e(p.link.bankKey)}</p><p class="reconcile-source">Reviewed bank deposit reference ${e(p.link.reference)}</p>`:''
   const evidence=`<details><summary>Journal sources (${p.sources.length})</summary><ul class="reconcile-source">${p.sources.map(x=>`<li>${e(x.kind)} · ${amount(x.amountCents)} · ${e(x.key)}</li>`).join('')}</ul></details>`
-  const match=p.statementId!==s.id?`<p><a href="/app?tab=reconcile&amp;statementId=${e(p.statementId)}">Open payout statement</a></p>`:!p.link&&d.mayMatchPayout&&availableDeposits.length?action('reconcile.payout.match',statementKey+hidden('payoutId',p.id)+select('Bank deposit','bankKey',availableDeposits,'key','label')+input('Reviewed bank deposit reference','reference'),'Compare bank deposit'):''
+  const match=p.statementId!==s.id?`<p><a href="/app?tab=reconcile&amp;statementId=${e(p.statementId)}">Open payout statement</a></p>`:!p.link&&d.mayMatchPayout&&availableDeposits.length?action('reconcile.payout.match',statementKey+hidden('payoutId',p.id)+select('Bank deposit','bankKey',availableDeposits,'key','label','Choose a bank deposit')+input('Reviewed bank deposit reference','reference'),'Compare bank deposit'):''
   return `<article class="card"><h3 class="reconcile-source">${e(p.processor)} · ${e(p.reference)}</h3><p>${status}</p><p>Gross receipts ${amount(p.grossCents)} · refunds ${amount(p.refundCents)} · processing fees ${amount(p.feeCents)} · expected net ${amount(p.netCents)}</p>${comparison}${evidence}${match}</article>`
  }).join('')
  return `<section><h2>Processor payouts</h2><p>${e(account?.name)} · ${s.openPayoutCount} open</p>${record}${payouts||'<p>No processor payouts recorded for this statement.</p>'}</section>`

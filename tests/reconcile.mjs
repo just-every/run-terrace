@@ -62,6 +62,12 @@ async function processorPayoutJourney(h,{entity,property,owner,portfolio,scoped,
  const match={statementId,payoutId,bankKey:'batch-deposit',reference:'synthetic bank payout review'}
  await h.command('reconcile.payout.match',match,{as:scoped,status:404})
  await h.command('reconcile.payout.match',{...match,statementId:otherStatementId},{status:404})
+ const awaitingPage=await h.request('/app?tab=reconcile&statementId='+statementId,{as})
+ assert.equal(awaitingPage.status,200)
+ const awaitingHtml=await awaitingPage.text()
+ assert.ok(awaitingHtml.includes('Awaiting bank deposit'))
+ assert.ok(awaitingHtml.includes('<option value="">Choose a bank deposit</option>'))
+ await h.command('reconcile.payout.match',{...match,bankKey:''},{as,status:409})
  await pageCommand('reconcile.payout.match',match,'Processor payout matched.')
  const matched=await read(statementId),[payout]=matched.payouts
  assert.deepEqual([payout.grossCents,payout.refundCents,payout.feeCents,payout.netCents,payout.differenceCents],[22500,1800,700,20000,0])
@@ -106,6 +112,7 @@ async function processorPayoutJourney(h,{entity,property,owner,portfolio,scoped,
  assert.equal(page.status,200)
  const html=await page.text()
  for(const copy of ['Processor payouts','Alder deposit trust','Open exception','Gross receipts $100.00','processing fees $5.00','expected net $95.00','-$2.50','Exceptions prevent sign-off'])assert.ok(html.includes(copy),copy)
+ assert.ok(!html.includes('Sign balanced reconciliation'))
  return {statementId:shortStatementId,expected:open}
 }
 
