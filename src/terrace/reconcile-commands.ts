@@ -29,7 +29,7 @@ export async function reconcileCommand(c:Context,command:string,p:Row):Promise<R
   const line=d.lines.find(l=>l.key===p.bankKey);insist(line&&!line.match,'bank_line','Choose an unmatched bank line.',409)
   const keys=Array.isArray(p.sources)?p.sources:String(p.sources??'').split(/[\n,]+/).map(x=>x.trim()).filter(Boolean)
   insist(keys.length>0&&new Set(keys).size===keys.length,'match_sources','Choose distinct book sources.')
-  const selected=keys.map(k=>d.sources.find(x=>x.key===k));insist(selected.every(x=>x&&!x.matched),'match_sources','Every source must be in this account and unmatched.',409)
+  const selected=keys.map(k=>d.sources.find(x=>x.key===k));insist(selected.every(x=>x&&!x.matched&&!x.offsetBy),'match_sources','Every source must be in this account, unmatched and without an offsetting reversal.',409)
   insist(selected.reduce((n,x)=>n+x!.amountCents,0)===line.amountCents,'match_amount','The selected book amounts must equal the bank line exactly.',409)
   const method=String(p.method??'amount'),reference=text(p.reference,'Reviewed matching reference',500)
   insist(['amount','settlement','check','ach_trace','ach_batch'].includes(method),'match_method','Choose a supported matching method.')
@@ -38,11 +38,11 @@ export async function reconcileCommand(c:Context,command:string,p:Row):Promise<R
   const key=id();writes.push(sql(c,'INSERT INTO tt_reconcile_matches(id,statement_id,bank_id,bank_key,method,reference,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?,?)',key,s.id,s.bank_id,line.key,method,reference,c.actor.id,c.now),...keys.map(k=>sql(c,'INSERT INTO tt_reconcile_sources(match_id,bank_id,source_key) VALUES(?,?,?)',key,s.bank_id,k)))
  }else if(command==='reconcile.outstanding'){
   const source=d.sources.find(x=>x.key===p.sourceKey),kind=String(p.kind)
-  insist(source&&!source.matched&&!source.outstanding,'outstanding_source','Choose an unmatched book source.',409)
+  insist(source&&!source.matched&&!source.offsetBy&&!source.outstanding,'outstanding_source','Choose an unmatched book source without an offsetting reversal.',409)
   insist(['check','deposit','other'].includes(kind)&&(kind!=='check'||source.amountCents<0)&&(kind!=='deposit'||source.amountCents>0),'outstanding_kind','Checks are outgoing amounts; deposits are incoming amounts.')
   writes.push(sql(c,'INSERT INTO tt_reconcile_outstanding(statement_id,source_key,kind,reference,recorded_by,recorded_at) VALUES(?,?,?,?,?,?)',s.id,source.key,kind,text(p.reference,'Outstanding source and follow-up',500),c.actor.id,c.now))
  }else{
-  insist(d.clean,'unbalanced_reconciliation','Unmatched bank lines, unexplained book sources or a three-way difference prevent sign-off.',409)
+  insist(d.clean,'unbalanced_reconciliation','Resolve the bank lines, book sources, proposed corrections and balance differences before sign-off.',409)
   if(d.currentSignoff)return{statementId:s.id,notice:'This exact reconciliation is already signed.',replayed:true}
   writes.push(sql(c,'INSERT INTO tt_reconcile_signoffs(id,statement_id,fingerprint,snapshot,signed_by,signed_at) VALUES(?,?,?,?,?,?)',id(),s.id,d.fingerprint,JSON.stringify(d),c.actor.id,c.now))
  }

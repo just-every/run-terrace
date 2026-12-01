@@ -1,0 +1,70 @@
+import {all,type Context,type Row} from './core'
+
+export type LedgerSource={key:string;day:string;reference:string;amountCents:number;matched:boolean;outstanding:Row|null;offsetBy?:string}
+type Receipt={
+ id:string;reference:string;day:string;amountCents:number;method:string|null;chargeId:string;tenancyId:string|null;
+ entries:{id:string;propertyId:string;propertyName:string;ownerId:string;ownerName:string|null;amountCents:number;matched:boolean}[]
+}
+
+export async function reconciliationExceptions(c:Context,statement:Row,sources:Map<string,LedgerSource>){
+ const [receiptEntries,ownerCharges]=await Promise.all([
+  all(c,`SELECT r.id AS receipt_id,r.reference,r.received_date,r.amount_cents,r.method,r.charge_id,
+    r.created_at,t.id AS tenancy_id,t.erased_at,j.id AS journal_id,j.property_id,p.name AS property_name,
+    j.owner_key AS owner_id,o.legal_name AS owner_name
+   FROM tt_trust_allocations a JOIN tt_journal j ON j.id=a.journal_id AND j.source_kind='receipt'
+   JOIN tt_receipts r ON r.id=j.source_id JOIN tt_tenancies t ON t.id=j.tenancy_id
+   JOIN tt_properties p ON p.id=j.property_id LEFT JOIN tt_owners o ON o.id=j.owner_key
+   WHERE a.bank_id=? AND j.day<=? AND NOT EXISTS
+    (SELECT 1 FROM tt_receipt_reversals x WHERE x.receipt_id=r.id AND x.day<=?)
+   ORDER BY r.created_at,r.id,j.id`,statement.bank_id,statement.to_day,statement.to_day),
+  all(c,`SELECT j.id,j.day,j.reference,j.source_kind,j.source_id,j.property_id,p.name AS property_name,
+    j.owner_key AS owner_id,o.legal_name AS owner_name,s.id AS ownership_id,s.effective_from,
+    x.bill_id,x.version AS bill_version,
+    (SELECT SUM(l.debit_cents-l.credit_cents) FROM tt_journal_lines l JOIN tt_gl_chart g ON g.code=l.account
+      WHERE l.id=j.id AND g.kind='expense') AS amount_cents,
+    (SELECT json_group_array(json_object('id',h.owner_id,'name',expected.legal_name,'shareBp',h.share_bp) ORDER BY h.position)
+      FROM tt_ownership_shares h JOIN tt_owners expected ON expected.id=h.owner_id
+      WHERE h.set_id=s.id) AS owners
+   FROM tt_trust_mappings m JOIN tt_properties p ON p.id=m.property_id
+   JOIN tt_journal j ON j.property_id=p.id AND j.fund=m.fund
+   JOIN tt_ownership_sets s ON s.id=(SELECT latest.id FROM tt_ownership_sets latest
+     WHERE latest.property_id=j.property_id AND latest.effective_from<=j.day ORDER BY latest.effective_from DESC LIMIT 1)
+   LEFT JOIN tt_owners o ON o.id=j.owner_key LEFT JOIN tt_trust_allocations a ON a.journal_id=j.id
+   LEFT JOIN tt_bill_expenses x ON j.source_kind='bill' AND x.id=j.source_id
+   WHERE m.bank_id=? AND j.day<=? AND j.source_kind IN ('vendor_expense','journal','bill')
+    AND (a.bank_id=m.bank_id OR (a.bank_id IS NULL AND m.is_primary=1))
+    AND NOT EXISTS (SELECT 1 FROM tt_ownership_shares h WHERE h.set_id=s.id AND h.owner_id=j.owner_key)
+    AND NOT EXISTS (SELECT 1 FROM tt_journal rev WHERE rev.reversal_of=j.id AND rev.day<=?)
+   ORDER BY j.day,j.id`,statement.bank_id,statement.to_day,statement.to_day)
+ ])
+ const receipts=new Map<string,Receipt>()
+ for(const row of receiptEntries){
+  const source=sources.get('journal:'+row.journal_id)
+  if(!source)continue
+  const receipt:Receipt=receipts.get(row.receipt_id)??{
+   id:row.receipt_id,reference:row.reference,day:row.received_date,amountCents:row.amount_cents,method:row.method,
+   chargeId:row.charge_id,tenancyId:row.erased_at?null:row.tenancy_id,entries:[]
+  }
+  receipt.entries.push({id:row.journal_id,propertyId:row.property_id,propertyName:row.property_name,
+   ownerId:row.owner_id,ownerName:row.owner_name,amountCents:source.amountCents,matched:source.matched})
+  receipts.set(receipt.id,receipt)
+ }
+ const groups=new Map<string,Receipt[]>()
+ for(const receipt of receipts.values()){
+  const key=JSON.stringify([receipt.chargeId,receipt.day,receipt.amountCents,receipt.method])
+  const group=groups.get(key)??[]
+  group.push(receipt)
+  groups.set(key,group)
+ }
+ const duplicateReceipts=[...groups.values()].filter(group=>group.length>1&&group.some(r=>r.entries.some(e=>!e.matched)))
+  .map(receipts=>({receipts,proposedReceiptIds:receipts.filter(r=>r.tenancyId&&r.entries.every(e=>!e.matched)&&
+   r.entries.reduce((total,e)=>total+e.amountCents,0)===r.amountCents).map(r=>r.id)}))
+ const ownerMisallocations=ownerCharges.filter(row=>row.amount_cents>0).map(row=>({
+  entryId:row.id,day:row.day,reference:row.reference,sourceKind:row.source_kind,sourceId:row.source_id,
+  propertyId:row.property_id,propertyName:row.property_name,ownerId:row.owner_id,ownerName:row.owner_name,
+  amountCents:row.amount_cents,ownershipId:row.ownership_id,effectiveFrom:row.effective_from,
+  expectedOwners:JSON.parse(row.owners) as {id:string;name:string;shareBp:number}[],
+  billId:row.bill_id,billVersion:row.bill_version
+ }))
+ return{duplicateReceipts,ownerMisallocations}
+}
