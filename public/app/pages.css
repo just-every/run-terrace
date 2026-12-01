@@ -112,3 +112,13 @@
 .income-review dd{margin-bottom:12px;min-width:0}
 .income-review .mono{font:400 13px/1.5 var(--rer-font-mono);overflow-wrap:anywhere}
 @media(min-width:861px){.income-review dl{grid-template-columns:minmax(140px,220px) minmax(0,1fr);gap:10px 20px}.income-review dd{margin-bottom:0}}
+
+/* Own-site vacancy pages and the staff preview share the photo and form layout. */
+.vacancy-public{max-width:950px}
+.vacancy-public section,.vacancy-index{overflow-wrap:anywhere}
+.vacancy-index{display:grid;gap:16px;padding-left:22px}
+.vacancy-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:10px}
+.vacancy-photos img{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;background:var(--page);border-radius:8px}
+label.vacancy-choice{display:flex;align-items:flex-start;gap:10px}
+label.vacancy-choice input{flex:none;margin:2px 0}
+[data-view=vacancies] fieldset{min-width:0;border:1px solid var(--rule);border-radius:8px;padding:12px}

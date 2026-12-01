@@ -1,5 +1,6 @@
 // PORT-006 / WORK-013: shared make-ready writes, composed atomically with the lease transition.
 import { guard, id, one, sql, type Context, type Row } from './core'
+import { withdrawVacancy } from './vacancy-store'
 const nextDay = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10)
 // kind, title, duration, dependencies (by kind)
 const STANDARD: [string, string, number, string[]][] = [
@@ -15,6 +16,7 @@ export function turnoverWrites(c: Context, unitId: string, moveOut: string, key:
   guard(c, 'NOT EXISTS(SELECT 1 FROM tt_tenancies WHERE unit_id=? AND id<>? AND start_date<=? AND COALESCE(ended_on,end_date)>=?)', unitId, source, nextDay(moveOut), nextDay(moveOut)),
   sql(c, 'INSERT INTO tt_turnovers(id,unit_id,move_out,created_by,created_at) VALUES(?,?,?,?,?)', key, unitId, moveOut, c.actor.id, c.now),
   sql(c, 'UPDATE tt_units SET available_on=NULL,version=version+1 WHERE id=?', unitId),
+  withdrawVacancy(c, unitId, 'make_ready'),
   ...STANDARD.map(([kind, title, days, deps], i) => sql(c, "INSERT INTO tt_turnover_tasks(id,turnover_id,kind,title,assignee,duration_days,depends_on,position) VALUES(?,?,?,?,'Unassigned',?,?,?)", ids.get(kind), key, kind, title, days, JSON.stringify(deps.map(d => ids.get(d))), i)),
  ]
 }

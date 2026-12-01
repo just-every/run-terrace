@@ -6,6 +6,7 @@ import { all, cents, commit, date, guard, id, insist, allow, one, sql, tenancy, 
 import { usZone, localDate } from './zones'
 import { moveOutTurnover } from './turnover-writes'
 import { carryHousehold } from './households'
+import { withdrawVacancy } from './vacancy-store'
 
 export const PROPERTY_KINDS = ['single_family','duplex','multifamily','townhouse','condo'] as const
 export const occupiedTo = (t: Row) => t.ended_on ?? t.end_date
@@ -13,12 +14,27 @@ const dayBefore = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') - 8640000
 /** A guard that no other lease on the unit overlaps [from, to]. */
 export const freeUnit = (c: Context, unitId: string, from: string, to: string, except = '') => guard(c, 'NOT EXISTS(SELECT 1 FROM tt_tenancies WHERE unit_id=? AND id<>? AND start_date<=? AND COALESCE(ended_on,end_date)>=?)', unitId, except, to, from)
 
-export async function unitFor(c: Context, v: unknown) {
- const u = await one(c, 'SELECT u.*,p.address AS property_address,p.time_zone,p.name AS property_name FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.id=?', text(v, 'Unit', 100))
+export async function propertyUnit(c: Context, v: unknown) {
+ const u = await one(c, 'SELECT u.*,p.address AS property_address,p.time_zone,p.portfolio_id,p.name AS property_name FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.id=?', text(v, 'Unit', 100))
  insist(u && reaches(c, u.id), 'not_found', 'Unit not found.', 404)
+ return u
+}
+export async function unitFor(c: Context, v: unknown) {
+ const u = await propertyUnit(c, v)
  insist(u.rentable === 1, 'unit_offline', 'This unit is not rentable.', 409)
  return u
 }
+// A scheduled lease reserves the unit immediately. Past leases do not block
+// marketing, and opening a make-ready board suspends it until checks finish.
+// Used in both the read query and the transactional publication/enquiry guards.
+export const marketableUnit = `u.rentable=1
+ AND NOT EXISTS (SELECT 1 FROM tt_tenancies WHERE unit_id=u.id AND COALESCE(ended_on,end_date)>=?)
+ AND NOT EXISTS (SELECT 1 FROM tt_turnovers WHERE unit_id=u.id AND state='open')`
+
+export function withdrawForLease(c: Context, unitId: string | null, through: string, zone: string) {
+ return unitId && through >= localDate(c.now, zone) ? [withdrawVacancy(c, unitId, 'leased')] : []
+}
+
 export const unitAddress = (u: Row) => `Unit ${u.identifier}, ${u.property_address}`
 
 export async function propertyCommand(c: Context, command: string, p: Row): Promise<Row | undefined> {
@@ -45,7 +61,7 @@ export async function propertyCommand(c: Context, command: string, p: Row): Prom
   const market = p.marketRent ? cents(p.marketRent) : null
   const rentable = p.rentable === undefined || p.rentable === true || p.rentable === 'yes' || p.rentable === '1' ? 1 : 0
   if (old) {
-   await commit(c, [guard(c, 'EXISTS(SELECT 1 FROM tt_units WHERE id=? AND version=?)', old.id, Number(p.version ?? old.version)), sql(c, 'UPDATE tt_units SET bedrooms=?,bathrooms=?,amenities=?,rentable=?,market_rent_cents=?,version=version+1 WHERE id=?', bedrooms, bathrooms, JSON.stringify(amenities), rentable, market, old.id)], command, old.id)
+   await commit(c, [guard(c, 'EXISTS(SELECT 1 FROM tt_units WHERE id=? AND version=?)', old.id, Number(p.version ?? old.version)), sql(c, 'UPDATE tt_units SET bedrooms=?,bathrooms=?,amenities=?,rentable=?,market_rent_cents=?,version=version+1 WHERE id=?', bedrooms, bathrooms, JSON.stringify(amenities), rentable, market, old.id), ...(rentable ? [] : [withdrawVacancy(c, old.id, 'unit_offline')])], command, old.id)
    return { id: old.id, notice: 'Unit updated.' }
   }
   const key = id()
@@ -78,6 +94,7 @@ export async function propertyCommand(c: Context, command: string, p: Row): Prom
    ...turnover.statements,
    sql(c, 'UPDATE tt_tenancies SET ended_on=?,end_reason=?,version=version+1 WHERE id=?', dayBefore(moveIn), `Transferred to unit ${u.identifier}`, t.id),
    sql(c, 'INSERT INTO tt_tenancies(id,address,owner_name,owner_email,tenant_name,tenant_email,start_date,end_date,rent_cents,cadence,created_at,currency,time_zone,unit_id,transferred_from,currency_confirmed) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', key, unitAddress(u), t.owner_name, t.owner_email, t.tenant_name, t.tenant_email, moveIn, end, rent, t.cadence, c.now, t.currency, u.time_zone, u.id, t.id, t.currency_confirmed),
+   ...withdrawForLease(c, u.id, end, u.time_zone),
    ...carried,
   ], command, key)
   return { id: key, tenancyId: key, turnoverId: turnover.turnoverId, turnoverOutcome: turnover.outcome, notice: `Transferred to unit ${u.identifier} from ${moveIn}. Both leases are kept.${carried.length ? ` ${carried.length / 3} household ${carried.length === 3 ? 'member' : 'members'} moved to the new lease from the move-in day.` : ''} ${turnover.notice}` }

@@ -2,7 +2,7 @@ import { independence } from './dual-control'
 import { all, audit, cents, commit, date, email, guard, id, insist, allow, one, sha256, sql, tenancy, text, reaches, everywhere, type Context, type Row } from './core'
 import { officeZone } from './company'
 import { usZone } from './zones'
-import { freeUnit, unitAddress, unitFor } from './properties'
+import { freeUnit, unitAddress, unitFor, withdrawForLease } from './properties'
 import { offerInput, renewalItem, rosterGuards } from './renewals'
 
 export async function tenancyCommand(c: Context, command: string, p: Row): Promise<Row | undefined> {
@@ -20,7 +20,8 @@ export async function tenancyCommand(c: Context, command: string, p: Row): Promi
   await commit(c,[
    guard(c,'NOT EXISTS(SELECT 1 FROM tt_erasures WHERE subject=?)',await sha256(new TextEncoder().encode(tenantEmail))),
    ...(unit?[freeUnit(c,unit.id,start,end)]:[]),
-   sql(c,"INSERT INTO tt_tenancies(id,address,owner_name,owner_email,tenant_name,tenant_email,start_date,end_date,rent_cents,cadence,created_at,currency,time_zone,unit_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,'USD',?,?)",key,unit?unitAddress(unit):text(p.address,'Property address',300),text(p.ownerName,'Owner name',150),email(p.ownerEmail),text(p.tenantName,'Tenant name',150),tenantEmail,start,end,cents(p.rent),p.cadence,c.now,zone,unit?.id??null)
+   sql(c,"INSERT INTO tt_tenancies(id,address,owner_name,owner_email,tenant_name,tenant_email,start_date,end_date,rent_cents,cadence,created_at,currency,time_zone,unit_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,'USD',?,?)",key,unit?unitAddress(unit):text(p.address,'Property address',300),text(p.ownerName,'Owner name',150),email(p.ownerEmail),text(p.tenantName,'Tenant name',150),tenantEmail,start,end,cents(p.rent),p.cadence,c.now,zone,unit?.id??null),
+   ...withdrawForLease(c,unit?.id??null,end,zone),
   ],command,key)
   return {id:key}
  }
@@ -59,7 +60,7 @@ export async function tenancyCommand(c: Context, command: string, p: Row): Promi
    if(approved)writes.push(sql(c,"UPDATE tt_renewals SET state='open',version=version+1 WHERE id=?",campaign.id))
   }
   if(approved && r.kind==='renewal' && !payload.renewalId) {
-   writes.push(sql(c,'INSERT INTO tt_lease_history(id,tenancy_id,start_date,end_date,rent_cents,proposal_id,confirmed_by,confirmed_at,currency) VALUES(?,?,?,?,?,?,?,?,?)',id(),t.id,t.start_date,t.end_date,t.rent_cents,r.id,c.actor.id,c.now,t.currency),sql(c,'UPDATE tt_tenancies SET end_date=?,rent_cents=?,version=version+1 WHERE id=?',payload.endDate,payload.rentCents,t.id))
+   writes.push(sql(c,'INSERT INTO tt_lease_history(id,tenancy_id,start_date,end_date,rent_cents,proposal_id,confirmed_by,confirmed_at,currency) VALUES(?,?,?,?,?,?,?,?,?)',id(),t.id,t.start_date,t.end_date,t.rent_cents,r.id,c.actor.id,c.now,t.currency),sql(c,'UPDATE tt_tenancies SET end_date=?,rent_cents=?,version=version+1 WHERE id=?',payload.endDate,payload.rentCents,t.id),...withdrawForLease(c,t.unit_id,t.ended_on??payload.endDate,t.time_zone))
   }
   await commit(c,writes,command,r.id)
   return {id:r.id,state:approved?'approved':'rejected'}

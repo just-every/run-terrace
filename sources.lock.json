@@ -1001,7 +1001,7 @@
       "executable": false
     },
     "public/app/pages.css": {
-      "sha256": "bda943ea4aa7e930a3cf69760d4d218e91345d11cf122da5f0567e98d8b11c4b",
+      "sha256": "c8805f6c88d1be9e8cffcfd24ab96a95e992a27e2011b392ccd0fcceb4d996e5",
       "executable": false
     },
     "public/app/record-media.js": {
@@ -1525,7 +1525,7 @@
       "executable": false
     },
     "seed.json": {
-      "sha256": "8c4c758e1123111e69cc234c06d906e0dca3d8503266069f84155dd778561705",
+      "sha256": "2d757f18f0859448620edb49f43f5109e4b23e7800d305d3444c1f105951dc7c",
       "executable": false
     },
     "SOURCE.md": {
@@ -4173,7 +4173,7 @@
       "executable": false
     },
     "src/terrace/api.ts": {
-      "sha256": "dedf9ec7fe08ea004471c182b2ad4da45c35a4155dce8eff55175b912722b3fd",
+      "sha256": "754d81223759295b31e684039bbfd8e288806091ed0468ad8a9c2896c1d77934",
       "executable": false
     },
     "src/terrace/application-access.ts": {
@@ -4617,7 +4617,7 @@
       "executable": false
     },
     "src/terrace/lease-versions.ts": {
-      "sha256": "eb2c2c9dbf4f18fd57eb2d4757377dcb9867c97479572480792a621b2ee126b6",
+      "sha256": "08d8d2103b0a4b0ecab7438f80dd14d9752168c731551255510d304d07dd3749",
       "executable": false
     },
     "src/terrace/lease-view.ts": {
@@ -4629,11 +4629,11 @@
       "executable": false
     },
     "src/terrace/leasing-report.ts": {
-      "sha256": "edde0e3236e4d5eb02398941747d960f3091f9db80228cd7d4b9ab0b6ee0bd59",
+      "sha256": "d172e797f16d4daf2511ffde704422d84928ee4ada7bbcced9abba7a479c3f14",
       "executable": false
     },
     "src/terrace/leasing-view.ts": {
-      "sha256": "b85110a702dbf339ab68fca247955c8595c1ea5c0ee5754d2f57dc6e1b8130c1",
+      "sha256": "842c4439d454eb7e41f5fe096a60e80ba15e45e5c86a09888304a7426f608b65",
       "executable": false
     },
     "src/terrace/ledger-view.ts": {
@@ -4825,11 +4825,11 @@
       "executable": false
     },
     "src/terrace/properties.ts": {
-      "sha256": "0a02b163f7568b748ac3e128997bc84b92cb4c825c0ae1df8e3eb8a28700d57f",
+      "sha256": "84545f0d42a7fd35d937f679c4d7ffaa01e379514f5bcb77cc435d2a677e58a0",
       "executable": false
     },
     "src/terrace/property-view.ts": {
-      "sha256": "4cc2fa5d14bd1090074c97d7f3c01bf70ed74704312915ad1bfa6654b618f54c",
+      "sha256": "477feabe656c4a9134bc5f8310f67a50ff98fefdb2900acfea305c01eee39ac5",
       "executable": false
     },
     "src/terrace/prospect-mail.ts": {
@@ -4841,7 +4841,7 @@
       "executable": false
     },
     "src/terrace/prospects.ts": {
-      "sha256": "4f6478fd65610e3efaf0dc0b2754c9286be2c3cde7b4ddb9bb9d9c07eacaa68a",
+      "sha256": "17d8e42e231155496a125ab55068eeb6cc07c33c684d9285cc95a6108db6845d",
       "executable": false
     },
     "src/terrace/quote-view.ts": {
@@ -5077,7 +5077,7 @@
       "executable": false
     },
     "src/terrace/tenancies.ts": {
-      "sha256": "949e2efc5e49dd5114a45ca404403843e0de916f84985d6b54a813b4586ed19c",
+      "sha256": "225fb67a3eaa78653bc19549f95c082da93df9597d798382cdcb7df54a456feb",
       "executable": false
     },
     "src/terrace/tenancy-view.ts": {
@@ -5105,7 +5105,7 @@
       "executable": false
     },
     "src/terrace/turnover-writes.ts": {
-      "sha256": "8d7bf15ced246a6fea3a8d72da6d5c688205875c10879ae002605f1d1a33ce8e",
+      "sha256": "54bb63843bc8f9675969d1f62b6161602b884160c27fc91db92d8a943950dbd9",
       "executable": false
     },
     "src/terrace/turnovers.ts": {
