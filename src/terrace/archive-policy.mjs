@@ -3,6 +3,7 @@ import {ArchiveValidationError} from './archive-validation.mjs'
 import {validateHapArchive} from './hap-archive.mjs'
 import {validatePaymentArchive} from './payment-archive.mjs'
 import {validateTrustArchive} from './trust-archive.mjs'
+import {validateRentPlanArchive} from './rent-plan-archive.mjs'
 export default {
  product: 'residential/terrace',
  // Repair mail receipts and frozen send identities are portable evidence only; installation fences refuse restored callbacks.
@@ -21,6 +22,7 @@ export default {
   await validateTrustArchive(db,tables);
   await validateHapArchive(db,tables);
   await validatePaymentArchive(db,tables);
+  await validateRentPlanArchive(db,tables);
   const q=tables.tt_charges, r=tables.tt_receipts, a=tables.tt_adjustments, reversals=tables.tt_receipt_reversals, refunds=tables.tt_financial_recordings;
   const refunded=refunds?`COALESCE((SELECT SUM(x.amount_cents) FROM "${refunds}" x JOIN "${r}" r ON r.id=x.receipt_id WHERE r.charge_id=q.id),0)`:"0";
   if(!q || !r || !a) throw new ArchiveValidationError('Terrace rent tables are required.');

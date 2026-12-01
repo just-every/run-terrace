@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
 import {assignmentCustody} from './delinquency-custody.mjs'
+import {editArchive} from './archive-edit.mjs'
 
 /** REPORT-002: effective-date household balances, dated-owner filters and named operational follow-up. */
 export async function journey({inspect,assets=false}={}) {
@@ -71,4 +72,146 @@ export async function journey({inspect,assets=false}={}) {
   const revoked=(await read()).rows.find(x=>x.tenancyId===t.id);assert.ok(!revoked.assignment||revoked.assignment.assignedTo===null);assert.match(revoked.nextAction,/assign/i,'inactive assignee cannot remain the accountable follow-up person')
  }finally{await h.close()}
  await assignmentCustody()
+}
+
+/** PAY-011: follow the staff page and effective-date reporting through a missed deadline and catch-up. */
+export async function paymentPlanJourney() {
+ const h=await installation({now:'2026-10-14T17:00:00.000Z'})
+ try {
+  const f=await h.command('portfolio.add',{name:'Plan portfolio'}),other=await h.command('portfolio.add',{name:'Other plan portfolio'})
+  const make=async(portfolioId,name,email)=>{
+   const property=await h.command('property.add',{portfolioId,name,address:name+', Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})
+   const unit=await h.command('unit.add',{propertyId:property.id,identifier:'1',bedrooms:2,bathrooms:1})
+   return h.command('tenancy.create',{...tenancyInput,unitId:unit.id,tenantEmail:email,startDate:'2026-01-01',endDate:'2027-01-01'})
+  }
+  const t=await make(f.id,'Plan house','plan-resident@example.test'),outside=await make(other.id,'Outside plan house','outside-plan@example.test')
+  const charge=(tenancy,amount,reference)=>h.command('rent.charge',{tenancyId:tenancy.id,amount,dueDate:'2026-10-01',description:reference,reference})
+  const first=await charge(t,'300','October rent'),second=await charge(t,'100','Earlier rent balance'),uncovered=await charge(t,'75','Uncovered rent'),foreign=await charge(outside,'350','Other portfolio rent')
+  const receipt=(q,amount,receivedDate,reference)=>h.command('rent.receipt',{chargeId:q.id,amount,receivedDate,reference,method:'check'})
+  await receipt(first,'50','2026-10-14','Receipt already reflected at approval')
+  await h.stepUp()
+  const invite=async(role,portfolio,email)=>{
+   await h.command('operator.invite',{displayName:role,email,role,['portfolio:'+portfolio.id]:'1'})
+   return h.accept(email)
+  }
+  const books=await invite('bookkeeper',f,'plans-books@example.test')
+  const readonly=await invite('accountant',f,'plans-readonly@example.test')
+  const query=asOf=>new URLSearchParams({tenancyId:t.id,asOf})
+  const read=async(asOf,as=books)=>{
+   const r=await h.request('/api/delinquency?'+query(asOf),{as})
+   assert.equal(r.status,200,await r.clone().text())
+   return (await r.json()).rows[0]
+  }
+  const page=async(asOf,as=books)=>{
+   const r=await h.request('/app?tab=delinquency&'+query(asOf),{as})
+   assert.equal(r.status,200,await r.clone().text())
+   return r.text()
+  }
+  const post=async(command,fields,asOf)=>{
+   const form=new URLSearchParams({command,tab:'delinquency',tenancyId:t.id,reportTenancyId:t.id,asOf,...fields})
+   const r=await h.request('/app/command',{method:'POST',form,as:books})
+   assert.equal(r.status,303,await r.clone().text())
+   assert.equal(new URL(r.headers.get('location'),h.origin).searchParams.get('tenancyId'),t.id)
+  }
+  const approve={tenancyId:t.id,chargeIds:[first.id,second.id],installments:[{dueDate:'2026-10-17',amount:'100'},{dueDate:'2026-10-21',amount:'250'}],reference:'Reviewed October schedule'}
+  // The office and the selected household are on different calendar days.
+  await h.setTime('2026-10-15T04:30:00.000Z')
+  const defaultPage=await h.request('/app?tab=delinquency',{as:books})
+  assert.equal(defaultPage.status,200,await defaultPage.clone().text())
+  assert.match(await defaultPage.text(),/name="asOf" value="2026-10-14"/)
+  assert.match(await page('2026-10-14'),/Approve payment plan/)
+  assert.doesNotMatch(await page('2026-10-14',readonly),/Approve payment plan/)
+  assert.deepEqual((await read('2026-10-14')).paymentPlans,[])
+  await h.command('delinquency.plan.approve',approve,{as:readonly,status:403})
+  await h.command('delinquency.plan.approve',{...approve,tenancyId:outside.id,chargeIds:[foreign.id]},{as:books,status:404})
+  await h.command('delinquency.plan.approve',{...approve,chargeIds:[foreign.id]},{as:books,status:409})
+  await h.command('delinquency.plan.approve',{...approve,chargeIds:[first.id]},{as:books,status:400})
+  await post('delinquency.plan.approve',{['cover:'+first.id]:'1',['cover:'+second.id]:'1',installments:'2026-10-17 | 100\n2026-10-21 | 250',reference:approve.reference},'2026-10-14')
+  const [approved]=(await read('2026-10-14')).paymentPlans
+  assert.equal(approved.status,'awaiting_agreement')
+  assert.equal(approved.agreement,null)
+  assert.equal(approved.balanceCents,35000,'a same-day receipt included at approval is not counted again')
+  assert.match(await page('2026-10-14'),/Record resident agreement/)
+  assert.deepEqual((await read('2026-10-13')).paymentPlans,[])
+  await h.command('delinquency.plan.approve',approve,{as:books,status:409})
+
+  await h.setTime('2026-10-15T17:00:00.000Z')
+  await h.command('delinquency.plan.agree',{tenancyId:t.id,planId:approved.id,agreedOn:'2026-10-13',reference:'Earlier date'},{as:books,status:400})
+  const agreement={planId:approved.id,agreedOn:'2026-10-15',reference:'Resident accepted schedule by phone'}
+  await h.command('delinquency.plan.agree',{...agreement,tenancyId:outside.id},{as:books,status:404})
+  await h.command('delinquency.plan.agree',{...agreement,tenancyId:t.id},{as:readonly,status:403})
+  await post('delinquency.plan.agree',agreement,'2026-10-15')
+  await h.command('delinquency.plan.agree',{...agreement,tenancyId:t.id},{as:books,status:409})
+  assert.equal((await read('2026-10-14')).paymentPlans[0].agreement,null)
+  assert.match(await page('2026-10-14'),/asOf=2026-10-15">View payment plans on the household’s current date/)
+  assert.equal((await read('2026-10-15')).paymentPlans[0].status,'active')
+
+  await h.setTime('2026-10-17T17:00:00.000Z')
+  await receipt(first,'40','2026-10-17','Partial installment receipt')
+  await receipt(uncovered,'50','2026-10-17','Uncovered charge receipt')
+  const due=(await read('2026-10-17')).paymentPlans[0]
+  assert.deepEqual(due.installments[0],{dueDate:'2026-10-17',amountCents:10000,paidCents:4000,balanceCents:6000,missedDeadline:false,status:'open'})
+  assert.equal(due.balanceCents,31000)
+
+  await h.setTime('2026-10-18T17:00:00.000Z')
+  const missed=(await read('2026-10-18')).paymentPlans[0]
+  assert.equal(missed.status,'overdue')
+  assert.deepEqual(missed.installments[0],{...due.installments[0],missedDeadline:true,status:'overdue'})
+  assert.match(await page('2026-10-18'),/Overdue · Missed deadline/)
+
+  await h.setTime('2026-10-20T17:00:00.000Z')
+  await receipt(second,'60','2026-10-20','Late catch-up receipt')
+  const caughtUp=(await read('2026-10-20')).paymentPlans[0]
+  assert.equal(caughtUp.status,'active')
+  assert.equal(caughtUp.balanceCents,25000)
+  assert.deepEqual(caughtUp.installments[0],{...missed.installments[0],paidCents:10000,balanceCents:0,status:'paid'})
+  assert.equal(caughtUp.installments[1].status,'open')
+  assert.equal(caughtUp.installments[1].paidCents,0)
+  assert.deepEqual((await read('2026-10-18')).paymentPlans[0],missed)
+  const html=await page('2026-10-20')
+  assert.match(html,/Paid · Missed deadline/)
+  assert.match(html,/Resident accepted schedule by phone/)
+  assert.match(html,/Late catch-up receipt/)
+  const csv=await h.request('/api/delinquency?'+query('2026-10-20')+'&format=csv',{as:readonly})
+  assert.equal(csv.status,200)
+  const exported=await csv.text()
+  assert.match(exported,/"2026-10-17","100\.00","100\.00","0\.00","paid","Yes"/)
+  assert.match(exported,/2026-10-20 60\.00 Late catch-up receipt/)
+  assert.doesNotMatch(JSON.stringify(caughtUp),/Uncovered charge receipt/)
+  const access=await(await h.request('/api/resident-access?tenancyId='+t.id)).json()
+  assert.equal(access.paymentPlans[0].agreement_reference,agreement.reference)
+  assert.deepEqual(access.paymentPlans[0].installments,approve.installments.map(i=>({dueDate:i.dueDate,amountCents:Number(i.amount)*100})))
+  assert.ok(!Object.keys(access.paymentPlans[0]).some(key=>/by|email/i.test(key)),'subject access omits staff identity')
+  const backup=await(await h.request('/api/backup')).text(),fresh=await installation({now:'2026-10-20T17:00:00.000Z'})
+  try {
+   const invalid=await editArchive(backup,(table,row)=>{
+    if(table==='tt_rent_plan_charges' && row.charge_id===second.id)row.charge_id=foreign.id
+   })
+   await fresh.formCommand('data.restore',{backup:new File([invalid],'wrong-household.rer'),confirm:'RESTORE'},{status:400})
+   const brokenSchedule=await editArchive(backup,(table,row)=>{
+    if(table==='tt_rent_plans')row.installments=JSON.stringify([{dueDate:'2026-10-17',amountCents:10000},{dueDate:'2026-10-17',amountCents:25000}])
+   })
+   await fresh.formCommand('data.restore',{backup:new File([brokenSchedule],'broken-schedule.rer'),confirm:'RESTORE'},{status:400})
+   assert.equal((await fresh.state()).tenancies.length,0)
+   await fresh.formCommand('data.restore',{backup:new File([backup],'backup.rer',{type:'application/json'}),confirm:'RESTORE'})
+   const restored=await fresh.request('/api/delinquency?'+query('2026-10-20'))
+   assert.equal(restored.status,200,await restored.clone().text())
+   assert.deepEqual((await restored.json()).rows[0].paymentPlans[0],caughtUp)
+   const planRows=text=>text.trim().split('\n').map(line=>JSON.parse(line))
+    .flatMap(part=>part.items??[]).filter(item=>item.kind==='row'&&['tt_rent_plans','tt_rent_plan_charges'].includes(item.table))
+   const roundTrip=await(await fresh.request('/api/backup')).text()
+   assert.deepEqual(planRows(roundTrip),planRows(backup),'native restore preserves every payment-plan column')
+  } finally { await fresh.close() }
+
+  await h.setTime('2026-10-21T17:00:00.000Z')
+  await receipt(first,'210','2026-10-21','First charge paid')
+  await receipt(second,'40','2026-10-21','Second charge paid')
+  await h.setTime('2026-10-22T17:00:00.000Z')
+  const beforeFinal=await read('2026-10-22'),[final]=beforeFinal.paymentPlans
+  assert.deepEqual([final.status,final.balanceCents],['paid',0])
+  assert.deepEqual(final.installments.map(i=>[i.status,i.missedDeadline]),[['paid',true],['paid',false]])
+  assert.equal(beforeFinal.balanceCents,2500,'a paid plan does not clear uncovered arrears')
+  await receipt(uncovered,'25','2026-10-22','Uncovered arrears paid')
+  assert.equal((await read('2026-10-22')).nextAction,'payment plan paid; resident balance is clear')
+ } finally { await h.close() }
 }

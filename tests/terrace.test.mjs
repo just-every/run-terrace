@@ -27,7 +27,7 @@ import {readFile} from 'node:fs/promises'
 import {createHash,createHmac} from 'node:crypto'
 import {journey as scenarioJourney} from './scenarios.mjs'
 import {journey as leasingReportJourney} from './leasing-report.mjs'
-import {journey as delinquencyJourney} from './delinquency.mjs'
+import {journey as delinquencyJourney,paymentPlanJourney} from './delinquency.mjs'
 import {leaseFields,journey as leaseJourney} from './leases.mjs'
 import {journey as billsJourney} from './bills.mjs'
 import {journey as appointmentJourney} from './appointments.mjs'
@@ -959,3 +959,5 @@ test('BOUND-002: scoped professional referrals retain held sources, documentary 
 
 import {journey as shadowJourney} from './shadow-run.mjs'
 test('MOVE-008: owner documentary rent comparison holds per-lease differences, binds exact reviews and preserves private custody',shadowJourney)
+
+test('PAY-011 / REPORT-002: approved rent installments, recorded resident agreement and dated receipt history',paymentPlanJourney)

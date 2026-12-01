@@ -2,8 +2,10 @@
 
 ## 0.1.7
 
-- Update to RER 0.2.153: an outside agent deploys with `mail.sender`'s answer in an owned 0600 `--env-file` and edits nothing. `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_RELAY_URL`, `TEXT_RELAY_URL` and `MAIL_API_KEY` are bound as given, so relay sign-in mail no longer answers `mail_unavailable` (0.1.6 dropped `MAIL_RELAY_URL`). No migrations.
+- Update to RER 0.2.153: an outside agent deploys with `mail.sender`'s answer in an owned 0600 `--env-file` and edits nothing. `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_RELAY_URL`, `TEXT_RELAY_URL` and `MAIL_API_KEY` are bound as given, so relay sign-in mail no longer answers `mail_unavailable` (0.1.6 dropped `MAIL_RELAY_URL`).
 - `OPERATIONS.md` ("Where mail settings go") and `AGENTS.md` say mail settings go in the env file, never `deploy.json`.
+
+- Track approved rent payment plans, resident agreements and dated installment receipts in Delinquency. Migration `0119_rent_payment_plans.sql` preserves plan terms and covered charge baselines.
 
 ## 0.1.6
 

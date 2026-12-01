@@ -8559,11 +8559,11 @@ Acceptance source SHA-256: `5f052251fb2eefdea17453a8842abd723d929bb7159f90ca69d5
 
 **Work delinquencies to a recorded outcome — partial.**
 
-**Evidence:** `src/terrace/tenancies.ts`; `src/terrace/ledger.ts`; `tests/terrace.test.mjs`
+**Evidence:** `src/terrace/tenancies.ts`; `src/terrace/ledger.ts`; `src/terrace/payment-plans.ts`; `src/terrace/delinquency-report.ts`; `src/terrace/delinquency-view.ts`; `tests/delinquency.mjs`; `tests/terrace.test.mjs`
 
-**Remaining clause gap:** Arrears totals and approved drafts exist; delivered sequences, plans, replies and resolution tracking are absent.
+**Remaining clause gap:** Delivered collection sequences, standalone promises, notice service, automated follow-up and resolution tracking remain outside the recorded installment workflow.
 
-Acceptance source SHA-256: `e311cd51f09a46bc03336c28c93ecbc8c20961ffdfbb6c5f987255cad1521303`.
+Acceptance source SHA-256: `9154e8f332897cd3048025d1acbf64d521a6e275bfd7e6332d90cd3b17ee9a3f`.
 
 ### Clause PAY-012
 

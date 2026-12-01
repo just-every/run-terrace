@@ -3,7 +3,7 @@ import {generateSwitchChecklist} from './switch-checklists.mjs'
 import {parseContract} from '../src/base/seed-contract.mjs'
 
 // Preserve the legacy acceptance document while migrating one clause projection at a time.
-const ids=['LEASE-009','LEASE-007','MOVE-001','MOVE-002','MOVE-010','MOVE-011','PORTAL-001','OPS-004','BOUND-002','SAFE-003','SAFE-006','SAFE-008','PORTAL-009','MOVE-008','PORTAL-008'],mode=process.argv[2]
+const ids=['LEASE-009','LEASE-007','MOVE-001','MOVE-002','MOVE-010','MOVE-011','PORTAL-001','OPS-004','BOUND-002','SAFE-003','SAFE-006','SAFE-008','PORTAL-009','MOVE-008','PORTAL-008','PAY-011'],mode=process.argv[2]
 if(!['write','check'].includes(mode))throw Error('Use contract-docs.mjs write or check')
 ids.push('MOVE-003')
 let source=await readFile('CONTRACT.md','utf8')
@@ -40,6 +40,10 @@ for(const id of ids){
  lines[index]=`${prefix} **${id} — ${clause.title}.** **Status: ${clause.status}.** ${sentence} **Current evidence:** ${source.split('\n')[clause.row-1].split('|')[5].trim()||'No executed proof yet.'}${clause.gap?' **Remaining:** '+clause.gap:''}`
  acceptance=lines.join('\n')
 }
+acceptance=acceptance.replace(
+ 'The returned-ACH case is carried by PAY-008, active-plan case by PAY-011 and unpaid-HAP case by PAY-013 before each ships (ct current-capability ruling, 20 October); each is explicitly not recorded today, never zero or resolved.',
+ 'PAY-008 carries the returned-ACH case and PAY-013 covers the separate unpaid-HAP case. PAY-011 covers the active-plan case with dated approval, agreement and receipt sources. A catch-up receipt updates the balance and preserves the missed deadline.'
+)
 // Heading-form native clauses have no legacy numbered entry; preserve their acceptance sentences explicitly.
 const inventoryClause=contract.clauses.find(clause=>clause.id==='MOVE-012')
 if(!inventoryClause)throw Error('Missing contract clause MOVE-012')
