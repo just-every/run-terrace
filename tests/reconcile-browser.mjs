@@ -37,7 +37,7 @@ try{await journey({assets:true,inspect:async({phase,h,statementId,fee})=>{
    await proposal.getByRole('link',{name:'Open receipt reversal review for Juniper second entry for check 301'}).click()
    const entry=page.locator(`article[id="entry-${entryId}"]`)
    await entry.getByText('Reverse duplicate receipt',{exact:true}).click()
-   await entry.getByLabel('Reversal date').fill(reversal.day)
+   assert.equal(await entry.getByLabel('Reversal date').inputValue(),reversal.day)
    await entry.getByLabel('Reversal source reference').fill(reversal.reference)
    await entry.getByLabel('Reason',{exact:true}).fill(reversal.reason)
    await entry.getByRole('button',{name:'Record receipt reversal'}).click()

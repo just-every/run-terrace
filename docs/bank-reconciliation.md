@@ -41,18 +41,24 @@ outstanding sources need explicit review in each subsequent statement.
 Proposed corrections shows receipts with the same resident charge, date, amount
 and method when at least one has unmatched book cash. Compare the resident
 receipt, its property and owner postings, and the bank lines before confirming
-a duplicate. Use **Reverse duplicate receipt** on the linked journal entry to
-record the bookkeeper's decision. An explicitly reversed receipt and its
+a duplicate. Matched entries link to the bank evidence even when it is on an
+earlier statement. Use **Reverse duplicate receipt** on the linked journal entry
+to review the effective date and record the bookkeeper's decision. A correction
+affects a reconciliation through its statement end date. An explicitly reversed receipt and its
 original offset each other when both are unmatched in the same account and the
 amounts cancel exactly. The account keeps links to both entries.
 
 An expense posted to an owner who is absent from the property's ownership set
 on the posting day shows the posted owner, the dated shares and the source
-journal entry. Verify the invoice and dated ownership, then reverse and repost
-a manual expense or revise a vendor bill for approval through its normal door.
-Reading either proposal leaves the ledgers unchanged. The review blocks
-sign-off while the discrepancy remains, including when outstanding items
-bring the displayed difference to zero.
+journal entry. Vendor bills also show a discrepancy when an owner's recorded
+amount differs from the exact split under the dated shares. Verify the invoice
+and dated ownership, then reverse and repost a manual expense or revise a
+vendor bill through its normal approval workflow. A bill revision awaiting
+approval still blocks sign-off. Source bill revisions are available to staff
+whose portfolio assignments cover every allocation in the bill's history.
+Reading either proposal leaves the ledgers unchanged. The review blocks sign-off
+while the discrepancy remains, including when outstanding items bring the
+displayed difference to zero. Corrected allocations require a fresh sign-off.
 
 A sign-off retains the exact sources, figures, actor and time. Changed book sources
 invalidate it. Month close requires a current signed statement covering the full

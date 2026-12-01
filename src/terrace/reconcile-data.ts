@@ -30,13 +30,14 @@ export async function reconciliation(c:Context,s:Row){
   original.offsetBy=reversal.key
   reversal.offsetBy=original.key
  }
- const bankKeys=new Map<string,string>(matches.filter(m=>m.statement_id===s.id).map(m=>[m.source_key,m.bank_key]))
- const exceptions=await reconciliationExceptions(c,s,byKey,bankKeys)
+ const bankMatches=new Map(matches.map(m=>[m.source_key,{bankKey:m.bank_key,statementId:m.statement_id}]))
+ const {exceptions,resolvedOwnerCharges}=await reconciliationExceptions(c,s,byKey,bankMatches)
  const lines:Row[]=JSON.parse(s.lines).map((l:Row)=>({...l,match:matches.find(m=>m.bank_key===l.key&&m.statement_id===s.id)??null}))
  const pending=sources.filter(x=>!x.matched&&!x.offsetBy),unresolved=pending.filter(x=>!x.outstanding),unmatched=lines.filter(l=>!l.match)
  const bookCents=cash.reduce((n,r)=>n+r.amount_cents,0),outstandingCents=pending.filter(x=>x.outstanding).reduce((n,r)=>n+r.amountCents,0),adjustedBookCents=bookCents-outstandingCents,beneficiaryCents=[...beneficiaries.values()].reduce((n,r)=>n+r.cents,0)
  const differenceCents=s.closing_cents-adjustedBookCents,statementDifferenceCents=s.closing_cents-s.opening_cents-lines.reduce((n,l)=>n+l.amountCents,0)
- const snapshot={statementId:s.id,statementFingerprint:s.fingerprint,lines,sources,beneficiaries:[...beneficiaries.values()],unassigned,bookCents,outstandingCents,adjustedBookCents,beneficiaryCents,bankCents:s.closing_cents,adjustedBankCents:s.closing_cents+outstandingCents,differenceCents,statementDifferenceCents}
+ // Retain existing fingerprints for statements without a resolved noncash correction.
+ const snapshot={statementId:s.id,statementFingerprint:s.fingerprint,lines,sources,beneficiaries:[...beneficiaries.values()],unassigned,bookCents,outstandingCents,adjustedBookCents,beneficiaryCents,bankCents:s.closing_cents,adjustedBankCents:s.closing_cents+outstandingCents,differenceCents,statementDifferenceCents,...(resolvedOwnerCharges.length?{resolvedOwnerCharges}:{})}
  const clean=!differenceCents&&!statementDifferenceCents&&bookCents===beneficiaryCents&&!unmatched.length&&!unresolved.length&&!unassigned.length&&!exceptions.duplicateReceipts.length&&!exceptions.ownerMisallocations.length
  const fingerprint=await sha256(new TextEncoder().encode(JSON.stringify(snapshot)))
  return{...snapshot,exceptions,fingerprint,clean,unmatchedCount:unmatched.length,unresolvedCount:unresolved.length,signoffs,currentSignoff:clean?signoffs.find(x=>x.fingerprint===fingerprint)??null:null}
