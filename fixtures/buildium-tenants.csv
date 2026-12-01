@@ -1,4 +1,4 @@
-Unit number,First name,Last name,Lease start date,Lease end date,Rent,Street Address line 1,Street Address line 2,Street Address line 3,City/Locality,State/Province/Territory,Postal code,Login email,Home phone,Work phone,Mobile
+Unit number,First name,Last name,Lease start date,Lease end date, Rent ,Street Address line 1,Street Address line 2,Street Address line 3,City/Locality,State/Province/Territory,Postal code,Login email,Home phone,Work phone,Mobile
 2B,Zoë,Muñoz,12/01/2025,11/30/2026,"$ 1,650.25","74 Grove St, ""The Elms""",North Wing,,Boston,MA,02118,zoe.munoz@example.test,,,617-555-0110
 A,Linh,Phạm,01/15/2026,01/14/2027,"$ 1,825.00",11 Harbor Lane,,,Boston,MA,02118,linh.pham@example.test,,,617-555-0111
 ,Avery,O’Neil,03/01/2026,02/28/2027,"$ 2,020.00",219 Field Road,,,Boston,MA,02118,avery.oneil@example.test,,,

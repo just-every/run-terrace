@@ -1,6 +1,6 @@
 {
   "version": "0.1.6",
-  "publicReleaseNotes": "Terrace can be hosted without outbound email. Owners sign in with rer signin. The Base agent door authenticates MCP discovery, negotiates MCP versions, renews signed policy, and stops Business access after detachment. MOVE-003 adds reviewed Buildium Tenants CSV import for fixed residential tenancies. The public-door test exercises row validation, original-byte custody, replay, undo and installation isolation using a synthetic fixture based on the published export.",
+  "publicReleaseNotes": "Terrace can be hosted without outbound email. Owners sign in with rer signin. The Base agent door authenticates MCP discovery, negotiates MCP versions, renews signed policy, and stops Business access after detachment. MOVE-003 adds reviewed Buildium Tenants CSV import for fixed residential tenancies. Preview identifies columns kept only in the original CSV and holds explicitly non-residential rows. The public-door test exercises row validation, original-byte download, replay, undo and installation isolation using a synthetic fixture based on the published export.",
   "migrations": [
     "0118_agent_door_relay.sql"
   ],

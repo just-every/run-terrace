@@ -17,6 +17,14 @@ export async function journey() {
     await company.command('import.preview', { ...settings, csv }, { as: member, status: 403 })
     await company.command('import.preview', { ...settings, csv, residential: '' }, { status: 400 })
     await company.command('import.preview', { ...settings, csv: 'First name,Last name\nA,B' }, { status: 400 })
+    await company.command('import.preview', { ...settings, csv: `${lines[0]},Rent\n${lines[1]},1650.25` }, { status: 400 })
+
+    const mixedCsv = `${lines[0]},Lease type,Notes\n${lines[1]},Commercial,Office suite\n${lines[2]},Residential,Resident notes`
+    const mixed = await company.command('import.preview', { ...settings, csv: mixedCsv })
+    assert.equal(mixed.counts.effects, 1)
+    assert.match(mixed.rows[0].rejection, /outside the supported residential scope/)
+    assert.match(mixed.diagnostics.find(d => d.code === 'BUILDIUM_ORIGINAL_ONLY').message, /Home phone, Work phone, Mobile, Lease type, Notes/)
+    await company.command('import.apply', { ...settings, csv: mixedCsv, fingerprint: mixed.fingerprint }, { status: 400 })
 
     const blocked = await company.command('import.preview', { ...settings, csv: fixture })
     assert.deepEqual([blocked.counts.input, blocked.counts.effects, blocked.counts.duplicates, blocked.counts.rejected], [17, 12, 1, 4])
@@ -41,6 +49,7 @@ export async function journey() {
     assert.match(review, /13 source records · 12 tenancies · 0 rejected · 1 duplicate/)
     assert.match(review, /Zoë Muñoz/)
     assert.match(review, /Harbor Homes LLC/)
+    assert.match(review, /retained in the original CSV only: Home phone, Work phone, Mobile/)
     const fingerprint = review.match(/name="fingerprint" value="([a-f0-9]{64})"/)?.[1]
     const csvBase64 = review.match(/name="csvBase64" value="([A-Za-z0-9+/=]+)"/)?.[1]
     assert.ok(fingerprint && csvBase64)
@@ -77,6 +86,11 @@ export async function journey() {
     assert.deepEqual(Buffer.from(journal.originals[0].original.base64, 'base64'), Buffer.from(csv))
     assert.equal(journal.provenance.length, 12)
     await company.command('import.journal', { jobId }, { as: member, status: 403 })
+    const journalPage = await company.request('/app/command', { method: 'POST', form: new URLSearchParams({ command: 'import.journal', tab: 'import', jobId }) })
+    assert.equal(journalPage.status, 200)
+    const download = (await journalPage.text()).match(/download="buildium-tenants\.csv" href="data:text\/csv;base64,([A-Za-z0-9+/=]+)">Download exact original/)
+    assert.ok(download, 'The owner can download the exact uploaded file from Move in')
+    assert.deepEqual(Buffer.from(download[1], 'base64'), Buffer.from(csv))
 
     const other = await installation()
     try {
@@ -94,6 +108,10 @@ export async function journey() {
     } finally {
       await other.close()
     }
+
+    await company.command('rent.charge', { tenancyId: first.id, dueDate: '2026-07-01', amount: '1650.25', description: 'July rent', reference: 'buildium-later-work' })
+    await company.command('import.undo', { jobId }, { status: 409 })
+    assert.deepEqual((await company.state()).tenancies, tenancies)
   } finally {
     await company.close()
   }

@@ -289,15 +289,24 @@ needs another batch, choose **Continue approved import** in Import history. You
 can inspect the exact uploaded CSV and import journal there. Replaying the same
 approval adds no tenancies.
 
-The importer uses the address, unit, primary resident name and login email,
-fixed lease dates, and monthly rent. Terrace uses the installation's office time
-zone. The export has no lease creation date, so Terrace uses midnight UTC on the
-lease start date for that field. A file can contain up to 100 tenant rows and
-256,000 UTF-8 bytes. Identical rows collapse. If several different rows name the
-same unit and lease start, verify the primary resident and keep only that row for
-import. Add other residents through Terrace's household screen after import.
-Handle leases without a fixed end date, ledger balances, deposits, documents and
-work separately.
+The importer records the primary resident's name and login email, fixed lease
+dates and monthly rent in USD. The Street Address lines, unit number, city,
+state and postal code become the tenancy's address. The import creates tenancy
+records without linking them to Terrace properties or units. Terrace uses the
+installation's office time zone. The export has no lease creation date, so
+Terrace uses midnight UTC on the lease start date for that field.
+
+Preview names every column retained only in the original CSV, including Home
+phone, Work phone, Mobile and any additional export columns. The original is
+retained byte for byte on approval. Use this importer only for residential
+rentals. If a supplied lease, property or rental type is outside the supported
+residential scope, the row is held for review.
+
+A file can contain up to 100 tenant rows and 256,000 UTF-8 bytes. Identical rows
+collapse. If several different rows name the same unit and lease start, verify
+the primary resident and keep only that row in the import file. Add other
+residents through Terrace's household screen after import. Handle leases without
+a fixed end date, ledger balances, deposits, documents and work separately.
 
 [Buildium export walkthrough](https://help.getrentcheck.com/en/articles/5379970-downloading-units-and-residents-from-buildium) ·
 [Published example with export columns](https://help.getrentcheck.com/en/articles/10168467-uploading-residents-from-a-buildium-template) ·

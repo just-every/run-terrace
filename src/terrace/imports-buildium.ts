@@ -9,6 +9,8 @@ export const BUILDIUM_BYTE_LIMIT = 256_000
 const filename = 'buildium-tenants.csv'
 const required = ['Unit number', 'First name', 'Last name', 'Lease start date', 'Lease end date', 'Rent',
   'Street Address line 1', 'City/Locality', 'State/Province/Territory', 'Postal code', 'Login email']
+const mappedColumns = new Set([...required, 'Street Address line 2', 'Street Address line 3'])
+const propertyTypeColumns = new Set(['lease type', 'property type', 'rental type'])
 
 export function buildiumOwner(p: Row) {
   insist(p.residential === 'yes', 'invalid_input', 'Confirm every row is a residential rental with monthly USD rent.')
@@ -40,15 +42,23 @@ export function buildiumSource(input: unknown, namespace: string): SourceBundle 
   insist(typeof input === 'string', 'invalid_csv', 'Choose a Buildium Tenants CSV file.')
   const bytes = new TextEncoder().encode(input)
   insist(bytes.length > 0 && bytes.length <= BUILDIUM_BYTE_LIMIT, 'invalid_csv', 'CSV must contain between 1 and 256,000 UTF-8 bytes.')
-  const [headers = [], ...rows] = parseCsv(input)
-  insist(required.every(header => headers.includes(header)) && new Set(headers).size === headers.length,
-    'invalid_csv', 'Choose the Buildium Tenants export from Settings → Export Data → Tenants. The CSV is missing required columns or repeats a header.')
+  const [rawHeaders = [], ...rows] = parseCsv(input)
+  // RentCheck's published Buildium sample spells the column " Rent ".
+  const headers = rawHeaders.map(header => header.trim())
+  insist(required.every(header => headers.includes(header)) && headers.every(Boolean) && new Set(headers).size === headers.length,
+    'invalid_csv', 'Choose the Buildium Tenants export from Settings → Export Data → Tenants. The CSV is missing required columns or has a blank or repeated header.')
+  const originalOnly = headers.filter(header => !mappedColumns.has(header))
+  const typeHeaders = originalOnly.filter(header => propertyTypeColumns.has(header.toLowerCase().replaceAll('_', ' ')))
   const sha = sha256(bytes)
   let binary = ''
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   const source: SourceBundle = {
     artifacts: [{ name: filename, sha256: sha, size: bytes.length, original: { status: 'available', base64: btoa(binary) } }],
     records: [], diagnostics: [],
+  }
+  if (originalOnly.length) {
+    source.diagnostics.push({ severity: 'warning', code: 'BUILDIUM_ORIGINAL_ONLY',
+      message: `These columns will be retained in the original CSV only: ${originalOnly.join(', ')}.` })
   }
   const seen = new Map<string, SourceRecord>()
   rows.forEach((cells, index) => {
@@ -61,6 +71,8 @@ export function buildiumSource(input: unknown, namespace: string): SourceBundle 
     }
     try {
       insist(cells.length === headers.length, 'invalid_csv', `This row has ${cells.length} columns. Expected ${headers.length}.`)
+      insist(typeHeaders.every(header => ['', 'residential'].includes(values[header].trim().toLowerCase())),
+        'invalid_input', 'Held as an exception: a source lease or property type is outside the supported residential scope.')
       const start = leaseDate(values['Lease start date'], 'Lease start date')
       const address = premises(values).map(value => value.normalize('NFC').toLowerCase().replace(/\s+/g, ' '))
       // The export carries no lease ID. Corrections to rent, contact or end date keep the same target.
