@@ -20,6 +20,7 @@ import {journey as moveChecklistJourney} from './move-checklists.mjs'
 import {journey as roommateJourney} from './roommates.mjs'
 import {journey as documentJourney,securityJourney as documentSecurityJourney} from './documents.mjs'
 import {journey as portalJourney} from './portal.mjs'
+import {journey as quoteRequestJourney} from './quote-requests.mjs'
 import {journey as fieldEvidenceJourney} from './field-evidence.mjs'
 import {journey as moveOutJourney} from './move-out.mjs'
 import {journey as dispatchJourney,failedDispatchJourney} from './dispatch.mjs'
@@ -55,6 +56,7 @@ test('MOVE-002: AppFolio Tenant Directory move-in reviews and imports once withi
 test('LEASE-001: staged own-site publication, duplicate-safe public intake, scoped dated history and restore',vacancyJourney)
 test('OPS-004: owner-only metadata, redacted provider diagnostics, durable counts and inert restore',integrationHealthJourney)
 test('PORTAL-005: approved repair communication, signed replies, arrival confirmation and opt-out survive restore',messageJourney)
+test('WORK-003: separate vendor requests return competing quotes before repair approval',quoteRequestJourney)
 test('PAY-003 and SAFE-006: hosted consent, provider receipts and durable interrupted-payment recovery',cardJourney)
 test('PORT-006: sourced handover checklist revisions and linked make-ready tasks preserve separate leases',async()=>{await moveOutJourney();await moveChecklistJourney();await roommateJourney()})
 test('WORK-006: approved email dispatch, technician progress, parts hold, missed visit and reassignment; WORK-007 staff-recorded field evidence bound to approved scope',async()=>{await dispatchJourney({inspect:async c=>{if(c.phase==='replacement-complete')await fieldEvidenceJourney(c)}});await failedDispatchJourney()})

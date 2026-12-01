@@ -1069,7 +1069,7 @@
         "WORK-003",
         "PORTAL-003"
       ],
-      "gap": "Several vendors must submit their own estimates before work approval. WORK-003 staff-recorded quotes and the Terrace estimate door restricted to already-approved assigned work do not replace this capability.",
+      "gap": "WORK-003 proves that multiple vendors can receive and submit competing portal quotes before approval. The public checklist still needs to qualify that replacement evidence.",
       "coverage": "gap"
     },
     {
@@ -1078,7 +1078,7 @@
         "PORTAL-003",
         "WORK-003"
       ],
-      "gap": "The vendor must be able to submit before approval; the current assigned approved-work prerequisite does not qualify.",
+      "gap": "WORK-003 supports a vendor quote before approval. The documented email notification after approval remains unqualified.",
       "coverage": "gap"
     },
     {

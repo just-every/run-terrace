@@ -711,6 +711,12 @@
     },
     {
       "binding": "DB",
+      "name": "0119_job_quote_requests.sql",
+      "sha256": "3e71de93f65755f261dd550a522f410dee639b9737bb9a7eae41a4140e77ff7e",
+      "sql": "-- WORK-003: a request is scoped to one portal grant and one pending job revision.\n-- Grant ids are evidence only in an archive. Portal grants stay in the installation.\nCREATE TABLE tt_job_quote_requests (\n id TEXT PRIMARY KEY,\n job_id TEXT NOT NULL REFERENCES tt_maintenance_jobs(id) ON DELETE CASCADE,\n job_version INTEGER NOT NULL,\n vendor_id TEXT NOT NULL REFERENCES tt_vendors(id),\n grant_id TEXT NOT NULL,\n scope TEXT NOT NULL,\n currency TEXT NOT NULL,\n requested_by TEXT NOT NULL,\n requested_at TEXT NOT NULL,\n quote_id TEXT UNIQUE REFERENCES tt_job_quotes(id) ON DELETE SET NULL,\n UNIQUE(job_id,job_version,vendor_id,grant_id)\n);\nCREATE INDEX tt_job_quote_requests_grant ON tt_job_quote_requests(grant_id);\n\nINSERT INTO tt_role_actions(role,action) VALUES ('portfolio_manager','quote.request');\n"
+    },
+    {
+      "binding": "DB",
       "name": "0119_owner_repair_notices.sql",
       "sha256": "56bf46d62aa688083e54ab247b430846a270fb69183d2b343ecf81ae2416d11f",
       "sql": "CREATE TABLE tt_owner_repair_notices (\n id TEXT PRIMARY KEY,\n job_id TEXT NOT NULL REFERENCES tt_maintenance_jobs(id) ON DELETE CASCADE,\n owner_id TEXT NOT NULL REFERENCES tt_owners(id),\n installation TEXT NOT NULL,\n queued_at TEXT NOT NULL,\n state TEXT NOT NULL DEFAULT 'queued',\n attempt_id TEXT REFERENCES tt_completion_attempts(id) ON DELETE SET NULL,\n recipient TEXT,\n provider TEXT,\n provider_id TEXT,\n event_id TEXT,\n changed_at TEXT,\n followup_at TEXT,\n followup_by TEXT,\n followup_reference TEXT,\n UNIQUE(job_id, owner_id)\n);\nCREATE INDEX tt_owner_repair_notices_queue ON tt_owner_repair_notices(installation,state,queued_at);\nCREATE INDEX tt_owner_repair_notices_provider ON tt_owner_repair_notices(provider,provider_id);\nINSERT INTO tt_role_actions(role,action)\n SELECT role,'repair-notice.followup' FROM tt_role_actions WHERE action='completion.close';\n"

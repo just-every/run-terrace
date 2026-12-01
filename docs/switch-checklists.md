@@ -564,7 +564,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 #### Competing repair estimates · af-vendor-13
 
-**Gap:** Several vendors must submit their own estimates before work approval. WORK-003 staff-recorded quotes and the Terrace estimate door restricted to already-approved assigned work do not replace this capability.
+**Gap:** WORK-003 proves that multiple vendors can receive and submit competing portal quotes before approval. The public checklist still needs to qualify that replacement evidence.
 
 **Related replacements:** [WORK-003](#clause-work-003) (done); [PORTAL-003](#clause-portal-003) (partial)
 
@@ -574,7 +574,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 #### Vendor estimated cost submission · af-vendor-14
 
-**Gap:** The vendor must be able to submit before approval; the current assigned approved-work prerequisite does not qualify.
+**Gap:** WORK-003 supports a vendor quote before approval. The documented email notification after approval remains unqualified.
 
 **Related replacements:** [PORTAL-003](#clause-portal-003) (partial); [WORK-003](#clause-work-003) (done)
 
@@ -8859,11 +8859,11 @@ Acceptance source SHA-256: `ee4b5206e31997b614f11108f8b239323a8750633f9ecae23e91
 
 **Estimate work and obtain owner approval — done.**
 
-**Evidence:** `migrations/core/0028_quotes.sql`; `src/terrace/quotes.ts`; `src/terrace/quote-view.ts`; `src/terrace/work.ts`; `tests/terrace.test.mjs`
+**Evidence:** `migrations/core/0028_quotes.sql`; `src/terrace/quotes.ts`; `src/terrace/quote-view.ts`; `src/terrace/work.ts`; `tests/terrace.test.mjs` (staff-entered quotes and renewed approval); `tests/quote-requests.mjs` (two vendor portal requests, consent, scoped submissions, comparison and independent approval of exact terms)
 
 **Remaining clause gap:** None in the clause; same-capability checklist qualification still required.
 
-Acceptance source SHA-256: `ca7a33e9f1d956e8d27c9fdef6e658d4b3f3718f45daee90c2c81ac73c8a9519`.
+Acceptance source SHA-256: `4edc6691997e70aae8e864cd0d1996f00a5cd771bcad67a5d08afe4fc03f664d`.
 
 ### Clause WORK-004
 
