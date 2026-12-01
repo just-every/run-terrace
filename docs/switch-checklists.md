@@ -8281,7 +8281,7 @@ Acceptance source SHA-256: `b37fbc5b2a5e28fabfc028175081c40a252e46c757871cec8c0f
 
 **Evidence:** `src/terrace/scenarios.ts`; `src/terrace/turnovers.ts`; `src/terrace/vacancy-plans.ts`; `tests/scenarios.mjs` via `tests/terrace.test.mjs`
 
-**Remaining clause gap:** A manager can compare board-linked repair-first and early-listing plans, save and approve a baseline, and see revised ready dates, projected cash and the next postponed task after a vendor delay. The baseline keeps the reviewed terms and task sources. Remaining work includes agent-led condition and lead-funnel analysis, applicant approval, executed lease and move-in follow-through, and comparison with actual vacancy and cash.
+**Remaining clause gap:** A manager can compare board-linked repair-first and early-listing plans, save and approve a baseline, and see revised ready dates, projected cash and the next postponed task after a vendor delay. Changes to the reviewed schedule, tenancy, reserve schedule or payable revisions require a new draft before approval. Backup and restore retain the approved baseline, sources and decision. Remaining work includes agent-led condition and lead-funnel analysis, applicant approval, executed lease and move-in follow-through, and comparison with actual vacancy and cash.
 
 Acceptance source SHA-256: `5820ca4cecd3e7ec456fdcabb5aca17d06595762253a31b26bb451384e01947a`.
 

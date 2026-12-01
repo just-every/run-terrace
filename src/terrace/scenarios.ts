@@ -1,5 +1,6 @@
 import { all, allow, date, insist, one, tenancy, text, type Context, type Row } from './core'
 import { hapActuals } from './hap-actuals'
+import { scenarioSources } from './scenario-sources'
 
 const DAY = 86400000
 const addDays = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10)
@@ -20,7 +21,7 @@ function integer(v: unknown, label: string) {
  return n
 }
 function planInput(q: Row, key: 'repair' | 'market', from: string, to: string, makeReadyDays?: number) {
- const p: Row = { key, name: names[key], source: text(q[key + 'Source'], `${names[key]} assumption sources`, 2000) }
+ const p: Row = { key, name: names[key], source: text(q[key + 'Source'], `${names[key]} assumption sources`, 2000).replace(/\r\n?/g, '\n') }
  for (const name of amounts) p[name[0].toLowerCase() + name.slice(1) + 'Cents'] = amount(q[key + name], `${names[key]}: ${name}`)
  p.vacancyDays = integer(q[key + 'VacancyDays'], `${names[key]} letting days`)
  p.makeReadyDays = makeReadyDays ?? integer(q[key + 'MakeReadyDays'], `${names[key]} make-ready days`)
@@ -61,7 +62,7 @@ export async function scenarioReport(c: Context, q: Row, board?: { move_out: str
  if (board) insist(from === addDays(board.move_out, 1), 'scenario_start', 'Start the horizon on the first day after the board’s move-out.')
  const horizonDays = daysBetween(from, to) + 1
  insist(horizonDays > 0 && horizonDays <= 3660, 'scenario_horizon', 'Use an inclusive horizon of 1 to 3660 property-local days.')
- const assumptions = { date: date(q.assumptionsDate, 'Assumptions date'), reference: text(q.reference, 'Comparison source reference', 1000), confidence: text(q.confidence, 'Confidence and uncertainty note', 1000), kind: 'User estimates, not measured confidence' }
+ const assumptions = { date: date(q.assumptionsDate, 'Assumptions date'), reference: text(q.reference, 'Comparison source reference', 1000).replace(/\r\n?/g, '\n'), confidence: text(q.confidence, 'Confidence and uncertainty note', 1000).replace(/\r\n?/g, '\n'), kind: 'User estimates, not measured confidence' }
  // LEASE-012: an executed renewal starting in the horizon is the actual dated source; unexecuted offers stay labelled assumptions.
  const [executed, offers] = await Promise.all([
   all(c, "SELECT detail,reference,happened_on FROM tt_renewal_events WHERE tenancy_id=? AND kind='executed' ORDER BY recorded_at,rowid", t.id),
@@ -79,23 +80,19 @@ export async function scenarioReport(c: Context, q: Row, board?: { move_out: str
  insist(t.currency === 'USD', 'scenario_currency', 'Current management-agreement reserves and vendor payables are USD. This tenancy uses another currency; a mixed-currency comparison cannot be calculated.', 409)
  const property = t.unit_id ? await one(c, 'SELECT p.id,p.name,p.time_zone FROM tt_properties p JOIN tt_units u ON u.property_id=p.id WHERE u.id=?', t.unit_id) : null
  insist(property, 'scenario_property', 'A property-linked tenancy is required to source current payables and the dated reserve agreement.', 409)
- const [agreements, bills, payerActuals] = await Promise.all([
-  all(c, 'SELECT id,starts,reserve_cents,reference FROM tt_management_agreements WHERE property_id=? AND starts<=? ORDER BY starts', property.id, to),
-  all(c, "SELECT b.id,b.version,b.invoice_number,b.day,r.terms FROM tt_bills b JOIN tt_bill_revisions r ON r.bill_id=b.id AND r.version=b.version WHERE b.state='payable' ORDER BY b.day,b.id"),
+ const [sources, payerActuals] = await Promise.all([
+  scenarioSources(c, property.id, from, to),
   hapActuals(c, { ...t, time_zone: property.time_zone }, from, to),
  ])
- const firstAgreement = agreements.filter(a => a.starts <= from).at(-1), agreement = agreements.at(-1)
- insist(firstAgreement && agreement, 'scenario_agreement', 'Record a management agreement effective by the horizon start. An absent reserve requirement is unknown, not zero.', 409)
- const payables = bills.flatMap(b => {
-  const terms = JSON.parse(b.terms), allocation = terms.allocations.find((a: Row) => a.propertyId === property.id)
-  return allocation ? [{ id: b.id, version: b.version, invoice: b.invoice_number, date: b.day, currency: terms.currency, amountCents: allocation.amountCents }] : []
- })
+ const agreements: Row[] = JSON.parse(sources!.agreements), agreement = agreements.at(-1)
+ insist(agreement && agreements[0].starts <= from, 'scenario_agreement', 'Record a management agreement effective by the horizon start. An absent reserve requirement is unknown, not zero.', 409)
+ const payables: Row[] = JSON.parse(sources!.payables)
  insist(payables.every(b => b.currency === t.currency), 'scenario_currency', 'A current payable uses another currency. No mixed-currency total is available.', 409)
  const payableCents = payables.reduce((n, b) => n + b.amountCents, 0), reserveCents = agreement.reserve_cents
  const plans = inputs.map(p => calculateScenarioPlan(p, from, to, t.cadence, payableCents, reserveCents, payerActuals.forecastBasis))
  return {
   tenancyId: t.id, from, to, horizonDays, currency: t.currency, zone: t.time_zone, assumptions,
-  facts: { payerActuals, renewals: { actual: actualRenewals, proposed: proposedRenewals }, tenancy: { id: t.id, rentCents: t.rent_cents, cadence: t.cadence, currency: t.currency, zone: t.time_zone, leaseEnd: t.end_date, version: t.version }, property, payables, payableCents, agreement: { id: agreement.id, starts: agreement.starts, reference: agreement.reference, reserveRequirementCents: reserveCents, currency: 'USD' }, reserveSchedule: [firstAgreement, ...agreements.filter(a => a.starts > from)] },
+  facts: { payerActuals, renewals: { actual: actualRenewals, proposed: proposedRenewals }, tenancy: { id: t.id, rentCents: t.rent_cents, cadence: t.cadence, currency: t.currency, zone: t.time_zone, leaseEnd: t.end_date, version: t.version }, property, payables, payableCents, agreement: { id: agreement.id, starts: agreement.starts, reference: agreement.reference, reserveRequirementCents: reserveCents, currency: 'USD' }, reserveSchedule: agreements },
   plans,
   difference: { direction: 'Immediate marketing minus repair before listing', cashCents: plans[1].afterDistributionsCents - plans[0].afterDistributionsCents, vacantDays: plans[1].vacantDaysInHorizon - plans[0].vacantDaysInHorizon, readyDays: daysBetween(plans[0].readyDate, plans[1].readyDate) },
   boundary: 'Read-only estimates, not bank balances or lease-pricing/distribution approval. Dates are inclusive property-local days. All current approved unpaid vendor allocations are deducted once, regardless of invoice date; do not repeat them in capital assumptions. Reserve is the dated requirement at horizon end, not cash held. Opening operating cash, deposits, new rent and renewals are source-labelled assumptions, not inferred history. Make-ready and letting run sequentially for repairs and concurrently for immediate marketing. Ready date is the first assumed rent day. Collection percent is a user estimate applied only to exact gross rent; concessions and all costs are deducted at their full assumed amount. No other fees, taxes, arrears or bank reconciliation are inferred; include additional expected operating costs in capital with a source note. Actual books remain unchanged.',

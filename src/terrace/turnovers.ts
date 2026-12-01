@@ -68,7 +68,7 @@ export async function turnoverCommand(c: Context, command: string, p: Row): Prom
   insist(Number.isInteger(delay) && delay >= 0 && delay <= 120, 'invalid_task', 'Delay is 0 to 120 days.')
   insist(row.state !== 'checked', 'task_checked', 'A checked task is not changed.', 409)
   await commit(c, [guard(c, 'EXISTS(SELECT 1 FROM tt_turnover_tasks WHERE id=? AND version=?)', row.id, row.version), sql(c, 'UPDATE tt_turnover_tasks SET assignee=?,duration_days=?,delay_days=?,quote_cents=?,version=version+1 WHERE id=?', p.assignee ? text(p.assignee, 'Assignee', 150) : row.assignee, duration, delay, p.quote ? cents(p.quote) : row.quote_cents, row.id)], command, row.id)
-  return { id: row.id, notice: 'Task updated; the planned dates are recalculated.' }
+  return { id: row.id, turnoverId: row.turnover_id, notice: 'Task updated; the planned dates are recalculated.' }
  }
  if (command === 'turnover.task.submit') {
   const row = await task(c, p.taskId)
@@ -103,15 +103,19 @@ export async function turnoverCommand(c: Context, command: string, p: Row): Prom
 }
 
 export async function turnoverData(c: Context, includeVacancyPlans = false) {
+ const showVacancy = includeVacancyPlans && can(c, 'reports.read')
+ const sourceTenancy = showVacancy ? `, (SELECT t.id FROM tt_tenancies t
+   WHERE t.unit_id=b.unit_id AND COALESCE(t.ended_on,t.end_date)=b.move_out
+   AND t.erased_at IS NULL AND t.custody_retired_at IS NULL ORDER BY t.start_date DESC,t.id LIMIT 1) AS vacancy_tenancy_id` : ''
  const [boards, tasks, plans] = await Promise.all([
-  all(c, 'SELECT * FROM tt_turnovers ORDER BY created_at DESC').then(rows => rows.filter(b => reaches(c, b.unit_id))),
+  all(c, `SELECT b.*${sourceTenancy} FROM tt_turnovers b ORDER BY b.created_at DESC`).then(rows => rows.filter(b => reaches(c, b.unit_id))),
   all(c, 'SELECT * FROM tt_turnover_tasks ORDER BY position'),
-  includeVacancyPlans && can(c, 'reports.read') ? vacancyPlanRows(c) : [],
+  showVacancy ? vacancyPlanRows(c) : [],
  ])
  const byBoard = new Map(plans.map(row => [row.turnover_id, row]))
- return boards.map(b => {
+ return Promise.all(boards.map(async b => {
   const board = { ...b, ...plan(b, tasks.filter(t => t.turnover_id === b.id)) }
   const saved = byBoard.get(b.id)
-  return saved ? { ...board, vacancyPlan: vacancyPlanForecast(saved, board) } : board
- })
+   return saved ? { ...board, vacancyPlan: await vacancyPlanForecast(c, saved, board) } : board
+ }))
 }

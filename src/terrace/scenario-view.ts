@@ -21,21 +21,22 @@ function resultView(r: Row) {
  return `<div role="status"><h3>Cash and vacancy comparison</h3><p>${e(r.from)} through ${e(r.to)} inclusive · ${e(r.zone)} · ${e(r.currency)}</p><p><strong>Immediate marketing minus repair:</strong> ${m(r.difference.cashCents)} operating cash after distributions; ${e(r.difference.vacantDays)} vacant days in this horizon; ${e(r.difference.readyDays)} days to first rent.</p></div><div class="form-columns">${plans}</div>${payerActualsView(r)}<h3>Current records used</h3><p>Tenancy ${e(r.facts.tenancy.id)} · version ${e(r.facts.tenancy.version)} · recorded rent ${m(r.facts.tenancy.rentCents)} ${e(r.facts.tenancy.cadence)} · recorded lease end ${e(r.facts.tenancy.leaseEnd)}.</p><p>Property ${e(r.facts.property.name)} (${e(r.facts.property.id)}). Reserve requirement ${m(r.facts.agreement.reserveRequirementCents)}, agreement ${e(r.facts.agreement.reference)} (${e(r.facts.agreement.id)}), effective ${e(r.facts.agreement.starts)}. This is a requirement, not cash held.</p><ul>${r.facts.payables.map((b: Row) => `<li>Invoice ${e(b.invoice)} · ${e(b.date)} · ${e(b.id)} revision ${e(b.version)} · property allocation ${m(b.amountCents)}</li>`).join('') || '<li>No current approved vendor payables for this property.</li>'}</ul><p>Assumptions as of ${e(r.assumptions.date)} · ${e(r.assumptions.reference)}. Confidence: ${e(r.assumptions.confidence)}. ${e(r.assumptions.kind)}.</p><p class="muted">${e(r.boundary)}</p>`
 }
 
-function savePlan(t: Row, q: Row, board: Row) {
+function savePlan(t: Row, q: Row, board: Row, revisions: Row) {
  const sharedFields = ['from', 'to', 'assumptionsDate', 'reference', 'confidence']
  const planFields = ['Rent', 'RenewalDate', 'RenewalRent', 'VacancyDays', 'Concession', 'OpeningCash', 'DepositsHeld',
   'NewDeposits', 'DepositRefunds', 'Capital', 'Distributions', 'CollectionPercent', 'Source']
  const fields = sharedFields.concat(['repair', 'market'].flatMap(key => planFields.map(field => key + field)))
- return `<form method="post" action="/app/command">${hidden('command', 'turnover.plan.save')}${hidden('tab', 'properties')}
- ${hidden('tenancyId', t.id)}${hidden('turnoverId', board.id)}${fields.map(name => hidden(name, q[name])).join('')}
- <button type="submit" name="plan" value="repair">Save repair-first plan</button>
- <button type="submit" name="plan" value="market">Save early-listing plan</button></form>`
+ const inputs = hidden('command', 'turnover.plan.save') + hidden('tab', 'properties') +
+  hidden('tenancyId', t.id) + hidden('turnoverId', board.id) + fields.map(name => hidden(name, q[name])).join('')
+ const button = (plan: string, label: string) => `<form method="post" action="/app/command">${inputs}
+  ${hidden('plan', plan)}${hidden('reviewRevision', revisions[plan])}<button type="submit">${label}</button></form>`
+ return `<div class="form-columns">${button('repair', 'Save repair-first plan')}${button('market', 'Save early-listing plan')}</div>`
 }
 
 export function scenarioSection(t: Row, result?: Row, query: Row = {}, board?: Row, canSave = false) {
  const currency = shown(t)
  const back = board ? `<p><a href="/app?tab=properties#turnover-${encodeURIComponent(board.id)}">Back to the make-ready board</a>. The board supplies the work schedule for both plans.</p>` : ''
- const choice = result && board?.state === 'open' && canSave ? savePlan(t, query, board) : ''
+ const choice = result && board?.state === 'open' && canSave ? savePlan(t, query, board, result.planRevisions) : ''
  const start = board ? `${hidden('from', board.firstVacantDay)}<p>First vacant day <strong>${e(board.firstVacantDay)}</strong></p>` : field(query, 'from', 'Horizon start (first vacant day)', 'date')
  return `<section id="cash-scenario"><h2>Cash and vacancy scenarios</h2>
  <p>Compare repairing before listing with immediate marketing and a rent concession. Repairs run make-ready then letting; immediate marketing runs both together. The ready date is the first assumed rent day. Enter source-backed assumptions for both plans, including explicit zeros. Projected rent continues through this horizon unless an assumed renewal changes it.</p>

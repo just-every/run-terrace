@@ -131,6 +131,7 @@ import { LEASE_COMMANDS,leaseCommand,leaseData,leaseSource } from './lease-versi
 import { leaseSection } from './lease-view'
 import { scenarioReport } from './scenarios'
 import { scenarioSection } from './scenario-view'
+import { vacancyComparison } from './vacancy-plans'
 import { APPOINTMENT_COMMANDS,appointmentCommand } from './appointments'
 import { RETENTION_COMMANDS,retentionCommand,retentionData,residentAccess } from './retention'
 import { EMERGENCY_COMMANDS,emergencyCommand,emergencyData } from './emergencies'
@@ -164,8 +165,10 @@ import { workflowView } from './workflow-view'
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
 async function renderScenario(c: Context, url: URL, selected: Row) {
  const query = Object.fromEntries(url.searchParams)
+ if (query.turnoverId) insist(query.tenancy === selected.id, 'not_found', 'Tenancy not found.', 404)
  const board = query.turnoverId ? await scenarioBoard(c, query.turnoverId, selected.id) : undefined
- const result = query.scenario === '1' ? await scenarioReport(c, { ...query, tenancyId: selected.id }, board) : undefined
+ const input = { ...query, tenancyId: selected.id }
+ const result = query.scenario === '1' ? await (board ? vacancyComparison(c, input, board) : scenarioReport(c, input)) : undefined
  return scenarioSection(selected, result, query, board, can(c, 'turnover.plan.save'))
 }
 
@@ -315,7 +318,7 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
    if(name==='privacy.review')return await render(c,dest,result.notice,result,200,request,env)
    if(name==='migration.preview'||name==='migration.journal'||name==='migration.apply'||name==='import.preview'||name==='import.journal'||name==='credential.mint'||name==='credential.rotate'||name==='factor.start'||name==='factor.confirm'||name==='lease.preview'||name==='hap.change.preview'||name==='latefee.preview')return await render(c,dest,result.notice??'Review the result below.',result)
    if(name==='delinquency.assign'){dest.searchParams.set('tab','delinquency');for(const key of ['asOf','propertyId','ownerId'])if(p[key])dest.searchParams.set(key,String(p[key]))}
-   if(name==='turnover.plan.save'||name==='turnover.plan.approve'){dest.searchParams.set('tab','properties');dest.hash='turnover-'+result.turnoverId}
+   if(name==='turnover.plan.save'||name==='turnover.plan.approve'||name==='turnover.task.update'){dest.searchParams.set('tab','properties');dest.hash='turnover-'+result.turnoverId}
    if(result.tab==='shadow')dest.searchParams.set('tab','shadow')
    if(result.bankVendorId)dest.searchParams.set('bankVendor',result.bankVendorId)
    if(result.statementId)dest.searchParams.set('statementId',result.statementId)
@@ -348,7 +351,7 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
    allow(c,'reports.read')
    const query=Object.fromEntries(url.searchParams)
    const board=query.turnoverId?await scenarioBoard(c,query.turnoverId,query.tenancyId):undefined
-   return json(await scenarioReport(c,query,board))
+   return json(await (board ? vacancyComparison(c,query,board) : scenarioReport(c,query)))
   }
   if(url.pathname==='/api/lease-source')return await leaseSource(c,url.searchParams.get('id'))
   if(url.pathname==='/api/applications'){noCredential(c,'read private applications');const data=await applicationData(c,url.searchParams.get('id'));for(const a of data.applications)a.fees=await applicationFeeData(c.db,a.id);return json(data)}
