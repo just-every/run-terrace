@@ -5513,7 +5513,7 @@
       "executable": false
     },
     "tests/mobile-inspections.mjs": {
-      "sha256": "35b0f1b21b975b8432c2aeecd8eb5e4e820929f490c0f929cb009f51cc3e172e",
+      "sha256": "507e324771df46b08465f82ad097bbb12021b8feba4a21d35e429aa8b87e5563",
       "executable": false
     },
     "tests/move-checklists.mjs": {
@@ -5705,7 +5705,7 @@
       "executable": false
     },
     "tests/technician-capture.mjs": {
-      "sha256": "0c3ac70a7326b917da61916a18a0b6096929615a5fbd333283d4aafebc9e3f08",
+      "sha256": "82db841f2bf50002fabff560aa18ed1a6f3f2f85a131c4544402fb129783fa16",
       "executable": false
     },
     "tests/terrace.test.mjs": {
