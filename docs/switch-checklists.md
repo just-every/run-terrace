@@ -8289,7 +8289,7 @@ Acceptance source SHA-256: `5820ca4cecd3e7ec456fdcabb5aca17d06595762253a31b26bb4
 
 **Investigate deposit and close exceptions — partial.**
 
-**Evidence:** `tests/reconcile.mjs` through `tests/terrace.test.mjs`: scoped suspected duplicates traced to resident, property and owner entries, read-only correction proposals, bookkeeper receipt reversal, dated owner allocation evidence, and blocked reconciliation and close before correction.
+**Evidence:** `tests/reconcile.mjs` through `tests/terrace.test.mjs`: scoped duplicate receipt links across the bank, resident, property and owner ledgers, read-only proposals, dated owner allocations and vendor bill revisions, and blocked sign-off and close before correction. `tests/reconcile-browser.mjs`: a bookkeeper follows the matched bank line and records the reviewed receipt reversal from the linked journal entry.
 
 **Remaining clause gap:** Dedicated missing-deposit and stale-item investigations, processor settlement evidence and agent follow-up remain outstanding.
 

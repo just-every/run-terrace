@@ -1,20 +1,22 @@
-import {all,type Context,type Row} from './core'
+import {all,can,reaches,type Context,type Row} from './core'
 
 export type LedgerSource={key:string;day:string;reference:string;amountCents:number;matched:boolean;outstanding:Row|null;offsetBy?:string}
 type Receipt={
  id:string;reference:string;day:string;amountCents:number;method:string|null;chargeId:string;tenancyId:string|null;
- entries:{id:string;propertyId:string;propertyName:string;ownerId:string;ownerName:string|null;amountCents:number;matched:boolean}[]
+ entries:{id:string;propertyId:string;propertyName:string;ownerId:string;ownerName:string|null;amountCents:number;matched:boolean;bankKey:string|null}[]
 }
 
-export async function reconciliationExceptions(c:Context,statement:Row,sources:Map<string,LedgerSource>){
+export async function reconciliationExceptions(c:Context,statement:Row,sources:ReadonlyMap<string,LedgerSource>,bankKeys:ReadonlyMap<string,string>){
  const [receiptEntries,ownerCharges]=await Promise.all([
   all(c,`SELECT r.id AS receipt_id,r.reference,r.received_date,r.amount_cents,r.method,r.charge_id,
-    r.created_at,t.id AS tenancy_id,t.erased_at,j.id AS journal_id,j.property_id,p.name AS property_name,
+    t.id AS tenancy_id,t.unit_id,t.erased_at,j.id AS journal_id,j.property_id,p.name AS property_name,
     j.owner_key AS owner_id,o.legal_name AS owner_name
    FROM tt_trust_allocations a JOIN tt_journal j ON j.id=a.journal_id AND j.source_kind='receipt'
    JOIN tt_receipts r ON r.id=j.source_id JOIN tt_tenancies t ON t.id=j.tenancy_id
    JOIN tt_properties p ON p.id=j.property_id LEFT JOIN tt_owners o ON o.id=j.owner_key
-   WHERE a.bank_id=? AND j.day<=? AND NOT EXISTS
+   WHERE a.bank_id=? AND j.day<=? AND EXISTS (SELECT 1 FROM tt_receipts peer
+    WHERE peer.charge_id=r.charge_id AND peer.received_date=r.received_date AND peer.amount_cents=r.amount_cents
+     AND peer.method IS r.method AND peer.id<>r.id) AND NOT EXISTS
     (SELECT 1 FROM tt_receipt_reversals x WHERE x.receipt_id=r.id AND x.day<=?)
    ORDER BY r.created_at,r.id,j.id`,statement.bank_id,statement.to_day,statement.to_day),
   all(c,`SELECT j.id,j.day,j.reference,j.source_kind,j.source_id,j.property_id,p.name AS property_name,
@@ -32,7 +34,8 @@ export async function reconciliationExceptions(c:Context,statement:Row,sources:M
    LEFT JOIN tt_owners o ON o.id=j.owner_key LEFT JOIN tt_trust_allocations a ON a.journal_id=j.id
    LEFT JOIN tt_bill_expenses x ON j.source_kind='bill' AND x.id=j.source_id
    WHERE m.bank_id=? AND j.day<=? AND j.source_kind IN ('vendor_expense','journal','bill')
-    AND (a.bank_id=m.bank_id OR (a.bank_id IS NULL AND m.is_primary=1))
+    AND (a.bank_id=m.bank_id OR (a.bank_id IS NULL AND (m.is_primary=1 OR NOT EXISTS
+     (SELECT 1 FROM tt_trust_mappings pm WHERE pm.property_id=m.property_id AND pm.fund=m.fund AND pm.is_primary=1))))
     AND NOT EXISTS (SELECT 1 FROM tt_ownership_shares h WHERE h.set_id=s.id AND h.owner_id=j.owner_key)
     AND NOT EXISTS (SELECT 1 FROM tt_journal rev WHERE rev.reversal_of=j.id AND rev.day<=?)
    ORDER BY j.day,j.id`,statement.bank_id,statement.to_day,statement.to_day)
@@ -43,10 +46,10 @@ export async function reconciliationExceptions(c:Context,statement:Row,sources:M
   if(!source)continue
   const receipt:Receipt=receipts.get(row.receipt_id)??{
    id:row.receipt_id,reference:row.reference,day:row.received_date,amountCents:row.amount_cents,method:row.method,
-   chargeId:row.charge_id,tenancyId:row.erased_at?null:row.tenancy_id,entries:[]
+   chargeId:row.charge_id,tenancyId:!row.erased_at&&can(c,'ledger.read')&&reaches(c,row.unit_id)?row.tenancy_id:null,entries:[]
   }
   receipt.entries.push({id:row.journal_id,propertyId:row.property_id,propertyName:row.property_name,
-   ownerId:row.owner_id,ownerName:row.owner_name,amountCents:source.amountCents,matched:source.matched})
+   ownerId:row.owner_id,ownerName:row.owner_name,amountCents:source.amountCents,matched:source.matched,bankKey:bankKeys.get(source.key)??null})
   receipts.set(receipt.id,receipt)
  }
  const groups=new Map<string,Receipt[]>()

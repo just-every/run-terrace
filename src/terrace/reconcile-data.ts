@@ -30,7 +30,8 @@ export async function reconciliation(c:Context,s:Row){
   original.offsetBy=reversal.key
   reversal.offsetBy=original.key
  }
- const exceptions=await reconciliationExceptions(c,s,byKey)
+ const bankKeys=new Map<string,string>(matches.filter(m=>m.statement_id===s.id).map(m=>[m.source_key,m.bank_key]))
+ const exceptions=await reconciliationExceptions(c,s,byKey,bankKeys)
  const lines:Row[]=JSON.parse(s.lines).map((l:Row)=>({...l,match:matches.find(m=>m.bank_key===l.key&&m.statement_id===s.id)??null}))
  const pending=sources.filter(x=>!x.matched&&!x.offsetBy),unresolved=pending.filter(x=>!x.outstanding),unmatched=lines.filter(l=>!l.match)
  const bookCents=cash.reduce((n,r)=>n+r.amount_cents,0),outstandingCents=pending.filter(x=>x.outstanding).reduce((n,r)=>n+r.amountCents,0),adjustedBookCents=bookCents-outstandingCents,beneficiaryCents=[...beneficiaries.values()].reduce((n,r)=>n+r.cents,0)

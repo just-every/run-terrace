@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "455a00344527d830cadb4811e32e89275e60c94eaef9815d09e1c86d85d7088d",
+      "sha256": "3568ab5d1c2026f42f7679b1f241094735d6cd8cf3a16af5e2c4dd565e9b5d7a",
       "executable": false
     },
     "agent-surface.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "752969ce777d45880e593ee734acf3fc0e15d822b43f50c4699e1c8f349ea1c2",
+      "sha256": "b35c79dc26484be33158a326a24eea9a044a8ef6ec6b3b13f877fcb6bf16df12",
       "executable": false
     },
     "DEMO.md": {
@@ -465,7 +465,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "1167c43339356f1f9510c719c976e0126409817bf250a0335da751a0ef03f05a",
+      "sha256": "6d59c319255d4a0e41eb349f367e979a824d2b5769ec50a4835c0abc2db93bb7",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -4865,7 +4865,11 @@
       "executable": false
     },
     "src/terrace/reconcile-data.ts": {
-      "sha256": "d1de1c5a17052c0b998ab5e87f0d3bbb5fc42763eeb992de5181a87c6dd3b05b",
+      "sha256": "5bff6817240794064dc7d34d7a113e5b60cf1cdbf89651ffb994d133726cc0a5",
+      "executable": false
+    },
+    "src/terrace/reconcile-exceptions.ts": {
+      "sha256": "ba1ac2776cc1cfa6843da797ad465300c6c0428c033e9a3754c6bb864da8bf88",
       "executable": false
     },
     "src/terrace/reconcile-import.ts": {
@@ -4873,7 +4877,7 @@
       "executable": false
     },
     "src/terrace/reconcile-view.ts": {
-      "sha256": "4be0037027550aec6900414089ac97cfce3bd02f0fe15e6fec83e34ea1e8dadf",
+      "sha256": "4cf80c90294a91809776e70e0f0b39f018809aac1064dbc845325517df6a9be1",
       "executable": false
     },
     "src/terrace/recoveries.ts": {
@@ -5585,11 +5589,11 @@
       "executable": false
     },
     "tests/reconcile-browser.mjs": {
-      "sha256": "fe4d12d0d31ec6c7f9a014c2bac060f3637c591f0312d86848377dac00c9e51b",
+      "sha256": "d1b43bb510815bd46e6c438e311e135e67342fbf7e54c4854b36aa963d9ee97b",
       "executable": false
     },
     "tests/reconcile.mjs": {
-      "sha256": "e13390076b028c70483db65c1bec947278c4da4ccfc26e42f4ec507e7640184f",
+      "sha256": "14eb978331c2fc5ba9978cd2ab4ca919d14782f09749455733d1e15d5ef91d6b",
       "executable": false
     },
     "tests/record-media-browser.mjs": {

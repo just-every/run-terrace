@@ -73,8 +73,8 @@ export async function journey({assets=false,inspect}={}){
  }finally{await h.close()}
 }
 
-export async function exceptionJourney(){
- const h=await installation({now:'2026-10-22T18:00:00Z'})
+export async function exceptionJourney({assets=false,approveDuplicate}={}){
+ const h=await installation({assets,now:'2026-10-22T18:00:00Z'})
  try{
   const month='2026-09',day=month+'-10'
   const portfolio=await h.command('portfolio.add',{name:'Exception portfolio'})
@@ -83,6 +83,7 @@ export async function exceptionJourney(){
   const owner=await h.command('owner.add',{kind:'individual',legalName:'Original Owner',email:'original-owner@example.test',mailingAddress:'1 Juniper Lane'})
   const buyer=await h.command('owner.add',{kind:'individual',legalName:'New Owner',email:'new-owner@example.test',mailingAddress:'2 Juniper Lane'})
   await h.command('ownership.set',{propertyId:property.id,effectiveFrom:'2025-01-01',reason:'Original ownership',shares:[{ownerId:owner.id,percent:'100'}]})
+  await h.command('agreement.set',{propertyId:property.id,starts:'2025-01-01',feePercent:'0',reserve:'0',reference:'Juniper management agreement'})
   const tenancy=await h.command('tenancy.create',{...tenancyInput,unitId:unit.id})
   await h.command('company.save',{name:'Synthetic Terrace',timeZone:'America/Los_Angeles',officeEmail:'office@example.test',officePhone:'510-555-0101',officeAddress:'1 Juniper Lane'})
   await h.stepUp()
@@ -116,6 +117,7 @@ export async function exceptionJourney(){
    const propertySource=propertyEntry(receipt),ownerSource=before.owner.entries.find(entry=>entry.id===propertySource.id)
    assert.deepEqual([receipt.tenancyId,receipt.chargeId,receipt.reference,receipt.amountCents],[tenancy.id,residentSource.charge_id,residentSource.reference,residentSource.amount_cents])
    assert.deepEqual(receipt.entries.map(entry=>[entry.id,entry.propertyId,entry.ownerId,entry.amountCents]),[[ownerSource.id,propertySource.property_id,ownerSource.owner_key,10000]])
+   assert.equal(receipt.entries[0].bankKey,receipt.id===original.id?'check-301':null)
   }
   const page=await h.request('/app?tab=reconcile&statementId='+statementId,{as:bookkeeper})
   assert.equal(page.status,200)
@@ -123,6 +125,7 @@ export async function exceptionJourney(){
   assert.match(html,/Proposed corrections/)
   assert.match(html,/Suspected duplicate receipt/)
   assert.match(html,/Exceptions prevent sign-off/)
+  assert.ok(html.includes('href="#bank-line-check-301"'))
   assert.ok(html.includes(`tenancy=${tenancy.id}#receipt-${duplicate.id}`))
   assert.ok(html.includes(`propertyId=${property.id}#entry-${encodeURIComponent(duplicateEntry.id)}`))
   assert.ok(html.includes(`ownerId=${owner.id}#entry-${encodeURIComponent(duplicateEntry.id)}`))
@@ -136,9 +139,12 @@ export async function exceptionJourney(){
   for(const item of ['receipts','deposits','exceptions'])await h.command('period.signoff',{month,item,note:'Reviewed checklist'})
   assert.equal((await h.command('period.close',{month},{status:409})).error,'bank_reconciliation')
 
-  const reversal=await h.command('rent.reverse-receipt',{receiptId:duplicate.id,day,reference:'Juniper duplicate corrected',reason:'Bank shows only one check 301'},{as:bookkeeper})
-  const after=await snapshot(),reversalEntry=after.owner.entries.find(entry=>entry.source_id===reversal.id)
-  assert.equal(after.resident.receipts.find(row=>row.id===reversal.id).reversal_of,duplicate.id)
+  const reversal={receiptId:duplicate.id,day,reference:'Juniper duplicate corrected',reason:'Bank shows only one check 301'}
+  if(approveDuplicate)await approveDuplicate({h,bookkeeper,statementId,entryId:duplicateEntry.id,reversal})
+  else await h.command('rent.reverse-receipt',reversal,{as:bookkeeper})
+  const after=await snapshot(),residentReversal=after.resident.receipts.find(row=>row.reversal_of===duplicate.id)
+  assert.equal(residentReversal?.reference,reversal.reference)
+  const reversalEntry=after.owner.entries.find(entry=>entry.source_id===residentReversal.id)
   assert.equal(after.resident.balanceCents,before.resident.balanceCents+10000)
   assert.equal(after.property.entries.find(entry=>entry.id===reversalEntry.id).reversal_of,duplicateEntry.id)
   const corrected=await get()
@@ -149,16 +155,24 @@ export async function exceptionJourney(){
 
   const repairDay=month+'-20',repair={propertyId:property.id,day:repairDay,reference:'Juniper plumbing invoice',lines:[{account:'expense',debit:2500,credit:0},{account:'payable',debit:0,credit:2500}]}
   const wrong=await h.command('journal.post',{...repair,ownerId:owner.id},{as:bookkeeper})
+  const vendor=await h.command('vendor.add',{name:'Clear Plumbing',email:'plumbing@example.test',phone:'510-555-0101',specialties:'plumbing',serviceAreas:'Oakland',w9:'received',insuranceExpires:'2036-12-31',rate:'100.00',standing:'approved'})
+  const invoice={vendorId:vendor.id,invoiceNumber:'Juniper-119',date:repairDay,lines:[{description:'Boiler service',code:'repairs',amount:'75.00',tax:'0'}],allocations:[{propertyId:property.id,amount:'75.00'}]}
+  const bill=await h.command('bill.create',{...invoice,original:{name:'invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nSynthetic reviewed Juniper invoice\n%%EOF').toString('base64')}},{as:bookkeeper})
+  await h.command('bill.approve',{billId:bill.id,version:bill.version})
   assert.ok((await get()).currentSignoff,'posted under ownership known at the time')
   const datedOwnership=await h.command('ownership.set',{propertyId:property.id,effectiveFrom:month+'-15',reason:'Recorded sale effective mid-month',shares:[{ownerId:buyer.id,percent:'100'}]})
-  const disputed=await get(),[allocation]=disputed.exceptions.ownerMisallocations
-  assert.equal(disputed.exceptions.ownerMisallocations.length,1)
+  const disputed=await get(),allocations=disputed.exceptions.ownerMisallocations,allocation=allocations.find(item=>item.entryId===wrong.id)
+  assert.equal(allocations.length,2)
   assert.deepEqual([allocation.entryId,allocation.reference,allocation.propertyId,allocation.ownerId,allocation.amountCents,allocation.ownershipId],[wrong.id,repair.reference,property.id,owner.id,2500,datedOwnership.id])
   assert.deepEqual(allocation.expectedOwners,[{id:buyer.id,name:'New Owner',shareBp:10000}])
+  const billAllocation=allocations.find(item=>item.billId===bill.id)
+  assert.deepEqual([billAllocation.sourceKind,billAllocation.billVersion,billAllocation.amountCents,billAllocation.ownershipId],['bill',bill.version,7500,datedOwnership.id])
   assert.deepEqual([disputed.bookCents,disputed.differenceCents,disputed.currentSignoff,disputed.clean],[20000,0,null,false])
   const allocationPage=await (await h.request('/app?tab=reconcile&statementId='+statementId,{as:bookkeeper})).text()
   assert.match(allocationPage,/Suspected owner charge misallocation/)
   assert.match(allocationPage,/New Owner \(100%\)/)
+  assert.ok(allocationPage.includes(`tab=bills#bill-${bill.id}`))
+  assert.ok((await (await h.request('/app?tab=bills',{as:bookkeeper})).text()).includes(`id="bill-${bill.id}"`))
   await h.command('reconcile.signoff',{statementId},{as:bookkeeper,status:409})
   assert.equal((await h.command('period.close',{month},{status:409})).error,'bank_reconciliation')
   const other=await h.command('portfolio.add',{name:'Other exception portfolio'})
@@ -168,6 +182,9 @@ export async function exceptionJourney(){
   assert.equal((await h.request('/app?tab=reconcile&statementId='+statementId,{as:outOfScope})).status,404)
   await h.command('journal.reverse',{entryId:wrong.id,day:repairDay,reference:'Reverse plumbing charge for former owner'},{as:bookkeeper})
   await h.command('journal.post',{...repair,ownerId:buyer.id},{as:bookkeeper})
+  const revision=await h.command('bill.revise',{...invoice,billId:bill.id,version:bill.version},{as:bookkeeper})
+  await h.command('bill.approve',{billId:bill.id,version:revision.version})
+  assert.ok((await journal({ownerId:buyer.id})).entries.some(entry=>entry.source_kind==='bill'&&entry.reference===bill.id))
   assert.deepEqual((await get()).exceptions.ownerMisallocations,[])
   await h.command('reconcile.signoff',{statementId},{as:bookkeeper})
   await h.command('period.close',{month})
