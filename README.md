@@ -8,30 +8,28 @@ Terrace records charges and money received elsewhere. It does not yet collect re
 
 ## Clone and run
 
-Install Git, then run this line to install rer, clone Terrace and start it. You do not need Node or pnpm installed:
+From an existing Terrace checkout, start the app from the checkout root:
+
+```sh
+rer dev
+```
+
+If `rer` is missing, install the launcher once and add it to the current shell's PATH:
+
+```sh
+curl -fsSL https://runeditrun.com/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+If you need a new checkout, install Git and run this command to install rer,
+clone Terrace and start it. The installer brings its own Node when needed.
 
 ```sh
 curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-terrace
 ```
 
-The installer brings its own Node when needed and starts Terrace directly, even when `~/.local/bin` is not on your PATH. It does not edit shell startup files. See [the run page](https://run-terrace.com/run).
-
-Already have Node 22 or later?
-
-```sh
-npx -y @runeditrun/rer dev just-every/run-terrace
-```
-
-To start it again later, run `cd run-terrace && "$HOME/.local/bin/rer" dev`. If `rer` is on your PATH, `cd run-terrace && rer dev` also works. You can add it for the current terminal with `export PATH="$HOME/.local/bin:$PATH"`.
-
-For a checkout you already cloned, install the launcher without a repository
-argument, then start it from the checkout root:
-
-```sh
-curl -fsSL https://runeditrun.com/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-rer dev
-```
+With Node 22 or later, you can also use `npx -y @runeditrun/rer dev just-every/run-terrace`.
+See [the run page](https://run-terrace.com/run).
 
 If the runner cannot download the pinned tools, see
 [recovering runtime downloads](RUN-LOCALLY.md#recovering-runtime-downloads).

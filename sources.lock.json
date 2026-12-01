@@ -1281,7 +1281,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "4113b3d1a6dc0ced785ea4db9b283f19b8d01c67f94121de78cb00e83bbdc6cb",
+      "sha256": "291222b569b934e50666bd062478a7c33637fc7bff9d9aeb8400d7492edeb508",
       "executable": false
     },
     "release-history/0.1.0.json": {
@@ -5481,7 +5481,7 @@
       "executable": false
     },
     "tests/harbour-and-vine-browser.mjs": {
-      "sha256": "68cff5b517efe04d96b802069215d1a7174526791c20ae32c3445b5a9e6f9667",
+      "sha256": "10ed9fc2b322dbc893bc5f24c8860803402bf74b1a98003e81ebb637b39de495",
       "executable": false
     },
     "tests/households-browser.mjs": {

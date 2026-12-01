@@ -51,7 +51,7 @@ try {
  assert.equal((await h.command('tenancy.create',{...tenancyInput,unitId},{status:400})).error,'invalid_time_zone')
  assert.equal((await h.command('tenancy.transfer',{tenancyId:lease.id,unitId,moveIn:'2026-10-21'},{status:400})).error,'invalid_time_zone')
 
- const workflows=async installation=>(await(await installation.request('/api/workflows')).json())
+ const workflows=async instance=>(await instance.request('/api/workflows')).json()
  const {escalationPeople}=await workflows(h)
  await h.command('workflow.template',{kind:'unit_turn',name:'Staff flat handover',escalateTo:escalationPeople[0].id,steps:await fixture('turnover-steps.txt'),reference:'Accommodation handover procedure'})
  await page.getByRole('link',{name:'Open workflows'}).click()
@@ -59,7 +59,7 @@ try {
  await page.getByText(/Sweep: 1 started/).first().waitFor()
  const handover=page.locator('article').filter({has:page.getByRole('heading',{name:/Unit turn · Carlton staff flat/})})
  await handover.getByText('Complete this step',{exact:true}).click()
- const [first]= (await workflows(h)).runs
+ const [first]=(await workflows(h)).runs
  assert.deepEqual([first.zone,first.step_due_on],['Australia/Melbourne','2026-10-20'])
  await handover.getByLabel('Evidence reference').fill('Carlton key register')
  await handover.getByRole('button',{name:'Record step'}).click()
@@ -67,8 +67,10 @@ try {
  const [second]=(await workflows(h)).runs
  assert.equal(second.step_due_on,'2026-10-21')
 
+ const fitzroy=await h.command('property.add',{portfolioId:portfolio.id,name:'Fitzroy staff flat',address:'12 Sample Lane, Fitzroy VIC 3065',kind:'condo',timeZone:'Australia/Melbourne'})
  const roles=['portfolio_manager','maintenance_coordinator']
  const field=await h.command('custom.field.define',{portfolioId:portfolio.id,entity:'property',key:'venue_served',label:'Venue served',type:'select',options:['Fitzroy','Carlton'],required:true,readRoles:roles,reason:'Route handovers to the venue lead'})
+ await h.command('custom.value.set',{fieldId:field.id,entityId:fitzroy.id,value:'Fitzroy',version:0,source:'Staff housing register'})
  await page.goto(h.origin+'/app?tab=custom')
  const fieldCard=page.locator('article').filter({has:page.getByRole('heading',{name:/Venue served/})})
  await fieldCard.getByText('Record a value',{exact:true}).click()
@@ -77,10 +79,22 @@ try {
  await venue.selectOption('Carlton')
  await fieldCard.getByLabel('Source reference').fill('Staff housing register')
  await fieldCard.getByRole('button',{name:'Record validated value'}).click()
- await fieldCard.getByText(/Staff housing register/).waitFor()
+ await fieldCard.getByText(/Carlton staff flat: Carlton/).waitFor()
  const report=await h.command('custom.report.save',{portfolioId:portfolio.id,entity:'property',name:'Staff flats by venue',readRoles:roles,spec:await fixture('venue-report.json'),reason:'Find flats by venue'})
+ await page.goto(h.origin+`/app?tab=custom&reportId=${report.id}`)
+ await page.getByRole('cell',{name:'Fitzroy staff flat',exact:true}).waitFor()
+ await page.getByRole('searchbox',{name:'Search report'}).fill('carlton')
+ await page.getByRole('button',{name:'Search',exact:true}).click()
+ await page.getByText('1 matching record').waitFor()
+ assert.equal(await page.getByRole('cell',{name:'Fitzroy staff flat',exact:true}).count(),0)
+ const csvPath=await page.getByRole('link',{name:'Export these results as CSV'}).getAttribute('href')
+ const csvResponse=await context.request.get(new URL(csvPath,h.origin).href)
+ assert.equal(csvResponse.status(),200)
+ const csv=await csvResponse.text()
+ assert.match(csv,/Carlton staff flat/)
+ assert.doesNotMatch(csv,/Fitzroy staff flat/)
  const reportPath=`/api/custom-report?id=${report.id}&q=carlton`
- const rendered=async installation=>(await(await installation.request(reportPath)).json())
+ const rendered=async instance=>(await instance.request(reportPath)).json()
  const original=await rendered(h)
  assert.deepEqual(original.rows.map(row=>row.cells),[{venue:'Carlton'}])
  assert.equal(original.rows[0].lineage[0].fieldId,field.id)
@@ -98,3 +112,4 @@ try {
  await browser?.close()
  await h.close()
 }
+console.log('Harbour & Vine lease-free checkout, Melbourne workflow, scoped report and archive restore passed')
