@@ -22,7 +22,8 @@ through the branding, custom report and workflow below.
   `appDescription` for the signed-in app header. Use plain text. An empty
   object uses the seed's default wording.
 
-Restart `rer dev` and check the installed root, `/signin` and `/app`. The
+Restart `rer dev` and check the installed root. Open the private `RER_OPEN`
+link before checking the local `/signin` and `/app` pages. The
 `RER_SITE` address is the seed's run site and has its own homepage content.
 For installations linked to Business, adopted settings can override the
 display name at sign-in and setup. [Business settings](../src/modules/business-settings/README.md)

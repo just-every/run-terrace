@@ -19,8 +19,9 @@ rer dev
 
 The script applies the example's name and burgundy accent (`#65263F`) and adds
 the accommodation wording and Melbourne time zone. It refuses to replace
-other existing customisations. Open the installed Lobby and sign-in page,
-finish local owner setup, then open the app. The three source files the script
+other existing customisations. Check the installed Lobby. Open the private
+`RER_OPEN` link before checking sign-in and finishing any remaining local
+owner setup. The three source files the script
 writes are `src/branding.json`, `src/workspace.json` and `public/rer-theme.css`.
 
 ## 2. Record and find the flats by venue

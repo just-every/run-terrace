@@ -88,6 +88,18 @@ python3 scripts/reap-local-children.py rer dev --foreground
 Keep that command running while using the app. Stop it with Ctrl-C or
 `rer dev --stop` from a second shell. The rerun keeps the saved owner and database.
 
+## Run a browser check directly
+
+If a direct Playwright test reports a missing Chromium executable, install
+the browser from Terrace's pinned test dependency in this checkout:
+
+```sh
+pnpm exec playwright install chromium-headless-shell
+```
+
+On machines with multiple Playwright versions, a successful RER startup
+probe can have used a different browser revision.
+
 ## Install for a real owner
 
 To install with a real owner mailbox, run the verbs yourself from the runnable
