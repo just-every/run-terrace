@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {crc32} from 'node:zlib'
 import {installation,tenancyInput} from './api/harness.mjs'
+import {storedZipEntries} from './record-media.mjs'
 const pdf=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\n'+n+'\n%%EOF').toString('base64')})
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
 function pngOriginal(note){
@@ -428,6 +429,18 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
   const archive=await(await r.request('/api/backup')).text(),manifest=JSON.parse(archive.split('\n')[0]);assert.ok(!manifest.tables.some(x=>x.name.startsWith('tt_portal_')),'portal people, links and sessions are never archived');assert.ok(!archive.includes('river@example.test'))
   const pairRows=db=>db.prepare('SELECT * FROM tt_vendor_completion_photos ORDER BY id').all().then(r=>r.results)
   const savedPairs=await pairRows(r.db)
+  const readable=await r.request('/api/readable-export');assert.equal(readable.status,200)
+  const entries=storedZipEntries(Buffer.from(await readable.arrayBuffer())),inventory=JSON.parse(entries.get('manifest.json'))
+  const table=inventory.tables.find(t=>t.name==='tt_vendor_completion_photos')
+  const csvRows=entries.get(table.file).toString().trimEnd().split('\r\n')
+  assert.equal(table.rows,savedPairs.length)
+  assert.deepEqual(table.columns,Object.keys(savedPairs[0]))
+  assert.deepEqual(csvRows.slice(1).sort(),savedPairs.map(row=>table.columns.map(column=>`"${row[column]}"`).join(',')).sort(),'readable export retains every submission field')
+  for(const side of ['before','after']){
+   const original=inventory.files.find(f=>f.table==='tt_record_media'&&f.id===staffPair[side+'_id'])
+   assert.equal(original.sha256,staffPair[side+'_sha256'])
+   assert.deepEqual(entries.get(original.path),photoFiles[side].buffer,'readable export includes the exact '+side+' original')
+  }
   // A restore carries no portal session, link or person: everyone is invited again by staff.
   const restored=await installation({bufferedTransport:true})
   try{
