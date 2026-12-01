@@ -6,9 +6,22 @@ Residential property management for an independent manager or landlord. Keep ten
 
 Terrace records charges and money received elsewhere. It does not yet collect rent, hold or move funds, reconcile a trust account, hold security deposits, screen applicants or publish listings. See [ACCEPTANCE.md](ACCEPTANCE.md) for the first release.
 
+## Run an existing checkout
+
+From the checkout root, run:
+
+```sh
+rer dev
+```
+
+If `rer` is missing, install the launcher with
+`curl -fsSL https://runeditrun.com/install.sh | sh` and use
+`"$HOME/.local/bin/rer" dev` from the same directory. This opens the branch
+you already checked out.
+
 ## Clone and run
 
-Install Git, then run this line to install rer, clone Terrace and start it. You do not need Node or pnpm installed:
+For a new checkout, install Git, then run this line to install rer, clone Terrace and start it. You do not need Node or pnpm installed:
 
 ```sh
 curl -fsSL https://runeditrun.com/install.sh | sh -s -- dev just-every/run-terrace
@@ -73,6 +86,7 @@ The authenticated owner-only read endpoint is documented in [API.md](API.md).
 [Adapt Terrace](docs/adapting-terrace.md) walks through an installation brand,
 a custom field and filtered CSV, and a property-scoped workflow. The
 [Atlas Robotics example](examples/atlas-robotics/README.md) provides a concrete recipe.
+[Handover](HANDOVER.md) points to local checks and the recovery procedure.
 
 ## Backup, restore and checks
 

@@ -13,9 +13,10 @@ live installation. Keep the Worker, D1 and project identifiers unchanged.
    private setup, deployment configuration and credentials separately.
 3. Follow [backup and restore](backup-and-restore.md#restore-in-the-browser) to
    create a separate review checkout from the recorded SHA and restore into it
-   before merging. Capture a baseline there: one known custom value and its
-   saved report CSV, one expected workflow template and any open run, and the
-   installed branding. Stop the review checkout's dev process with
+   before merging. Capture the expected tenancy, ledger and original files.
+   If you have an adaptation, also record the installed branding, a known
+   custom value and its saved report CSV, and the template and next action of
+   any open workflow run. Stop the review checkout's dev process with
    `rer dev --stop` before merging.
 4. Add the upstream repository if needed:
    `git remote add upstream https://github.com/just-every/run-terrace.git`.
@@ -30,8 +31,8 @@ live installation. Keep the Worker, D1 and project identifiers unchanged.
 5. Run `rer dev` in the same review checkout. It installs the declared lockfile
    and applies forward migrations to the restored data. Sign in with that
    installation's private `RER_OPEN` link and compare the tenancy, ledger,
-   original files and adaptation baseline. Rebind workflow contacts and review
-   the first sweep as described in [resume an adapted installation](backup-and-restore.md#resume-an-adapted-installation).
+   original files and any adaptation baseline. If you use workflow templates,
+   rebind contacts and review the first sweep as described in [resume an adapted installation](backup-and-restore.md#resume-an-adapted-installation).
    Export a new backup and record the reviewed merge SHA. Run
    `rer doctor --json` for local-input diagnostics and
    `rer check --profile first-party` for the declared command contract.

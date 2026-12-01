@@ -81,6 +81,9 @@ rer describe
 Reset is destructive local cleanup. Import needs an empty destination and
 explicit confirmation. See `RUN-LOCALLY.md` for flags, state and deployment
 requirements.
+Mail settings (mail.sender's answer or the company's own provider) go only in an
+owned mode-0600 `--env-file`, never in `deploy.json`: see "Where mail settings
+go" in `OPERATIONS.md`.
 
 ## Two homepages
 
