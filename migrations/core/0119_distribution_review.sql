@@ -51,3 +51,5 @@ CREATE TRIGGER tt_distribution_payment_scope_clock AFTER UPDATE OF unit_id,curre
 BEGIN UPDATE tt_distribution_clock SET version=version+1 WHERE id=1; END;
 CREATE TRIGGER tt_distribution_approved_clock AFTER INSERT ON tt_distribution_approvals
 BEGIN UPDATE tt_distribution_clock SET version=version+1 WHERE id=1; END;
+CREATE TRIGGER tt_distribution_journal_redaction_clock AFTER UPDATE OF reference ON tt_journal
+BEGIN UPDATE tt_distribution_clock SET version=version+1 WHERE id=1; END;

@@ -27,7 +27,7 @@ export function statementCashTable(d:Awaited<ReturnType<typeof statementCash>>):
  return[['Owner cash draft',d.boundary],['Property','Fund','Opening cash USD','Cash in USD','Cash out USD','Closing cash USD','Liabilities USD','Reserve requirement USD','Available before distribution USD','Bank review'],...d.rows.map(r=>[r.property,r.fund,usd(r.openingCents),usd(r.inflowCents),usd(r.outflowCents),usd(r.closingCents),usd(r.liabilitiesCents),usd(r.reserveCents),usd(r.availableBeforeDistributionCents),r.bankChecks.map((b:Row)=>b.status).join('; ')]),['Date','Property','Fund','Source kind','Source id','Reference','Cash movement USD'],...d.rows.flatMap(r=>r.lines.map((l:Row)=>[l.day,r.property,r.fund,l.sourceKind,l.sourceId,l.reference,usd(l.cashCents)]))]
 }
 
-/** Property-wide journal sources used in the owner cash draft and distribution review. */
+/** Itemize open obligations and unassigned cash from the same property journal as the owner cash draft. */
 export async function distributionBook(c:Context,propertyId:string,to:string){
  const ledger=await journalData(c,{propertyId,to,fund:'operating'})
  const liabilities=new Map(ledger.accounts.filter(a=>a.kind==='liability').map(a=>[a.code,a.name]))
@@ -61,5 +61,7 @@ export async function distributionBook(c:Context,propertyId:string,to:string){
   const amountCents=(j.lines as Row[]).filter(l=>cashAccounts.has(l.account)).reduce((n,l)=>n+l.debit-l.credit,0)
   return amountCents?[{sourceId:j.id,ownerId:j.owner_key as string,day:j.day as string,amountCents}]:[]
  })
- return{obligations,unassignedCash,owners:ledger.owners as {id:string;legal_name:string}[]}
+ const beneficiaries=new Set(ledger.entries.map(j=>j.owner_key))
+ const owners=ledger.owners.filter(o=>beneficiaries.has(o.id)) as {id:string;legal_name:string}[]
+ return{obligations,unassignedCash,owners}
 }

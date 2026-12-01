@@ -126,7 +126,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-012](#clause-acct-012) (partial); [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [ACCT-012](#clause-acct-012) (partial); [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [af-accounting](https://www.appfolio.com/property-manager/accounting-reporting), captured 2026-11-05; section “Portfolio Accounting”, [capture](switch-checklist-sources/af-accounting.txt) line 52.
 
@@ -176,7 +176,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [PAY-002](#clause-pay-002) (missing); [PAY-003](#clause-pay-003) (partial); [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [PAY-002](#clause-pay-002) (missing); [PAY-003](#clause-pay-003) (partial); [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [af-accounting](https://www.appfolio.com/property-manager/accounting-reporting), captured 2026-11-05; section “Online Payments”, [capture](switch-checklist-sources/af-accounting.txt) line 66.
 
@@ -1686,7 +1686,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** Owner disbursement dashboard remains a named gap: no current passed Terrace replacement acceptance qualifies the documented actor, public door, prerequisites and outcome. Product boundaries and partner referrals do not remove the workflow.
 
-**Related replacements:** [PORTAL-002](#clause-portal-002) (partial); [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [PORTAL-002](#clause-portal-002) (partial); [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [af-owner](https://www.appfolio.com/help/owner), captured 2026-11-05; section “View Your Dashboard”, [capture](switch-checklist-sources/af-owner.txt) line 52.
 
@@ -2436,7 +2436,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** No passed same-capability replacement acceptance establishes this documented workflow. Related native clauses remain context only; their current statuses and gaps do not qualify incumbent replacement.
 
-**Related replacements:** [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [af-accounting](https://www.appfolio.com/property-manager/accounting-reporting), captured 2026-11-05; section “Accounting and reporting”, [capture](switch-checklist-sources/af-accounting.txt) line 54.
 
@@ -3632,7 +3632,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [bu-owner](https://www.buildium.com/features/property-owner-portal/), captured 2026-11-05; section “Owner portal”, [capture](switch-checklist-sources/bu-owner.txt) line 122.
 
@@ -4328,7 +4328,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (missing); [PAY-002](#clause-pay-002) (missing)
+**Related replacements:** [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (partial); [PAY-002](#clause-pay-002) (missing)
 
 **Official source:** [rm-accounting](https://www.rentmanager.com/accounting/), captured 2026-11-05; section “Payments”, [capture](switch-checklist-sources/rm-accounting.txt) line 132.
 
@@ -5218,7 +5218,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for owner contributions and equity distributions. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [rm-owner](https://www.rentmanager.com/owners/), captured 2026-11-05; section “Owners”, [capture](switch-checklist-sources/rm-owner.txt) line 103.
 
@@ -5298,7 +5298,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for owner ach nacha file creation. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [rm-owner](https://www.rentmanager.com/owners/), captured 2026-11-05; section “NACHA Files”, [capture](switch-checklist-sources/rm-owner.txt) line 116.
 
@@ -5308,7 +5308,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for check and electronic owner distributions. Related native evidence does not qualify the documented actor, door, prerequisites and outcome.
 
-**Related replacements:** [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [rm-owner](https://www.rentmanager.com/owners/), captured 2026-11-05; section “NACHA Files”, [capture](switch-checklist-sources/rm-owner.txt) line 117.
 
@@ -5438,7 +5438,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (missing)
+**Related replacements:** [ACCT-008](#clause-acct-008) (missing); [ACCT-010](#clause-acct-010) (partial)
 
 **Official source:** [rm-payments](https://www.rentmanager.com/payments/), captured 2026-11-05; section “Receivable and payable processing”, [capture](switch-checklist-sources/rm-payments.txt) line 103.
 
@@ -8197,13 +8197,13 @@ Acceptance source SHA-256: `748efa9dd8a54f4858db904ab1e892289015d75ff4f4a3ed4665
 
 ### Clause ACCT-010
 
-**Disburse owner funds by ACH or check — missing.**
+**Disburse owner funds by ACH or check — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/distributions.mjs` via `tests/terrace.test.mjs`: joint owners, exact approved cents, reserves, unpaid repair and fees, held and pending receipts, separate deposit cash, role and scope refusal, independent stepped-up approval, stale batch refusal and preserved review on restart and restore.
 
-**Remaining clause gap:** Owner distributions, ACH and check execution and return accounting are absent.
+**Remaining clause gap:** Payment destination review, ACH and check execution, remittance, returns and replacements remain outstanding. REPORT-007 sources executed distributions and returns when those records ship.
 
-Acceptance source SHA-256: `63feb29668576d91619d9fb103dbcedda3a9ffc94e6f22e199daaf706020b95a`.
+Acceptance source SHA-256: `a1d903deb591683861662a5c6b4240446f86b7b99ba10345920ec2f150b87fb7`.
 
 ### Clause ACCT-011
 

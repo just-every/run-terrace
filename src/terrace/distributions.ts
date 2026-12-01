@@ -44,25 +44,26 @@ async function currentReview(c:Context,property:Row){
  else if(!bank.signoff)blockers.push('Sign the latest bank reconciliation before preparing a batch.')
  if(!set)blockers.push('Record the current ownership shares.')
  if(!agreement)blockers.push('Record the current management agreement and reserve requirement.')
- const knownOwners=new Set(book.owners.map(o=>o.id))
+ const knownOwners=new Map(book.owners.map(o=>[o.id,o.legal_name]))
+ for(const s of (set?.shares??[]) as Row[])knownOwners.set(s.owner_id,s.legal_name)
  if(book.unassignedCash.some(r=>r.amountCents<0))blockers.push('Assign operating cash debits to their bank account before preparing a batch.')
  if(book.obligations.some(r=>!knownOwners.has(r.ownerId))||bank.movements.some(r=>r.amountCents<0&&!knownOwners.has(r.ownerId)))blockers.push('Resolve operating debits and obligations without an identified beneficiary.')
  const reservations=approved.filter(b=>b.bank_id===bank.account?.id).flatMap(b=>{
   const snapshot=JSON.parse(b.snapshot) as {owners:{ownerId:string;amountCents:number}[]}
   return snapshot.owners.filter(o=>o.amountCents>0).map(o=>({batchId:b.id,ownerId:o.ownerId,amountCents:o.amountCents}))
  })
- const owners=book.owners.map(o=>{
-  const movements=bank.movements.filter(r=>r.ownerId===o.id)
+ const owners=[...knownOwners].map(([ownerId,name])=>{
+  const movements=bank.movements.filter(r=>r.ownerId===ownerId)
   const clearedCents=movements.filter(r=>r.cleared).reduce((n,r)=>n+r.amountCents,0)
   const unclearedDebitsCents=-movements.filter(r=>!r.cleared&&r.amountCents<0).reduce((n,r)=>n+r.amountCents,0)
-  const obligations=book.obligations.filter(r=>r.ownerId===o.id)
+  const obligations=book.obligations.filter(r=>r.ownerId===ownerId)
   const obligationsCents=obligations.reduce((n,r)=>n+r.amountCents,0)
   const heldReceipts=movements.filter(r=>!r.cleared&&r.amountCents>0)
-  const reserveCents=reserves.get(o.id)??0
-  const reserved=reservations.filter(r=>r.ownerId===o.id)
+  const reserveCents=reserves.get(ownerId)??0
+  const reserved=reservations.filter(r=>r.ownerId===ownerId)
   const reservedCents=reserved.reduce((n,r)=>n+r.amountCents,0)
   const amountCents=blockers.length?0:Math.max(0,clearedCents-unclearedDebitsCents-obligationsCents-reserveCents-reservedCents)
-  return {ownerId:o.id,name:o.legal_name,clearedCents,unclearedDebitsCents,obligations,obligationsCents,heldReceipts,reserveCents,reserved,reservedCents,amountCents}
+  return {ownerId,name,clearedCents,unclearedDebitsCents,obligations,obligationsCents,heldReceipts,reserveCents,reserved,reservedCents,amountCents}
  }).sort((a,b)=>a.ownerId.localeCompare(b.ownerId))
  const review={
   property:{id:property.id as string,name:property.name as string},currency:'USD' as const,
