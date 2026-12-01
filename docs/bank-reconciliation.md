@@ -54,3 +54,19 @@ expenses. This draft is not published or delivered, grants no distribution
 authority and supplies no owner-portal invoice bundle. ACCT-012 remains partial
 until corrected publication, scheduled delivery, complete payment sources and
 receipt attachments are implemented and proved.
+
+### Processor payouts
+
+Open the statement for the bank account named in the processor's payout report.
+Under **Processor payouts**, choose **Record a processor payout**. Enter the
+processor's name, its payout reference and the account's posted journal source
+keys for the gross receipts, refunds and processing fees. Receipt entries must
+increase cash. Refunds and fees must decrease it. The payout totals come from
+those journal entries and each source can belong to one payout in its account.
+
+Choose the imported bank credit and select **Compare bank deposit**. Terrace
+shows the expected net and bank deposit minus expected net. An exact comparison
+matches the bank line and all its sources once. A short or excess credit stays
+linked as an open exception and blocks sign-off. The reviewed links and their
+evidence are retained in backups. The workflow takes no payment or bank action
+and creates no ledger posting.

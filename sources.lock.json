@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "9084772f9dfb8ca94824d3e3245a200859aae1f1b625c94a2773e433fe35fade",
+      "sha256": "83b50e4e368889a25c3f8386e0a5b363e5193e6b69f73bdc7244e74c78f76478",
       "executable": false
     },
     "agent-surface.json": {
@@ -113,7 +113,7 @@
       "executable": false
     },
     "API.md": {
-      "sha256": "9cf7c085c7947fcd1d2549610160e610f7cb322ea75e243c499b272e1e41f3e2",
+      "sha256": "ee4aac4a71f938add4420a20d3fc39416f001fb6756b32ff912611a4caba3053",
       "executable": false
     },
     "base-copies.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "35656cd4283c6125c67ec834ecc6420418ec0eb3767e079c0a62896a8ed3f29c",
+      "sha256": "0ac8104113671ee47bc752c730c329d23914aa643226145239649e97fa58b52e",
       "executable": false
     },
     "DEMO.md": {
@@ -165,7 +165,7 @@
       "executable": false
     },
     "docs/bank-reconciliation.md": {
-      "sha256": "1c046974e5a00b06e7075b8a41ab24f5a5ae2d1f2b35fea5bc2397b4c1210c69",
+      "sha256": "d2b845a67d81d01fb8e9d75d4f340ed409466852e5d87f683004244e127c2a43",
       "executable": false
     },
     "docs/card-payments.md": {
@@ -465,7 +465,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "62f71f41dd733062b59140a3e2652b4f36cca17f191dbfbf104ab21800f1da50",
+      "sha256": "f7a420816c76e33e1d2c1149295607c733274d56f54382a9859adf8a5654f238",
       "executable": false
     },
     "docs/tenancies.md": {
@@ -952,6 +952,10 @@
       "sha256": "01c3e649a75c2124643b7ddc6ea9971109ebb5a561c1f7924fff67d0ab91bf06",
       "executable": false
     },
+    "migrations/core/0119_processor_payouts.sql": {
+      "sha256": "66696ec35c7219796a77528566fc9900ca58dafd57d8dcf2a15e6e854070a527",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "d9ae36e9db2e9bd75e88a78688c3a94155aec155ce7213160ebfd101c93ff3c5",
       "executable": false
@@ -1289,7 +1293,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "84c258b161776acd85cce1b5686e04c1071a08fb5d8a951f75d0f55103dc20ad",
+      "sha256": "4a822bb66f094065324c8763446d3c78932b177b9b01142576538fb8a1d55e92",
       "executable": false
     },
     "rer-project.json": {
@@ -1313,7 +1317,7 @@
       "executable": false
     },
     "scripts/contract-docs.mjs": {
-      "sha256": "5868cf1012ca721203a1214457ae9e4f3b586c6e210e06c9f589ab7ba554d0ce",
+      "sha256": "68a9e028fb3c1ab889f94f27d5820b79c4a668db7dcb7e807322ccdd345707fc",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
@@ -4861,11 +4865,11 @@
       "executable": false
     },
     "src/terrace/reconcile-commands.ts": {
-      "sha256": "e15fbcfcd7ffdd17840e3153237fd6bf8c6b915f46e58fa511e4f68248932e57",
+      "sha256": "aaf15fd1a2447535b018f1baf20cc11a365ef5d283ed2b3247a21b7ac14cc93a",
       "executable": false
     },
     "src/terrace/reconcile-data.ts": {
-      "sha256": "83225cd1a9abca0554f248024cf8895c7ac319e3903a5a96f8ee01b2d28cfb61",
+      "sha256": "4ac973b2854253d5e412b06874ec2746d56e334208eb01ef2344ec6f186acc0c",
       "executable": false
     },
     "src/terrace/reconcile-import.ts": {
@@ -4873,7 +4877,7 @@
       "executable": false
     },
     "src/terrace/reconcile-view.ts": {
-      "sha256": "dfadbd7952d93cac585a19ccc6f1bb5dab426e90275cdb108e01a9fc55b3dc3f",
+      "sha256": "261816faae770cf6a2ac7b6d15e15c614681c26d77766b08df695ee4829b7f6a",
       "executable": false
     },
     "src/terrace/recoveries.ts": {
@@ -5589,7 +5593,7 @@
       "executable": false
     },
     "tests/reconcile.mjs": {
-      "sha256": "9981f1b58eacf1468e055360a498dd095d31fc447729535cad67bcfcbd07e8b0",
+      "sha256": "6e430952858c1305fe98b6e980a996907a26e5ea962c78ddbe1fa96b5d3a8243",
       "executable": false
     },
     "tests/record-media-browser.mjs": {
@@ -5701,7 +5705,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "987d5791d153e17b981ec324f106d132a68dd924a0cae6c1d2f7cf187bf899ce",
+      "sha256": "82401a1729a49871908cd1cc5c1280a7ca2ed154315fa968852cd46ce02165b3",
       "executable": false
     },
     "tests/trust-browser.mjs": {

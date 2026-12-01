@@ -1,5 +1,114 @@
 import assert from 'node:assert/strict'
 import {installation} from './api/harness.mjs'
+
+async function processorPayoutJourney(h,{entity,property,owner,portfolio,scoped,member,otherBankSource,otherStatementId}){
+ const bank=await h.command('trust.account.add',{entityId:entity.id,name:'Alder deposit trust',purpose:'deposit',bankName:'Synthetic Bank',last4:'1021'})
+ await h.command('trust.map',{propertyId:property.id,bankId:bank.id,fund:'deposit',primary:true,reference:'synthetic deposit trust mapping'})
+ await h.command('operator.invite',{displayName:'Alder bookkeeper',email:'alder-books@example.test',role:'bookkeeper',portfolioIds:[portfolio.id]})
+ const as=await h.accept('alder-books@example.test')
+ const post=async(day,n,reference)=>{
+  const entry=await h.command('journal.post',{propertyId:property.id,ownerId:owner.id,fund:'deposit',kind:'journal',day,reference,lines:[
+   {account:'cash',debit:Math.max(n,0),credit:Math.max(-n,0)},
+   {account:'deposit_liability',debit:Math.max(-n,0),credit:Math.max(n,0)}
+  ]})
+  return 'journal:'+entry.id
+ }
+ const importDeposit=async(day,key,amount,opening,closing)=>{
+  const csv=`id,date,amount,description\n${key},${day},${amount},Processor deposit\n`
+  return (await h.formCommand('reconcile.import',{bankId:bank.id,from:day,to:day,opening,closing,format:'csv',reviewed:'on',reference:key,file:new File([csv],'processor-bank.csv')},{as})).statementId
+ }
+ const read=async (id,actor=as)=>{
+  const response=await h.request('/api/reconcile?statementId='+id,{as:actor})
+  assert.equal(response.status,200)
+  const data=await response.json()
+  assert.equal(data.selected.bank_id,bank.id)
+  return data.selected
+ }
+ const pageCommand=async(command,fields,notice)=>{
+  const response=await h.request('/app/command',{as,method:'POST',form:new URLSearchParams({command,tab:'reconcile',...fields})})
+  assert.equal(response.status,303,await response.clone().text())
+  const next=new URL(response.headers.get('location'),h.origin)
+  assert.equal(next.searchParams.get('statementId'),fields.statementId)
+  assert.equal(next.searchParams.get('notice'),notice)
+ }
+
+ const day='2026-10-07'
+ const receiptA=await post(day,15000,'synthetic processor receipt A')
+ const receiptB=await post(day,7500,'synthetic processor receipt B')
+ const refund=await post(day,-1800,'synthetic processor refund')
+ const fee=await post(day,-700,'synthetic processor fee')
+ const statementId=await importDeposit(day,'batch-deposit','200.00','0','200.00')
+ const record={statementId,processor:'Synthetic processor',payoutReference:'synthetic-batch-1',receiptSources:[receiptA,receiptB],refundSources:[refund],feeSources:[fee]}
+ await h.command('reconcile.payout.record',record,{as:member,status:403})
+ await h.command('reconcile.payout.record',record,{as:scoped,status:404})
+ await h.command('reconcile.payout.record',{...record,receiptSources:[otherBankSource]},{as,status:409})
+ await h.command('reconcile.payout.record',{...record,feeSources:[receiptA]},{as,status:400})
+ await h.command('reconcile.payout.record',{...record,receiptSources:[refund],refundSources:[]},{as,status:409})
+ const before=await read(statementId)
+ await pageCommand('reconcile.payout.record',{...record,receiptSources:[receiptA,receiptB].join('\n')},'Reviewed processor payout recorded. Choose its bank deposit to compare.')
+ const recorded=await read(statementId),payoutId=recorded.payouts[0].id
+ assert.equal(recorded.openPayoutCount,1)
+ assert.equal(recorded.bookCents,before.bookCents)
+ assert.equal(recorded.beneficiaryCents,before.beneficiaryCents)
+ assert.equal(recorded.clean,false)
+ assert.equal(recorded.payouts[0].link,null)
+ await h.command('reconcile.signoff',{statementId},{status:409})
+ const recordReplay=await h.command('reconcile.payout.record',{...record,receiptSources:[receiptB,receiptA]},{as})
+ assert.equal(recordReplay.replayed,true)
+ assert.equal(recordReplay.payoutId,payoutId)
+ await h.command('reconcile.payout.record',{...record,refundSources:[]},{as,status:409})
+ await h.command('reconcile.payout.record',{...record,payoutReference:'duplicate-sources'},{as,status:409})
+ await h.command('reconcile.match',{statementId,bankKey:'batch-deposit',sources:[receiptA,receiptB,refund,fee],reference:'Do not consume payout journal sources'},{as,status:409})
+ const match={statementId,payoutId,bankKey:'batch-deposit',reference:'synthetic bank payout review'}
+ await h.command('reconcile.payout.match',match,{as:scoped,status:404})
+ await h.command('reconcile.payout.match',{...match,statementId:otherStatementId},{status:404})
+ await pageCommand('reconcile.payout.match',match,'Processor payout matched.')
+ const matched=await read(statementId),[payout]=matched.payouts
+ assert.deepEqual([payout.grossCents,payout.refundCents,payout.feeCents,payout.netCents,payout.differenceCents],[22500,1800,700,20000,0])
+ assert.equal(payout.link.matchId,matched.lines[0].match.id)
+ assert.equal(payout.link.bankKey,'batch-deposit')
+ assert.equal(matched.lines[0].match.method,'processor_payout')
+ assert.equal(matched.sources.filter(source=>source.matched).length,4)
+ assert.equal(matched.openPayoutCount,0)
+ assert.equal(matched.clean,true)
+ const replay=await h.command('reconcile.payout.match',match,{as})
+ assert.equal(replay.matchId,payout.link.matchId)
+ assert.equal(replay.replayed,true)
+ assert.deepEqual(await read(statementId),matched)
+ await h.command('reconcile.payout.match',{...match,reference:'changed evidence'},{as,status:409})
+ await h.command('reconcile.signoff',{statementId})
+
+ const shortDay='2026-10-08'
+ const shortReceipt=await post(shortDay,10000,'synthetic short-batch receipt')
+ const shortFee=await post(shortDay,-500,'synthetic short-batch fee')
+ const shortStatementId=await importDeposit(shortDay,'short-deposit','92.50','200.00','292.50')
+ const shortPayout=await h.command('reconcile.payout.record',{...record,statementId:shortStatementId,payoutReference:'synthetic-batch-short',receiptSources:[shortReceipt],refundSources:[],feeSources:[shortFee]},{as})
+ const shortMatch={...match,statementId:shortStatementId,payoutId:shortPayout.payoutId,bankKey:'short-deposit'}
+ const short=await h.command('reconcile.payout.match',shortMatch,{as})
+ assert.equal(short.differenceCents,-250)
+ assert.equal(short.matchId,null)
+ assert.equal((await h.command('reconcile.payout.match',shortMatch,{as})).replayed,true)
+ await h.command('reconcile.match',{...shortMatch,sources:[shortReceipt,shortFee]},{as,status:409})
+ await h.command('reconcile.outstanding',{statementId:shortStatementId,sourceKey:shortReceipt,kind:'deposit',reference:'An open payout is not a deposit in transit'},{as,status:409})
+ const open=await read(shortStatementId)
+ assert.equal(open.payouts.length,1)
+ assert.equal(open.payouts[0].link.bankKey,'short-deposit')
+ assert.equal(open.payouts[0].netCents,9500)
+ assert.equal(open.payouts[0].differenceCents,-250)
+ assert.equal(open.bookCents,29500)
+ assert.equal(open.bankCents,29250)
+ assert.equal(open.lines[0].match,null)
+ assert.equal(open.openPayoutCount,1)
+ assert.equal(open.clean,false)
+ await h.command('reconcile.signoff',{statementId:shortStatementId},{status:409})
+ assert.ok((await read(statementId)).currentSignoff)
+ const page=await h.request('/app?tab=reconcile&statementId='+shortStatementId,{as})
+ assert.equal(page.status,200)
+ const html=await page.text()
+ for(const copy of ['Processor payouts','Alder deposit trust','Open exception','Gross receipts $100.00','processing fees $5.00','expected net $95.00','-$2.50','Exceptions prevent sign-off'])assert.ok(html.includes(copy),copy)
+ return {statementId:shortStatementId,expected:open}
+}
+
 export async function journey({assets=false,inspect}={}){
  const h=await installation({assets})
  try{
@@ -66,9 +175,13 @@ export async function journey({assets=false,inspect}={}){
   const pdf='%PDF-1.4\nsynthetic-terrace-22 reviewed local extraction\n%%EOF',pdfInput={...input,from:'2026-10-05',to:'2026-10-06',format:'pdf',closing:'2',lines:'id,date,amount,description\npdf-1,2026-10-05,2.00,Reviewed deposit',file:new File([pdf],'bank.pdf')}
   const pdfResult=await h.formCommand('reconcile.import',pdfInput);assert.equal((await(await h.request('/api/reconcile?statementId='+pdfResult.statementId)).json()).selected.lines[0].amountCents,200)
   await h.formCommand('reconcile.import',{...pdfInput,lines:pdfInput.lines.replace('2.00','3.00')},{status:409})
+  const payoutProof=await processorPayoutJourney(h,{entity,property,owner,portfolio,scoped,member,otherBankSource:deposit,otherStatementId:statementId})
   const before=await get();await h.restart();assert.deepEqual(await get(),before)
   const archive=await(await h.request('/api/backup')).text(),fresh=await installation()
-  try{await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'reconcile.rer')});const restored=await(await fresh.request('/api/reconcile?statementId='+statementId)).json();assert.deepEqual(restored.selected,before);assert.equal(await(await fresh.request('/api/reconcile-original?statementId='+statementId)).text(),csv)}finally{await fresh.close()}
+  try{await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'reconcile.rer')});const restored=await(await fresh.request('/api/reconcile?statementId='+statementId)).json();assert.deepEqual(restored.selected,before);assert.equal(await(await fresh.request('/api/reconcile-original?statementId='+statementId)).text(),csv)
+   const payoutRestored=await(await fresh.request('/api/reconcile?statementId='+payoutProof.statementId)).json()
+   assert.deepEqual(payoutRestored.selected,payoutProof.expected)
+  }finally{await fresh.close()}
   if(inspect)await inspect({phase:'signed',h,statementId})
  }finally{await h.close()}
 }

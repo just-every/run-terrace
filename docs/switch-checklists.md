@@ -2166,7 +2166,7 @@ Documented in [Telephone maintenance intake · af-smart-blog-01](#telephone-main
 
 **Gap:** No passed same-capability replacement acceptance establishes this documented workflow. Related native clauses remain context only; their current statuses and gaps do not qualify incumbent replacement.
 
-**Related replacements:** [PAY-012](#clause-pay-012) (missing)
+**Related replacements:** [PAY-012](#clause-pay-012) (partial)
 
 **Official source:** [af-resident](https://www.appfolio.com/help/online-portal), captured 2026-11-05; section “FolioSpace resident and applicant help”, [capture](switch-checklist-sources/af-resident.txt) line 110.
 
@@ -3682,7 +3682,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [PAY-012](#clause-pay-012) (missing)
+**Related replacements:** [PAY-012](#clause-pay-012) (partial)
 
 **Official source:** [bu-payments](https://www.buildium.com/features/online-rent-payments/), captured 2026-11-05; section “Online payment processing”, [capture](switch-checklist-sources/bu-payments.txt) line 81.
 
@@ -3762,7 +3762,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [PAY-012](#clause-pay-012) (missing)
+**Related replacements:** [PAY-012](#clause-pay-012) (partial)
 
 **Official source:** [bu-payments](https://www.buildium.com/features/online-rent-payments/), captured 2026-11-05; section “Online payment processing”, [capture](switch-checklist-sources/bu-payments.txt) line 105.
 
@@ -3772,7 +3772,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [PAY-012](#clause-pay-012) (missing)
+**Related replacements:** [PAY-012](#clause-pay-012) (partial)
 
 **Official source:** [bu-payments](https://www.buildium.com/features/online-rent-payments/), captured 2026-11-05; section “Online payment processing”, [capture](switch-checklist-sources/bu-payments.txt) line 106.
 
@@ -3792,7 +3792,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [PAY-003](#clause-pay-003) (partial); [PAY-012](#clause-pay-012) (missing)
+**Related replacements:** [PAY-003](#clause-pay-003) (partial); [PAY-012](#clause-pay-012) (partial)
 
 **Official source:** [bu-payments](https://www.buildium.com/features/online-rent-payments/), captured 2026-11-05; section “Online payment processing”, [capture](switch-checklist-sources/bu-payments.txt) line 112.
 
@@ -5478,7 +5478,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [PAY-007](#clause-pay-007) (partial); [PAY-012](#clause-pay-012) (missing)
+**Related replacements:** [PAY-007](#clause-pay-007) (partial); [PAY-012](#clause-pay-012) (partial)
 
 **Official source:** [rm-payments](https://www.rentmanager.com/payments/), captured 2026-11-05; section “Receivable and payable processing”, [capture](switch-checklist-sources/rm-payments.txt) line 113.
 
@@ -8567,11 +8567,11 @@ Acceptance source SHA-256: `e311cd51f09a46bc03336c28c93ecbc8c20961ffdfbb6c5f9872
 
 ### Clause PAY-012
 
-**Reconcile processor fees and settlements — missing.**
+**Reconcile processor fees and settlements — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/reconcile.mjs`, registered in `tests/terrace.test.mjs`: a scoped bookkeeper records a synthetic batch from existing trust-account journal sources, reviews the gross receipts, refund, fee and bank net, ties the exact deposit once on replay, and sees a short deposit remain open and block sign-off. The journey exercises native forms, cross-account and role refusal, unchanged book cash and archive restore.
 
-**Remaining clause gap:** Processor settlements and bank-to-subledger matching are absent.
+**Remaining clause gap:** Live processor batch ingestion and callback replay, reserve deductions and releases, HAP bank matching, and end-to-end online deposit and rent settlement into separately routed bank accounts remain unproved.
 
 Acceptance source SHA-256: `06b7ac7d9bdc1d63c4b224dd0c0ea30c3fe9836a6655e7463dec758f783050cf`.
 
