@@ -5689,7 +5689,7 @@
       "executable": false
     },
     "tests/siblings.mjs": {
-      "sha256": "8a2b1d40143f602c0b9053737ac802ae8c90fafd43edd1e446fb22b6d243bd8c",
+      "sha256": "677e2238975e4a50ebaa8ca9a5addb34ec82f9aa7a99c052a8f91e550b9eef4c",
       "executable": false
     },
     "tests/site/assert-run-site.mjs": {
