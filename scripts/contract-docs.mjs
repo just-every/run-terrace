@@ -3,7 +3,7 @@ import {generateSwitchChecklist} from './switch-checklists.mjs'
 import {parseContract} from '../src/base/seed-contract.mjs'
 
 // Preserve the legacy acceptance document while migrating one clause projection at a time.
-const ids=['LEASE-009','LEASE-007','MOVE-001','MOVE-002','MOVE-010','MOVE-011','PORTAL-001','OPS-004','BOUND-002','SAFE-003','SAFE-006','SAFE-008','PORTAL-009','MOVE-008','PORTAL-008','PAY-011','ACCT-003'],mode=process.argv[2]
+const ids=['LEASE-009','LEASE-007','MOVE-001','MOVE-002','MOVE-010','MOVE-011','PORTAL-001','OPS-004','BOUND-002','SAFE-003','SAFE-006','SAFE-008','PORTAL-009','MOVE-008','PORTAL-008','PAY-011','ACCT-003','ACCT-010'],mode=process.argv[2]
 if(!['write','check'].includes(mode))throw Error('Use contract-docs.mjs write or check')
 ids.push('MOVE-003')
 let source=await readFile('CONTRACT.md','utf8')
@@ -18,7 +18,8 @@ source=source.split('\n').map(line=>{
  if(!/^\| \d+ \|/.test(line)||!ids.some(id=>line.includes('`'+id+'`')))return line
  const cells=line.split('|'),claimIds=[...cells[3].matchAll(/`([^`]+)`/g)].map(m=>m[1]),values=claimIds.map(id=>states.get(id))
  if(values.some(v=>!v))throw Error('Claim maps an unknown clause')
- cells[4]=' '+(values.every(v=>v==='done')?'done':values.every(v=>v==='missing')?'missing':'partial')+' '
+ const achExecutionMissing=cells[1].trim()==='42'&&states.get('ACCT-018')==='missing'
+ cells[4]=' '+(values.every(v=>v==='done')?'done':achExecutionMissing||values.every(v=>v==='missing')?'missing':'partial')+' '
  return cells.join('|')
 }).join('\n')
 const claimRows=source.split('\n').filter(l=>/^\| (?:[1-9]|[1-4][0-9]|50) \|/.test(l))

@@ -120,11 +120,17 @@ export async function journey({inspect,assets=false}={}){
   await h.command('agreement.set',{propertyId:property,starts:'2024-01-01',feePercent:'0',reserve:'0',markupPercent:'0',reference:'Synthetic existing agreement'})
   await h.command('bill.approve',{billId:bill.id,version:1},{status:403})
   const beforeBill=(await(await h.request('/api/journal?propertyId='+property)).json()).trialBalance
+  const reviewPayables=async()=>{
+   const {preview}=await(await h.request('/api/distributions?propertyId='+property)).json()
+   return preview.owners.flatMap(o=>o.obligations.filter(l=>l.account==='payable').map(l=>[l.billId,l.amountCents]))
+  }
+  assert.deepEqual(await reviewPayables(),[[null,5000]],'distribution review retains the carried opening payable')
   await h.command('bill.approve',{billId:bill.id,version:1},{as:manager})
   const afterBill=(await(await h.request('/api/journal?propertyId='+property)).json()).trialBalance
   const net=(rows,code)=>{const a=rows.find(a=>a.code===code);return a.debitCents-a.creditCents}
   assert.equal(net(afterBill,'payable'),net(beforeBill,'payable'),'native bill approval cannot double an imported payable')
   assert.equal(net(afterBill,'expense'),net(beforeBill,'expense'),'native bill approval cannot double historical expense')
+  assert.deepEqual(await reviewPayables(),[[bill.id,5000]],'distribution review replaces the opening with the approved native bill')
   await h.command('bill.approve',{billId:bill.id,version:1},{as:manager,status:409})
   const clearance=(await(await h.request('/api/journal?propertyId='+property)).json()).entries.find(j=>j.source_kind==='migration_bill_clearance')
   assert.ok(clearance);await h.command('journal.reverse',{entryId:clearance.id,day:'2026-10-28',reference:'Synthetic incorrect direct reversal'},{status:409})

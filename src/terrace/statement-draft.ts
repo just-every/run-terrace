@@ -26,3 +26,48 @@ export function statementCashTable(d:Awaited<ReturnType<typeof statementCash>>):
  const usd=(n:number)=>(n/100).toFixed(2)
  return[['Owner cash draft',d.boundary],['Property','Fund','Opening cash USD','Cash in USD','Cash out USD','Closing cash USD','Liabilities USD','Reserve requirement USD','Available before distribution USD','Bank review'],...d.rows.map(r=>[r.property,r.fund,usd(r.openingCents),usd(r.inflowCents),usd(r.outflowCents),usd(r.closingCents),usd(r.liabilitiesCents),usd(r.reserveCents),usd(r.availableBeforeDistributionCents),r.bankChecks.map((b:Row)=>b.status).join('; ')]),['Date','Property','Fund','Source kind','Source id','Reference','Cash movement USD'],...d.rows.flatMap(r=>r.lines.map((l:Row)=>[l.day,r.property,r.fund,l.sourceKind,l.sourceId,l.reference,usd(l.cashCents)]))]
 }
+
+/** Itemize open obligations and unassigned cash from the same property journal as the owner cash draft. */
+export async function distributionBook(c:Context,propertyId:string,to:string){
+ const [ledger,bills]=await Promise.all([
+  journalData(c,{propertyId,to,fund:'operating'}),
+  all(c,'SELECT id,bill_id FROM tt_bill_expenses WHERE property_id=?',propertyId)
+ ])
+ const billIds=new Map(bills.map(b=>[b.id,b.bill_id]))
+ const liabilities=new Map(ledger.accounts.filter(a=>a.kind==='liability').map(a=>[a.code,a.name]))
+ const cashAccounts=new Set(ledger.accounts.filter(a=>a.cash).map(a=>a.code))
+ const reversed=new Set(ledger.entries.map(j=>j.reversal_of).filter(Boolean))
+ const groups=new Map<string,{credits:number;items:{entryId:string;sourceId:string;billId:string|null;ownerId:string;day:string;account:string;label:string;amountCents:number}[]}>()
+ for(const j of ledger.entries){
+  if(j.reversal_of||reversed.has(j.id))continue
+  for(const l of j.lines as Row[]){
+   const label=liabilities.get(l.account)
+   if(!label)continue
+   // Imported liability openings carry a beneficiary and account, but no vendor.
+   const vendor=j.source_kind==='migration_bill_clearance'?null:j.vendor_id
+   const key=JSON.stringify([j.owner_key,l.account,vendor,j.tenancy_id])
+   const group=groups.get(key)??{credits:0,items:[]}
+   group.credits+=l.debit
+   if(l.credit)group.items.push({entryId:j.id,sourceId:j.source_id,billId:j.source_kind==='bill'?billIds.get(j.source_id)??null:null,ownerId:j.owner_key,day:j.day,account:l.account,label,amountCents:l.credit})
+   groups.set(key,group)
+  }
+ }
+ // A liability debit offsets the oldest obligation for the same beneficiary/account/vendor/resident.
+ const obligations=[...groups.values()].flatMap(({items,credits})=>items.flatMap(item=>{
+  const paid=Math.min(item.amountCents,credits)
+  credits-=paid
+  return paid<item.amountCents?[{...item,amountCents:item.amountCents-paid}]:[]
+ }))
+ const unassigned=await all<{sourceId:string}>(c,`SELECT j.id AS sourceId
+  FROM tt_journal j WHERE j.property_id=? AND j.fund='operating' AND j.day<=?
+  AND NOT EXISTS(SELECT 1 FROM tt_trust_allocations a WHERE a.journal_id=j.id)
+  ORDER BY j.day,j.id`,propertyId,to)
+ const unassignedIds=new Set(unassigned.map(j=>j.sourceId))
+ const unassignedCash=ledger.entries.filter(j=>unassignedIds.has(j.id)).flatMap(j=>{
+  const amountCents=(j.lines as Row[]).filter(l=>cashAccounts.has(l.account)).reduce((n,l)=>n+l.debit-l.credit,0)
+  return amountCents?[{sourceId:j.id,ownerId:j.owner_key as string,day:j.day as string,amountCents}]:[]
+ })
+ const beneficiaries=new Set(ledger.entries.map(j=>j.owner_key))
+ const owners=ledger.owners.filter(o=>beneficiaries.has(o.id)) as {id:string;legal_name:string}[]
+ return{obligations,unassignedCash,owners}
+}
