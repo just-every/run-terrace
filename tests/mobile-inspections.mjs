@@ -4,7 +4,7 @@ import {installation} from './api/harness.mjs'
 import {fixture,upload,png} from './record-media.mjs'
 export const definitions=[{key:'sink',room:'Kitchen',asset:'Sink'},{key:'meter',room:'Utility',asset:'Water meter'}]
 export async function journey({assets=false,inspect}={}){
- const h=await installation({assets}),fresh=await installation()
+ const h=await installation({assets}),fresh=await installation({bufferedTransport:true})
  try{
   const base=await fixture(h),{t,i}=base
   await h.command('inspection.configure',{inspectionId:i.id,version:1,kind:'move_in',checklist:definitions})

@@ -753,6 +753,12 @@
     },
     {
       "binding": "DB",
+      "name": "0119_vendor_completion_photos.sql",
+      "sha256": "64f706004d88449ebcd86bc4b71505912e84660e3fa097aed1d5134de8e65678",
+      "sql": "-- PORTAL-003: a review submission groups two immutable work-media originals.\nCREATE TABLE tt_vendor_completion_photos (\n id TEXT PRIMARY KEY,\n job_id TEXT NOT NULL REFERENCES tt_maintenance_jobs(id) ON DELETE CASCADE,\n vendor_id TEXT NOT NULL REFERENCES tt_vendors(id),\n job_version INTEGER NOT NULL CHECK(job_version>0),\n approval_sha256 TEXT NOT NULL,\n before_media_id TEXT NOT NULL UNIQUE REFERENCES tt_record_media(id) ON DELETE CASCADE,\n after_media_id TEXT NOT NULL UNIQUE REFERENCES tt_record_media(id) ON DELETE CASCADE,\n mailbox_hash TEXT NOT NULL,\n consent_version INTEGER NOT NULL CHECK(consent_version=1),\n declaration TEXT NOT NULL,\n recorded_by TEXT NOT NULL,\n recorded_at TEXT NOT NULL,\n CHECK(before_media_id<>after_media_id)\n);\nCREATE INDEX tt_vendor_completion_photos_job ON tt_vendor_completion_photos(job_id,recorded_at);\nCREATE TRIGGER tt_vendor_completion_photos_kept BEFORE UPDATE ON tt_vendor_completion_photos BEGIN\n SELECT RAISE(ABORT,'Vendor completion evidence is immutable');\nEND;\n"
+    },
+    {
+      "binding": "DB",
       "name": "0120_lease_draft_approval_origin.sql",
       "sha256": "0d9032f77f9c1693071cd0a9b0132391d90d7aabfc9837f320b6a0e1ed156e83",
       "sql": "-- Keep portable approval evidence without granting issue authority after restore.\nALTER TABLE tt_lease_draft_approvals ADD COLUMN installation TEXT;\n"

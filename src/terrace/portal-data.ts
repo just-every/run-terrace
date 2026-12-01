@@ -6,6 +6,7 @@ import {ownerPayerBalances} from './hap-portal'
 import {repairCompletionPhoto,repairCompletionPhotos} from './completions'
 import {repairRows} from './owner-repair-sources'
 import {vendorAppointmentProposals} from './portal-vendor-proposals'
+import {vendorCompletionPhotos} from './portal-vendor-completion'
 import {vendorAppointments,vendorEstimates,vendorResponses} from './portal-vendor'
 // ROLE-002: what each kind of portal person may read. Every function takes the one record a live grant names and projects
 // only that record's fields: no owner contact, screening, bank, trust or other household data is ever selected.
@@ -116,6 +117,7 @@ export async function vendorData(c: Context, vendorId: string) {
  const bills = await all(c, 'SELECT b.id,b.invoice_number,b.day,b.state,b.version,(SELECT terms FROM tt_bill_revisions r WHERE r.bill_id=b.id AND r.version=b.version) AS terms FROM tt_bills b WHERE b.vendor_id=? ORDER BY b.day DESC,b.id', vendorId)
  const files = await all(c, `SELECT a.id,a.bill_id,a.name,a.type,a.sha256 ${vendorInvoiceFiles} ORDER BY a.recorded_at`, vendorId)
  return {
+  completionPhotos:await vendorCompletionPhotos(c,vendorId),
   appointmentProposals:await vendorAppointmentProposals(c,vendorId),
   responses: await vendorResponses(c,vendorId),
   appointments: await vendorAppointments(c,vendorId),

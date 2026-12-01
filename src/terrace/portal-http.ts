@@ -10,6 +10,8 @@ import {residentPdf} from './resident-pdf'
 import {vendorInvoice} from './portal-vendor-invoices'
 import {vendorAppointmentProposal} from './portal-vendor-proposals'
 import {submitRequestedQuote,vendorQuoteRequests} from './quote-requests'
+import {completionPhotoForm,submitCompletionPhotos} from './portal-vendor-completion'
+import {portalMedia} from './field-evidence-media-portal'
 import {portalCard} from './card-http'
 import {vendorAppointment,vendorEstimate,respondToWork} from './portal-vendor'
 import {externalRequest,completeRequest} from './action-requests'
@@ -38,12 +40,13 @@ const missing = (api: boolean) => api ? json({ error: 'not_found', message: 'Not
 const cookie = (env: Bindings, value: string, age: number) => `${COOKIE}=${value}; Path=/portal; HttpOnly; SameSite=Lax; Max-Age=${age}${env.AUTH_ORIGIN.startsWith('https') ? '; Secure' : ''}`
 
 export async function portalResponse(request: Request, env: Bindings): Promise<Response> {
- const url = new URL(request.url), now = new Date().toISOString(), path = url.pathname.replace(/\/$/, '') || '/portal', api = path.startsWith('/portal/api/') || ['/portal/receipt', '/portal/deposit-receipt', '/portal/lease-document', '/portal/thread-file', '/portal/resident-document', '/portal/report', '/portal/statement', '/portal/transaction', '/portal/owner-statement', '/portal/owner-invoice', '/portal/owner-repair-photo', '/portal/invoice-file'].includes(path)
+ const url = new URL(request.url), now = new Date().toISOString(), path = url.pathname.replace(/\/$/, '') || '/portal', api = path.startsWith('/portal/api/') || ['/portal/receipt', '/portal/deposit-receipt', '/portal/lease-document', '/portal/thread-file', '/portal/resident-document', '/portal/report', '/portal/statement', '/portal/transaction', '/portal/owner-statement', '/portal/owner-invoice', '/portal/owner-repair-photo', '/portal/invoice-file', '/portal/record-media'].includes(path)
+ const completionPhotos = path === '/portal/completion-photos' || path === '/portal/api/completion-photos'
  try {
   if (url.origin !== env.AUTH_ORIGIN) return html(shell('Forbidden', '<p>The request origin does not match this installation.</p>'), 403)
   if (request.method === 'POST') insist(request.headers.get('origin') === env.AUTH_ORIGIN && request.headers.get('sec-fetch-site') !== 'cross-site', 'origin', 'Same-origin confirmation is required.', 403)
   else insist(request.method === 'GET', 'method', 'Method not allowed.', 405)
-  const form = request.method === 'POST' ? await request.formData().catch(() => new FormData()) : new FormData()
+  const form = request.method === 'POST' && !completionPhotos ? await request.formData().catch(() => new FormData()) : new FormData()
   if (path === '/portal/signin') {
    if (request.method === 'GET') return html(signinPage())
    const to = String(form.get('email') ?? '').trim().toLowerCase(), since = new Date(Date.parse(now) - 60000).toISOString()
@@ -67,6 +70,16 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
   if (!portal) return api ? json({ error: 'unauthorized', message: 'Sign in first.' }, 401) : new Response(null, { status: 303, headers: headers({ location: '/portal/signin' }) })
   if (path === '/portal/signout') { await env.DB.prepare('UPDATE tt_portal_sessions SET revoked_at=? WHERE hash=?').bind(now, portal.sessionHash).run(); return new Response(null, { status: 303, headers: headers({ location: '/portal/signin', 'set-cookie': cookie(env, '', 0) }) }) }
   const c = portalContext(env.DB, portal, now, env.SESSION_SECRET), mine = (key: string, value: unknown) => portal.grants.find(g => g[key] === value)
+  if(path==='/portal/record-media'){
+   insist(request.method==='GET','method','Method not allowed.',405)
+   return await portalMedia(c,portal,url)
+  }
+  if(completionPhotos){
+   insist(request.method==='POST','method','Method not allowed.',405)
+   if(!portal.grants.some(g=>g.access==='vendor'))return missing(api)
+   const submission=await submitCompletionPhotos(c,portal,await completionPhotoForm(request))
+   return api?json(submission):new Response(null,{status:303,headers:headers({location:'/portal/work#completion-photos-'+encodeURIComponent(submission.jobId)})})
+  }
   if(['/portal/settings','/portal/api/preferences','/portal/lease-document','/portal/receipt','/portal/deposit-receipt'].includes(path)){
    const tenancyId=request.method==='POST'?String(form.get('tenancyId')??''):url.searchParams.get('tenancyId')
    const g=portal.grants.find(g=>g.access==='resident'&&g.tenancy_id===tenancyId)
@@ -238,7 +251,7 @@ export async function portalResponse(request: Request, env: Bindings): Promise<R
  } catch (error) {
   const x = error as Fault
   if (!(error instanceof Fault)) throw error
-  return api ? json({ error: x.code, message: x.message }, x.status) : html(shell('Not available', `<section><p>${x.message}</p></section>`), x.status)
+  return api ? json({ error: x.code, message: x.message }, x.status) : html(shell('Not available', `<section><p>${x.message}</p>${completionPhotos?'<p><a href="/portal/work">Back to your work</a></p>':''}</section>`), x.status)
  }
 }
 async function sendSignin(env: Bindings, to: string, token: string) {

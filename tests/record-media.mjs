@@ -4,6 +4,14 @@ import {readFile} from 'node:fs/promises'
 import {installation,tenancyInput} from './api/harness.mjs'
 export const sha=b=>createHash('sha256').update(b).digest('hex')
 export const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
+export function storedZipEntries(zip) {
+ const entries=new Map()
+ for(let offset=0;zip.readUInt32LE(offset)===0x04034b50;){
+  const size=zip.readUInt32LE(offset+18),nameLength=zip.readUInt16LE(offset+26),extraLength=zip.readUInt16LE(offset+28),start=offset+30+nameLength+extraLength
+  entries.set(zip.subarray(offset+30,offset+30+nameLength).toString(),zip.subarray(start,start+size));offset=start+size
+ }
+ return entries
+}
 export async function upload(h,{kind,recordId,bytes,name='original.png',type='image/png',...extra},opts={}) {
  const began=await h.command('media.begin',{kind,recordId,size:bytes.length,sha256:sha(bytes),name,mediaType:type,capturedAt:'2026-10-20',source:'Original from the site technician',...extra},opts)
  for(let i=0;i<Math.ceil(bytes.length/began.chunkSize);i++)await h.formCommand('media.chunk',{uploadId:began.id,position:i,file:new File([bytes.subarray(i*began.chunkSize,(i+1)*began.chunkSize)],'chunk')},opts)
@@ -71,9 +79,7 @@ export async function journey({assets=false,inspect}={}) {
   console.log('media proof: exporting backup');const archive=await(await h.request('/api/backup')).text();console.log('media proof: restoring backup',Buffer.byteLength(archive))
   await fresh.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'media.rer')})
   console.log('media proof: comparing restored originals');for(const id of [began.id,prior.id,second.id,work.id,work2.id,invoice.id,invoice2.id])assert.deepEqual(Buffer.from(await(await fresh.request('/api/record-media/file?id='+id)).arrayBuffer()),Buffer.from(await(await get(id)).arrayBuffer()),'every original version survives restore')
-  console.log('media proof: creating readable export');const zip=Buffer.from(await(await h.request('/api/readable-export')).arrayBuffer())
-  const entries=new Map();let offset=0
-  while(zip.readUInt32LE(offset)===0x04034b50){const size=zip.readUInt32LE(offset+18),nameLength=zip.readUInt16LE(offset+26),extraLength=zip.readUInt16LE(offset+28),name=zip.subarray(offset+30,offset+30+nameLength).toString(),start=offset+30+nameLength+extraLength;entries.set(name,zip.subarray(start,start+size));offset=start+size}
+ console.log('media proof: creating readable export');const entries=storedZipEntries(Buffer.from(await(await h.request('/api/readable-export')).arrayBuffer()))
   const manifest=JSON.parse(entries.get('manifest.json')),original=manifest.files.find(x=>x.table==='tt_record_media'&&x.id===began.id)
   assert.ok(original,'readable export names the complete original video, not just chunks');assert.equal(original.sha256,sha(video));assert.deepEqual(entries.get(original.path),video)
   for(const id of [prior.id,second.id,work.id,work2.id,invoice.id,invoice2.id]){const f=manifest.files.find(x=>x.table==='tt_record_media'&&x.id===id);assert.ok(f);assert.equal(sha(entries.get(f.path)),f.sha256)}

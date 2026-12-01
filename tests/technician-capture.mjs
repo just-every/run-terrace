@@ -5,7 +5,7 @@ import {installation,tenancyInput} from './api/harness.mjs'
 import {fixture,upload,png} from './record-media.mjs'
 export async function videoOriginal(){const b=await readFile(new URL('./fixtures/inspection-walkthrough.mp4',import.meta.url));let at=0;while(at+8<b.length){const size=b.readUInt32BE(at),kind=b.subarray(at+4,at+8).toString();if(kind==='free'&&size>1024*1024)return b.subarray(0,at);at+=size||b.length}return b}
 export async function journey({assets=false,inspect}={}){
- const h=await installation({assets}),fresh=await installation()
+ const h=await installation({assets}),fresh=await installation({bufferedTransport:true})
  try{
   const f=await fixture(h),{j,t}=f,tasks=['Replace valve','Test for leaks'],revised=['Isolate water supply',...tasks]
   await h.command('maintenance.approve',{jobId:j.id,version:1});await h.command('maintenance.sent',{jobId:j.id,version:2,reference:'Approved packet handed to in-house technician'})
