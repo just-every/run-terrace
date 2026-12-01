@@ -4225,7 +4225,7 @@
       "executable": false
     },
     "src/terrace/archive-policy.mjs": {
-      "sha256": "886197d17e04d1fbb70df7048db83ee9e9ae385c5cd6a43b4dbb114edda58035",
+      "sha256": "aa76409da6696c52a50dd643c324aca51f66b085b347243dc57a8f94ceb91a24",
       "executable": false
     },
     "src/terrace/archive-validation.mjs": {
@@ -5113,7 +5113,7 @@
       "executable": false
     },
     "src/terrace/turnover-view.ts": {
-      "sha256": "cf2815118f8ee2e8f31921e4439d6897695f7fcc21062a4fd5a5b61d01a1f37c",
+      "sha256": "238ce98284bf344639e04c2653be5c6acaecb0a6f7ee18e16b2420b849b2e04e",
       "executable": false
     },
     "src/terrace/turnover-writes.ts": {
@@ -5669,7 +5669,7 @@
       "executable": false
     },
     "tests/scenarios.mjs": {
-      "sha256": "5c33778bb6af8362d77299cbd7bfa119a6102e17162214935e85c7ca5bbab60a",
+      "sha256": "929f4ec2d44bd0950fecf998634580fce5010f2bf0c48a971e4d7e7f5940625e",
       "executable": false
     },
     "tests/shadow-run-browser.mjs": {

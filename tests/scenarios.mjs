@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {installation,tenancyInput} from './api/harness.mjs'
+import {editArchive} from './archive-edit.mjs'
 
 const original=n=>({name:'reviewed-invoice.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nReviewed '+n+'\n%%EOF').toString('base64')})
 /** REPORT-007 comparison and AGENT-002 approval and delay through public doors. */
@@ -200,10 +201,15 @@ export async function journey({inspect,assets=false}={}) {
   assert.ok(!scoped.turnovers.some(board=>board.id===other.turnoverId))
   assert.equal((await h.request('/api/cash-scenario?'+new URLSearchParams(other),{as:manager})).status,404)
   assert.equal((await h.request('/app?tab=tenancy&tenancy=unknown&turnoverId='+turnoverId,{as:manager})).status,404)
-  const archive=await(await h.request('/api/backup')).blob()
+  const archive=await(await h.request('/api/backup')).text()
   const restored=await installation()
   try {
    assert.deepEqual((await restored.state()).turnovers,[],'another installation has none of this company’s boards')
+   const malformed=await editArchive(archive,(table,row)=>{
+    if(table==='tt_vacancy_plans'&&row.turnover_id===turnoverId)row.snapshot=JSON.stringify({...JSON.parse(row.snapshot),tasks:{}})
+   })
+   await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([malformed],'invalid-plans.rer')},{status:400})
+   assert.deepEqual((await restored.state()).turnovers,[],'archive rejection commits no board or plan')
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'vacancy-plans.rer')})
    const boards=(await restored.state()).turnovers
    assert.deepEqual(boards.find(board=>board.id===turnoverId).vacancyPlan,revised)
