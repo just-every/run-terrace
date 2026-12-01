@@ -27,16 +27,31 @@ These are observations, not independent verification or causal findings.
 Optional owner-entered USD assumptions require a date, source reference, exact
 preventive cost, exact cost per avoided callback and a whole assumed avoided
 callback count. Gross benefit is that count multiplied by the assumed callback
-cost; net benefit subtracts assumed preventive cost. These values are not a
-recommended plan, measured probability or realized saving. Current approved
-repair estimates are grouped by currency and never substituted for settled
-costs or callback charges. Settled cost and realized savings remain unknown.
+cost; net benefit subtracts assumed preventive cost. Current approved repair estimates are grouped by currency. The forecast
+uses the owner's explicit cost assumptions.
 
-Every explicit analysis reads current authorized native sources again. The
-analysis persists no source copy, workload, proposal, approval or credential,
-and makes no model or provider request. It grants no authority to change a
-vendor, budget, fee, contact or workflow. Preventive-plan approval, activation,
-continuing stewardship and later actual-versus-forecast comparison remain owed,
-as do broader operating risks beyond these callback and cohort observations.
-API credentials and all non-owner roles are refused. Existing sessions are
-checked live by the native session door; revoked sessions cannot read sources.
+To review a preventive task, select one in-service HVAC asset and enter the
+dated assumptions. The preventive baseline counts recorded callbacks completed
+during the selected dates and known by the baseline's end, including visits
+on jobs prepared earlier. Two or more callbacks on the same asset surface an
+inspection and preventive-service review. The proposal links to the exact repair
+jobs and callback attempts. Expected callbacks are the baseline count less the
+assumed avoided callbacks.
+
+**Approve preventive plan** saves the task, source references, forecast and
+approval attribution. The owner can find it again under **Operating risks**
+by selecting the property and choosing equipment. Staff arrange the work
+using the existing maintenance process and its separate approvals.
+
+The follow-up begins the next property-local day after approval and lasts as
+many days as the baseline. It counts return visits for the same asset completed
+during follow-up and recorded after approval. An open follow-up shows the
+count to date. Once the window ends, Terrace reports the difference between
+the recorded count and forecast. A late report about a visit inside the
+window can update the recorded count. The approved forecast stays fixed.
+The comparison measures reported callbacks. Settled cost, realized savings
+and the effect of the task remain unknown.
+
+Analysis reads current sources on demand. API credentials and non-owner roles
+are refused. Approval leaves leasing, vendor, spending and contact decisions
+with their existing workflows.

@@ -1,10 +1,76 @@
-// On-demand documentary analysis. Reads grant no workload, proposal or execution authority.
-import {all,allow,cents,date,insist,text,type Context,type Row} from './core'
+// AGENT-007 operating observations and human-approved preventive maintenance.
+import {allow,cents,date,id,insist,sha256,text,type Context,type Row} from './core'
 import {noCredential} from './credentials'
 import {serviceReport} from './service-report'
 import {leasingReport} from './leasing-report'
-import {percent} from './leasing-metrics'
-import {localDate} from './zones'
+import {dayDistance,percent,shiftDay} from './leasing-metrics'
+import {dayStart,localDate} from './zones'
+import {approvedPreventivePlan,callbackSources,preventivePlanRows,repairEvidence,riskAssets,riskProperties,savePreventivePlan,
+ type CallbackScope,type CallbackSource} from './operating-risk-repository'
+
+export const PREVENTIVE_APPROVAL='preventive.approve'
+export const hvacKind=(kind:string)=>/\b(hvac|heating|cooling|air condition(?:er|ing))\b/i.test(kind)
+const PLAN_TASK='Inspect the HVAC equipment and review the repeat-repair cases. Document what needs preventive servicing.'
+
+type Forecast = {
+ propertyId:string,assetId:string,timeZone:string,task:string,
+ baseline:{from:string,to:string,callbacks:number,sources:CallbackSource[]},
+ followUp:{from:string,to:string},expectedCallbacks:number,
+ assumptions:{asOf:string,reference:string,currency:string,preventiveCostCents:number,callbackCostCents:number,
+  avoidedCallbacks:number,grossBenefitCents:number,netBenefitCents:number}
+}
+
+const beforeDay=(day:string,zone:string)=>new Date(dayStart(day,zone)).toISOString()
+const fingerprint=(forecast:Forecast)=>sha256(new TextEncoder().encode(JSON.stringify(forecast)))
+
+async function preventiveProposal(c:Context,property:Row,asset:Row,from:string,to:string,assumptions:Forecast['assumptions']) {
+ if(asset.state!=='in_service'||await approvedPreventivePlan(c,asset.id,from,to))return null
+ const today=localDate(c.now,property.time_zone)
+ const baseline:CallbackScope=[property.id,asset.id,from,to,beforeDay(shiftDay(to,1),property.time_zone)]
+ const sources=await callbackSources(c,baseline,'')
+ if(sources.length<2)return null
+ const followUp={from:shiftDay(today,1),to:shiftDay(today,dayDistance(from,to)+1)}
+ const forecast:Forecast={propertyId:property.id,assetId:asset.id,timeZone:property.time_zone,task:PLAN_TASK,
+  baseline:{from,to,callbacks:sources.length,sources},followUp,
+  expectedCallbacks:Math.max(0,sources.length-assumptions.avoidedCallbacks),assumptions}
+ const canApprove=assumptions.avoidedCallbacks<=sources.length
+ return {forecast,baseline,fingerprint:await fingerprint(forecast),canApprove}
+}
+
+export async function preventiveCommand(c:Context,name:string,p:Row) {
+ if(name!==PREVENTIVE_APPROVAL)return
+ riskOwner(c)
+ const propertyId=text(p.propertyId,'Property',100),assetId=text(p.assetIds,'Equipment',100)
+ const {properties,assets}=await riskChoices(c,propertyId)
+ const property=properties.find(row=>row.id===propertyId)!,asset=assets.find(row=>row.id===assetId)
+ insist(asset&&hvacKind(asset.kind),'not_found','Recorded HVAC equipment not found for this property.',404)
+ const {from,to}=riskWindow(c,p,property)
+ const assumptions=riskAssumptions(c,p,property)
+ const proposal=assumptions&&await preventiveProposal(c,property,asset,from,to,assumptions)
+ insist(proposal?.canApprove&&p.fingerprint===proposal.fingerprint,'review_changed','The preventive forecast is unavailable or has changed. Reopen Operating risks and review the proposal again.',409)
+ const planId=id()
+ await savePreventivePlan(c,name,planId,proposal.baseline,property.time_zone,proposal.forecast.baseline.sources,
+  JSON.stringify(proposal.forecast),proposal.fingerprint)
+ return {id:planId,propertyId,tab:'operating-risks',notice:'Preventive maintenance plan approved. The forecast is saved for follow-up.'}
+}
+
+async function approvedPlans(c:Context,propertyId:string,assets:Row[]) {
+ const available=new Map(assets.map(a=>[a.id,a]))
+ const plans=(await preventivePlanRows(c,propertyId)).filter(p=>available.has(p.asset_id))
+ return Promise.all(plans.map(async p=>{
+  const forecast:Forecast=JSON.parse(p.forecast),asset=available.get(p.asset_id)!
+  const {from,to}=forecast.followUp,today=localDate(c.now,forecast.timeZone)
+  const through=today<to?today:to
+  const sources=today<from?[]:await callbackSources(c,[propertyId,asset.id,from,through,
+   beforeDay(shiftDay(today,1),forecast.timeZone)],p.approved_at)
+  return {id:p.id,asset:{id:asset.id,kind:asset.kind,location:asset.location},forecast,
+   approvedAt:p.approved_at,approvedBy:p.approved_by,actual:{
+    state:today<from?'upcoming':today<=to?'in_progress':'window_ended',
+    through:today<from?null:through,callbacks:today<from?null:sources.length,sources,
+    variance:today<=to?null:sources.length-forecast.expectedCallbacks,
+   }}
+ }))
+}
 
 export function riskOwner(c:Context){
  noCredential(c,'analyze operating risks')
@@ -13,30 +79,51 @@ export function riskOwner(c:Context){
 }
 export async function riskChoices(c:Context,propertyId?:string){
  riskOwner(c)
- const properties=await all(c,'SELECT id,name,time_zone FROM tt_properties ORDER BY name,id')
+ const properties=await riskProperties(c)
  insist(!propertyId||properties.some(p=>p.id===propertyId),'not_found','Property not found.',404)
- const assets=propertyId?await all(c,`SELECT a.id,a.kind,a.location,a.serial,a.state FROM tt_assets a
- JOIN tt_tenancies t ON t.id=a.tenancy_id JOIN tt_units u ON u.id=COALESCE(a.unit_id,t.unit_id)
- WHERE u.property_id=? AND t.erased_at IS NULL ORDER BY a.kind,a.location,a.id`,propertyId):[]
+ const assets=propertyId?await riskAssets(c,propertyId):[]
  return {properties,assets}
 }
+
+export async function preventivePlans(c:Context,propertyId:string) {
+ const {assets}=await riskChoices(c,propertyId)
+ return approvedPlans(c,propertyId,assets)
+}
+
+function riskWindow(c:Context,q:Row,property:Row) {
+ const from=date(q.from,'From'),to=date(q.to,'To')
+ insist(to>=from&&dayDistance(from,to)<732,'invalid_window','Choose an inclusive window of 1 to 732 days, with To on or after From.')
+ insist(to<=localDate(c.now,property.time_zone),'invalid_window','To cannot be after today in the property’s time zone.')
+ return {from,to}
+}
+
+function riskAssumptions(c:Context,q:Row,property:Row):Forecast['assumptions']|null {
+ const keys=['assumptionDate','assumptionReference','preventiveCost','callbackCost','avoidedCallbacks']
+ if(!keys.some(k=>q[k]!==undefined&&q[k]!==''))return null
+ const asOf=date(q.assumptionDate,'Assumption date')
+ insist(asOf<=localDate(c.now,property.time_zone),'invalid_date','Assumptions cannot be future dated.')
+ const count=Number(q.avoidedCallbacks)
+ insist(/^\d+$/.test(String(q.avoidedCallbacks))&&Number.isSafeInteger(count)&&count>=0&&count<=1000,'invalid_input','Assumed avoided callbacks must be a whole count from 0 to 1000.')
+ const cost=cents(q.preventiveCost),callbackCost=cents(q.callbackCost)
+ return {asOf,reference:text(q.assumptionReference,'Assumption source',500),currency:'USD',preventiveCostCents:cost,callbackCostCents:callbackCost,avoidedCallbacks:count,
+  grossBenefitCents:count*callbackCost,netBenefitCents:count*callbackCost-cost}
+}
+
 export async function operatingRisks(c:Context,q:Row){
  riskOwner(c)
- const propertyId=text(q.propertyId,'Property',100),from=date(q.from,'From'),to=date(q.to,'To')
+ const propertyId=text(q.propertyId,'Property',100)
  const choices=await riskChoices(c,propertyId),property=choices.properties.find(p=>p.id===propertyId)!
+ const {from,to}=riskWindow(c,q,property)
  const selected=String(q.assetIds??'').split(',').map(s=>s.trim()).filter(Boolean)
  insist(selected.length>0&&selected.length<=30&&new Set(selected).size===selected.length,'invalid_input','Select 1 to 30 distinct recorded HVAC assets.')
  // Resolve all IDs before reading source details; a wrong property or erased source stays absent.
  insist(selected.every(id=>choices.assets.some(a=>a.id===id)),'not_found','Selected asset not found for this property.',404)
  const assets=selected.map(id=>choices.assets.find(a=>a.id===id)!)
- insist(assets.every(a=>/\b(hvac|heating|cooling|air condition(?:er|ing))\b/i.test(a.kind)),'invalid_input','Select equipment recorded as HVAC, heating, cooling or air conditioning.')
+ insist(assets.every(a=>hvacKind(a.kind)),'invalid_input','Select equipment recorded as HVAC, heating, cooling or air conditioning.')
  const [service,leasing]=await Promise.all([serviceReport(c,{propertyId,from,to}),leasingReport(c,{propertyId,from,to})])
  const jobs=service.rows.filter(j=>selected.includes(j.assetId??''))
  const cases=await Promise.all(jobs.map(async j=>{
-  const [attempts,checks]=await Promise.all([
-   all(c,'SELECT id,attempt,completed_date,summary,reference,callback,recorded_by,recorded_at FROM tt_completion_attempts WHERE job_id=? ORDER BY attempt',j.jobId),
-   all(c,'SELECT id,attempt_id,outcome,note,label,recorded_by,recorded_at FROM tt_resident_checks WHERE job_id=? ORDER BY recorded_at,rowid',j.jobId),
-  ])
+  const [attempts,checks]=await repairEvidence(c,j.jobId)
   const knownAttempts=attempts.filter(a=>a.completed_date<=to&&localDate(a.recorded_at,property.time_zone)<=to)
   const ids=new Set(knownAttempts.map(a=>a.id))
   const knownChecks=checks.filter(r=>ids.has(r.attempt_id)&&localDate(r.recorded_at,property.time_zone)<=to)
@@ -60,19 +147,14 @@ export async function operatingRisks(c:Context,q:Row){
  const shown=prospects.filter(p=>p.showing),applied=prospects.filter(p=>p.applied)
  const showingGaps=shown.filter(p=>!p.applied),applicationGaps=applied.filter(p=>!p.leased)
  const transition=(denominator:number,rows:Row[])=>({denominator,dropoff:rows.length,dropoffPercent:percent(rows.length,denominator),prospectIds:rows.map(p=>p.prospectId),evidence:denominator?'Observed cohort drop-off; later outcomes remain unknown.':'Insufficient evidence: zero denominator.'})
- let assumptions:Row|null=null
- const assumptionKeys=['assumptionDate','assumptionReference','preventiveCost','callbackCost','avoidedCallbacks']
- if(assumptionKeys.some(k=>q[k]!==undefined&&q[k]!=='')){
-  const asOf=date(q.assumptionDate,'Assumption date')
-  insist(asOf<=localDate(c.now,property.time_zone),'invalid_date','Assumptions cannot be future dated.')
-  const count=Number(q.avoidedCallbacks)
-  insist(/^\d+$/.test(String(q.avoidedCallbacks))&&Number.isSafeInteger(count)&&count>=0&&count<=1000,'invalid_input','Assumed avoided callbacks must be a whole count from 0 to 1000.')
-  const cost=cents(q.preventiveCost),callbackCost=cents(q.callbackCost)
-  assumptions={asOf,reference:text(q.assumptionReference,'Assumption source',500),currency:'USD',preventiveCostCents:cost,callbackCostCents:callbackCost,avoidedCallbacks:count,
-   grossBenefitCents:count*callbackCost,netBenefitCents:count*callbackCost-cost,
-   basis:'Owner-supplied scenario only: assumed avoided callbacks multiplied by assumed cost per callback, less assumed preventive cost. No measured probability, approved plan, settled cost or realized saving.'}
- }
+ const inputs=riskAssumptions(c,q,property)
+ const assumptions=inputs?{...inputs,basis:'Owner-supplied scenario: assumed avoided callbacks multiplied by assumed cost per callback, less assumed preventive cost. Costs and savings remain forecasts.'}:null
+ const [proposal,plans]=await Promise.all([
+  inputs&&assets.length===1?preventiveProposal(c,property,assets[0],from,to,inputs):null,
+  approvedPlans(c,propertyId,assets),
+ ])
  return {asOf:c.now,property:{id:propertyId,name:property.name,timeZone:property.time_zone},from,to,hvac,
+  preventive:{proposal:proposal?{forecast:proposal.forecast,fingerprint:proposal.fingerprint,canApprove:proposal.canApprove}:null,plans},
   leasing:{funnel:leasing.funnel,prospects,excludedProspects:leasing.excludedProspects,reviewedSeparate:leasing.reviewedSeparate,
    showingToApplication:transition(shown.length,showingGaps),applicationToLease:transition(applied.length,applicationGaps),
    hypothesis:showingGaps.length||applicationGaps.length?'Possible leasing bottleneck; recorded drop-off does not establish its cause or a lost lease.':null,
@@ -82,5 +164,5 @@ export async function operatingRisks(c:Context,q:Row){
    'Missing or skipped prospect stages remain unknown. Cohort drop-off is observation, not causation or a forecast of final conversion.',
    'Invoices, settled costs and realized savings are unknown. Approved estimates are grouped by currency and never used as callback costs.',
    ...(assumptions?[]:['No dated cost and benefit scenario supplied; forecast is unknown.']),
-   'Read-only analysis creates no workload, proposal, approval or provider request. Preventive plans, activation and later actual-versus-forecast stewardship remain unavailable.']}
+   'Approval records an internal preventive task. Work orders, vendor contact and spending require their existing separate actions.']}
 }

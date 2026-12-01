@@ -473,7 +473,7 @@ and dataset and each target bound; qualified is false, receipt is null and
 measured timings are null while hosted reference results are unavailable.
 Local readiness runs never become qualified reference measurements here.
 
-## Read-only operating-risk analysis
+## Operating-risk analysis and preventive plans
 
 `GET /api/operating-risks` requires a current installation-owner session;
 API credentials and every non-owner role are refused. Required query fields
@@ -490,8 +490,22 @@ places; the count is a whole number from zero through 1,000. Scenario output is
 hypothetical cost and benefit, never settled cost or realized savings.
 
 The owner page is `/app?tab=operating-risks`, reached from Properties.
-Every requested analysis recomputes from current native records and returns
-`Cache-Control: no-store`. Unselected asset evidence and other-property
-prospect cases are omitted. The door creates no workload, proposal, approval,
-financial entry or provider request. See [Operating-risk observations](docs/operating-risks.md)
-for source cohorts, duplicate exclusions and the remaining product boundary.
+Each read recomputes from current native records and returns
+`Cache-Control: no-store`.
+
+For exactly one in-service asset with at least two callbacks in the selected
+baseline dates and complete assumptions, `preventive.proposal` contains the
+task, baseline evidence, follow-up dates, estimated cost and benefit, and
+a review fingerprint. Submit `preventive.approve` through `POST /api/commands`
+with the same query fields and fingerprint. Approval requires a current
+installation-owner session. Changed inputs or sources, a changed follow-up
+start date and repeated approval of the same asset and baseline are refused
+with 409. Approval saves an internal task and its exact forecast.
+
+`preventive.plans` returns the approved forecasts and current counts for the
+selected assets. The follow-up covers the same number of local calendar days
+as the baseline, starting the day after approval. Across both windows, return
+visits count by completion date. Follow-up uses visits recorded after approval,
+including later reports about visits within the window. Before it opens, the
+actual count is unknown. The variance is reported after the window ends.
+See [Operating-risk observations](docs/operating-risks.md) for source rules.
