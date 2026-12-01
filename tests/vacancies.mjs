@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { installation, tenancyInput } from './api/harness.mjs'
 
-export const now = '2026-11-03T17:00:00.000Z'
-export const day = '2026-11-03'
+export const now = '2026-11-03T06:30:00.000Z'
+export const day = '2026-11-02'
 export const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=', 'base64')
 export const path = unit => '/vacancies/' + unit.id
 export const preview = unit => '/app?tab=vacancies&unitId=' + unit.id
@@ -108,15 +108,44 @@ export async function journey() {
   assert.equal((await h.request(secondUrl, { as: '' })).status, 404)
   assert.equal((await getReport()).units.find(unit => unit.unitId === second.id).listingEvents.at(-1).reason, 'manager_withdrawal')
 
+  const renewalUnit = await h.command('unit.add', { propertyId: property.id, identifier: 'C', bedrooms: '1', bathrooms: '1' })
+  const oldLease = await h.command('tenancy.create', { ...tenancyInput, unitId: renewalUnit.id, endDate: '2026-11-01' })
+  await h.command('tenancy.timezone', { tenancyId: oldLease.id, timeZone: 'America/New_York' })
+  const renewalDraft = await h.formCommand('vacancy.draft', { unitId: renewalUnit.id, version: '0', ...draftFields,
+   photo1: new File([photo], 'courtyard.png', { type: 'image/png' }) })
+  const renewalPreview = await (await h.request(preview(renewalUnit))).text()
+  await h.command('vacancy.publish', { unitId: renewalUnit.id, version: renewalDraft.version, draftId: draftId(renewalPreview) })
+  const proposal = await h.command('renewal.prepare', { tenancyId: oldLease.id, endDate: day, rent: '1850.00', source: 'Renewal letter' }, { as: member })
+  await h.command('proposal.approve', { proposalId: proposal.id })
+  assert.equal((await h.request(path(renewalUnit), { as: '' })).status, 404)
+  assert.equal((await getReport()).units.find(unit => unit.unitId === renewalUnit.id).listingEvents.at(-1).reason, 'leased',
+   'a renewal blocks the listing through the property-local day even if the tenancy uses another time zone')
+
+  const republished = await h.command('vacancy.publish', { unitId: second.id, version: secondPublish.version + 1, draftId: draftId(secondPreview) })
+  await h.formCommand('vacancy.draft', { unitId: second.id, version: String(republished.version), ...draftFields,
+   description: 'Unreleased edit', rent: '2010.50' })
+  const livePage = await (await h.request(secondUrl, { as: '' })).text()
+  assert.match(livePage, /Sunny courtyard home/)
+  const livePhoto = livePage.match(/src="(\/vacancies\/[^"]+\/photo\/[^"]+)"/)?.[1]
+  assert.ok(livePhoto)
+  const secondHistory = (await getReport()).units.find(unit => unit.unitId === second.id).listingEvents
+
   const backup = await (await h.request('/api/backup')).text()
   const fresh = await installation({ now })
   try {
    assert.equal((await fresh.request(path(first), { as: '' })).status, 404)
+   assert.equal((await fresh.request(secondUrl, { as: '' })).status, 404, 'another installation cannot serve the listing')
    await fresh.formCommand('data.restore', { confirm: 'RESTORE', backup: new File([backup], 'vacancies.rer') })
    assert.equal((await fresh.request(path(first), { as: '' })).status, 404)
    assert.deepEqual((await getReport(fresh)).units.find(unit => unit.unitId === first.id).listingEvents, history.listingEvents)
+   assert.deepEqual((await getReport(fresh)).units.find(unit => unit.unitId === second.id).listingEvents, secondHistory)
+   assert.equal(await (await fresh.request(secondUrl, { as: '' })).text(), livePage, 'restore preserves the exact public snapshot')
+   assert.match(await (await fresh.request(preview(second))).text(), /Unreleased edit/)
+   assert.deepEqual(Buffer.from(await (await fresh.request(livePhoto, { as: '' })).arrayBuffer()), photo)
    const restored = await fresh.request(previewImage, { as: fresh.cookie })
    assert.deepEqual(Buffer.from(await restored.arrayBuffer()), photo)
   } finally { await fresh.close() }
+  await h.setTime('2026-11-04T18:00:00.000Z')
+  assert.equal((await h.request(path(renewalUnit), { as: '' })).status, 404, 'an expired renewal never republishes the withdrawn listing')
  } finally { await h.close() }
 }

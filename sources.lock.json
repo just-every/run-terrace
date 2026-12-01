@@ -4621,7 +4621,7 @@
       "executable": false
     },
     "src/terrace/lease-versions.ts": {
-      "sha256": "08d8d2103b0a4b0ecab7438f80dd14d9752168c731551255510d304d07dd3749",
+      "sha256": "08910c503674f939585200a977c06e555c7a021bf9e0c7b3dc39730ff70b5ef2",
       "executable": false
     },
     "src/terrace/lease-view.ts": {
@@ -4829,7 +4829,7 @@
       "executable": false
     },
     "src/terrace/properties.ts": {
-      "sha256": "84545f0d42a7fd35d937f679c4d7ffaa01e379514f5bcb77cc435d2a677e58a0",
+      "sha256": "782d3f3724b6de842eba717d9ce04596f4ab41f4186c31671c156fb468fa415f",
       "executable": false
     },
     "src/terrace/property-view.ts": {
@@ -4841,7 +4841,7 @@
       "executable": false
     },
     "src/terrace/prospect-view.ts": {
-      "sha256": "5d4f6e14677a95776194fea796f45f305e05041d89abec4157d6b927e18e897e",
+      "sha256": "83c14a26d5a975fb7cad066e34ccca2b9b0ae904bbd21cd17c850ac1211e5d44",
       "executable": false
     },
     "src/terrace/prospects.ts": {
@@ -5081,7 +5081,7 @@
       "executable": false
     },
     "src/terrace/tenancies.ts": {
-      "sha256": "225fb67a3eaa78653bc19549f95c082da93df9597d798382cdcb7df54a456feb",
+      "sha256": "42a4211680ae508103a862efbfa4293f0eb6e0ebcec22238e848b1e0b6bd1994",
       "executable": false
     },
     "src/terrace/tenancy-view.ts": {
@@ -5729,11 +5729,11 @@
       "executable": false
     },
     "tests/vacancies-browser.mjs": {
-      "sha256": "3ac117d3b05c61425127a35383823969576028b55cb703de6c6f67a38a584c0b",
+      "sha256": "454449e3118ae336ec969e543ba33f4dfa64485478c2c8dcc649766031a23f25",
       "executable": false
     },
     "tests/vacancies.mjs": {
-      "sha256": "e05b435ee4a60c172706b9cde6f9fa77428dacf19442fe0250d50610670f531d",
+      "sha256": "2752bc89d24eb80e35f045042a8e5d88348bdabb953210a9984113657d56d191",
       "executable": false
     },
     "tests/vendor-proposals-browser.mjs": {

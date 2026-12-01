@@ -3,7 +3,7 @@ import { independence } from './dual-control'
 import { previewLease } from './charge-run'
 import { LEASE_COMMANDS, leaseDigestInput, leaseInput } from './lease-input'
 import { prepareLeaseSource } from './lease-source'
-import { freeUnit, withdrawForLease } from './properties'
+import { freeUnit, withdrawForRenewal } from './properties'
 import { renewalItem, renewalRoster, rosterGuards, SIGNED_LABEL } from './renewals'
 import { localDate } from './zones'
 export { LEASE_COMMANDS } from './lease-input'
@@ -121,7 +121,7 @@ export async function leaseCommand(c: Context, command: string, p: Row): Promise
  if (renewal) writes.push(guard(c, "EXISTS(SELECT 1 FROM tt_renewals WHERE id=? AND state='accepted' AND lease_end=?)", renewal.id, t.end_date), ...(t.unit_id ? [freeUnit(c, t.unit_id, v.effective, renewal.endDate, t.id)] : []),
   sql(c, 'INSERT INTO tt_lease_history(id,tenancy_id,start_date,end_date,rent_cents,proposal_id,confirmed_by,confirmed_at,currency) VALUES(?,?,?,?,?,?,?,?,?)', id(), t.id, t.start_date, t.end_date, t.rent_cents, renewal.proposalId, c.actor.id, c.now, t.currency),
   sql(c, 'UPDATE tt_tenancies SET end_date=?,rent_cents=? WHERE id=?', renewal.endDate, renewal.rentCents, t.id),
-  ...withdrawForLease(c, t.unit_id, t.ended_on??renewal.endDate, t.time_zone),
+  ...await withdrawForRenewal(c, t, renewal.endDate),
   sql(c, "UPDATE tt_renewals SET state='executed',lease_version_id=?,version=version+1 WHERE id=?", v.id, renewal.id),
   sql(c, 'INSERT INTO tt_renewal_events(id,renewal_id,tenancy_id,kind,happened_on,detail,reference,label,recorded_by,recorded_at,sequence) VALUES(?,?,?,?,?,?,?,?,?,?,(SELECT COALESCE(MAX(sequence),0)+1 FROM tt_renewal_events WHERE renewal_id=?))', id(), renewal.id, t.id, 'executed', localDate(c.now, t.time_zone), JSON.stringify({leaseVersionId: v.id, proposalId: renewal.proposalId, effective: v.effective, endDate: renewal.endDate, rentCents: renewal.rentCents, signedDate: v.signed_date}), v.reference, `renewed terms activated; ${SIGNED_LABEL}`, c.actor.id, c.now, renewal.id))
  for (const term of r.terms.filter(term => !term.superseded_by && (!term.ends || term.ends >= v.effective))) {

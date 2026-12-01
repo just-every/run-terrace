@@ -15,7 +15,7 @@ const dayBefore = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') - 8640000
 export const freeUnit = (c: Context, unitId: string, from: string, to: string, except = '') => guard(c, 'NOT EXISTS(SELECT 1 FROM tt_tenancies WHERE unit_id=? AND id<>? AND start_date<=? AND COALESCE(ended_on,end_date)>=?)', unitId, except, to, from)
 
 export async function propertyUnit(c: Context, v: unknown) {
- const u = await one(c, 'SELECT u.*,p.address AS property_address,p.time_zone,p.portfolio_id,p.name AS property_name FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.id=?', text(v, 'Unit', 100))
+ const u = await one(c, 'SELECT u.*,p.address AS property_address,p.time_zone,p.name AS property_name FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.id=?', text(v, 'Unit', 100))
  insist(u && reaches(c, u.id), 'not_found', 'Unit not found.', 404)
  return u
 }
@@ -33,6 +33,12 @@ export const marketableUnit = `u.rentable=1
 
 export function withdrawForLease(c: Context, unitId: string | null, through: string, zone: string) {
  return unitId && through >= localDate(c.now, zone) ? [withdrawVacancy(c, unitId, 'leased')] : []
+}
+
+export async function withdrawForRenewal(c: Context, tenancy: Row, end: string) {
+ if (!tenancy.unit_id) return []
+ const unit = await propertyUnit(c, tenancy.unit_id)
+ return withdrawForLease(c, unit.id, occupiedTo({ ...tenancy, end_date: end }), unit.time_zone)
 }
 
 export const unitAddress = (u: Row) => `Unit ${u.identifier}, ${u.property_address}`
