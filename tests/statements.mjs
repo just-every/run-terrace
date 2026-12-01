@@ -22,11 +22,13 @@ export async function journey({assets=false,inspect,publishFirst}={}){
   await h.restart();assert.deepEqual((await read(seller.id)).cashDraft,s.cashDraft)
   const vendor=await h.command('vendor.add',{name:'Statement repairs',email:'repair@example.test',phone:'510-555-0100',specialties:'plumbing',serviceAreas:'Oakland',w9:'received',insuranceExpires:'2036-12-31',licenseNumber:'synthetic-terrace-8',licenseExpires:'2036-12-31',availability:'Weekdays',rate:'100',standing:'approved'})
   const original=n=>({name:'invoice-'+n+'.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nsynthetic-terrace-'+n+'\n%%EOF').toString('base64')})
-  const bill=async(n,date,allocations=[{propertyId:p.id,amount:'25'}])=>{
-   const b=await h.command('bill.create',{vendorId:vendor.id,invoiceNumber:'synthetic-terrace-'+n,date,lines:[{description:'Repair',code:'repairs',amount:'25',tax:'0'}],allocations,original:original(n)})
+  const bill=async(n,date,allocations=[{propertyId:p.id,amount:'25'}],lines=[{description:'Repair',code:'repairs',amount:'25',tax:'0'}])=>{
+   const b=await h.command('bill.create',{vendorId:vendor.id,invoiceNumber:'synthetic-terrace-'+n,date,lines,allocations,original:original(n)})
    await h.command('bill.approve',{billId:b.id,version:1});return b
   }
-  const oldBill=await bill(10,'2026-09-15'),newBill=await bill(11,'2026-09-16')
+  const oldBill=await bill(10,'2026-09-15'),newBill=await bill(11,'2026-09-16',undefined,[
+   {description:'Repair',code:'repairs',amount:'15',tax:'0'},{description:'Supplies',code:'supplies',amount:'10',tax:'0'},
+  ])
   const invite=async(o)=>{await h.command('portal.invite',{kind:'owner',ownerId:o.id,email:o.name.toLowerCase()+'@example.test',displayName:o.name,source:'synthetic-terrace-9 owner request'});return h.portalSignIn(o.name.toLowerCase()+'@example.test')}
   seller.name='Seller';buyer.name='Buyer';const sellerCookie=await invite(seller),buyerCookie=await invite(buyer)
   const portalQuery='/portal/owner-statement?from=2026-09-01&to=2026-09-30',portalRead=async as=>{const r=await h.request(portalQuery+'&format=json',{as});assert.equal(r.status,200,await r.clone().text());const statement=await r.json(),files=await h.request('/portal/api/owner-invoices?from=2026-09-01&to=2026-09-30',{as});assert.equal(files.status,200);return {...statement,...await files.json()}}
@@ -56,7 +58,7 @@ export async function journey({assets=false,inspect,publishFirst}={}){
   await publish(unmapped,{}, {status:409})
   await publish(unmapped,{}, {as:scoped,status:403})
   await publish(unmapped,{}, {as:sellerCookie,status:401})
-  await h.command('company.save',{name:'Synthetic statement company',timeZone:'America/Los_Angeles',officeEmail:'office@example.test',officePhone:'510-555-0101',officeAddress:'1 Alder Lane'})
+  await h.command('company.save',{name:'Synthetic statement company',timeZone:'America/New_York',officeEmail:'office@example.test',officePhone:'510-555-0101',officeAddress:'1 Alder Lane'})
   const entity=await h.command('entity.add',{legalName:'Synthetic statement LLC',ein:'12-3456789'})
   const bank=async(fund,purpose)=>{
    const a=await h.command('trust.account.add',{entityId:entity.id,name:fund+' statement account',purpose,bankName:'Synthetic bank',last4:'1020'})
@@ -87,6 +89,11 @@ export async function journey({assets=false,inspect,publishFirst}={}){
   const depositId=await importBank(bankDeposit,'2026-09-01','2026-09-30','0','200',[['deposit','2026-09-13','200',security.id]])
   await publish(await review(seller),{}, {status:409})
   for(const id of [statementId,depositId])await h.command('reconcile.signoff',{statementId:id})
+  await h.setTime('2026-10-01T05:00:00.000Z')
+  const early=await review(seller)
+  assert.deepEqual(early.holds,['Statement House: the month has not ended in the property time zone.'])
+  await publish(early,{}, {status:409})
+  await h.setTime('2026-10-27T12:00:00.000Z')
   const sellerDraft=await review(seller),buyerDraft=await review(buyer)
   for(const draft of [sellerDraft,buyerDraft])assert.deepEqual(draft.holds,[])
   for(const [draft,expected] of [[sellerDraft,152500],[buyerDraft,57000]]){
@@ -106,6 +113,7 @@ export async function journey({assets=false,inspect,publishFirst}={}){
   assert.equal(firstSeller.version,1)
   assert.deepEqual(firstSeller.fees.map(f=>[f.kind,f.amountCents]),[['management',1000]])
   assert.deepEqual(firstSeller.expenses.map(x=>[x.category,x.amountCents]),[['Repair',2500]])
+  assert.deepEqual(firstBuyer.expenses.map(x=>[x.category,x.amountCents]),[['Mixed property expense',2500]])
   assert.deepEqual(firstSeller.reserves.map(x=>[x.from,x.to,x.ownerReserveCents]),[['2026-09-01','2026-09-15',10000]])
   assert.equal(firstSeller.rows.find(r=>r.fund==='deposit').closingCents,20000)
   assert.equal(firstSeller.rows.find(r=>r.fund==='deposit').availableBeforeDistributionCents,0)
@@ -144,13 +152,15 @@ export async function journey({assets=false,inspect,publishFirst}={}){
   for(const as of [freshSeller,freshBuyer]){const r=await h.request('/portal/owner-statement?from=2026-10-01&to=2026-10-31&format=json',{as});assert.equal(r.status,200);const d=await r.json();const files=await h.request('/portal/api/owner-invoices?from=2026-10-01&to=2026-10-31',{as});assert.equal(files.status,200);assert.deepEqual((await files.json()).invoices,[]);assert.equal(d.expenses[0].amount_cents,1250)}
   const allBills=await(await h.request('/api/bills')).json(),sharedFile=allBills.bills.find(x=>x.id===shared.id).attachments[0]
   assert.equal((await h.request('/portal/owner-invoice?id='+sharedFile.id,{as:freshSeller})).status,404)
-  const revised={billId:newBill.id,version:1,vendorId:vendor.id,invoiceNumber:'synthetic-terrace-11',date:'2026-09-16',lines:[{description:'Corrected repair',code:'repairs',amount:'25',tax:'0'}],allocations:[{propertyId:p.id,amount:'25'}]}
+  const revised={billId:newBill.id,version:1,vendorId:vendor.id,invoiceNumber:'synthetic-terrace-11-corrected',date:'2026-09-17',lines:[{description:'Corrected repair',code:'repairs',amount:'25',tax:'0'}],allocations:[{propertyId:p.id,amount:'25'}]}
   await h.command('bill.revise',revised)
   assert.equal((await h.request(newFile.url,{as:freshBuyer})).status,404,'pending revisions immediately withdraw originals')
   assert.deepEqual((await readPublication(freshBuyer,1)).invoices,[])
   assert.deepEqual((await readPublication(freshBuyer,1)).expenses,firstBuyer.expenses)
   await h.command('bill.approve',{billId:newBill.id,version:2})
   assert.equal((await h.request(newFile.url,{as:freshBuyer})).status,200)
+  assert.equal((await portalRead(freshBuyer)).invoices.find(i=>i.billId===newBill.id).day,'2026-09-17')
+  assert.deepEqual(await readPublication(freshBuyer,1),firstBuyer,'a reapproved invoice cannot rewrite publication labels or dates')
   const otherProperty=await h.command('property.add',{portfolioId:f.id,name:'Other beneficiary property',address:'Private buyer property',kind:'duplex',timeZone:'America/Los_Angeles'})
   await h.command('ownership.set',{propertyId:otherProperty.id,effectiveFrom:'2025-01-01',reason:'synthetic-terrace-17',shares:[{ownerId:buyer.id,percent:'100'}]})
   await h.command('agreement.set',{propertyId:otherProperty.id,starts:'2025-01-01',feePercent:'0',reserve:'0',reference:'synthetic-terrace-18'})
@@ -171,6 +181,8 @@ export async function journey({assets=false,inspect,publishFirst}={}){
   const history=await(await h.request('/api/history?action=portal.read:owner-invoice')).json();assert.ok(history.rows.some(x=>x.subject===oldFile.id),'source reads remain in attributable history')
   const archive=await(await h.request('/api/backup')).text(),restored=await installation({now:'2026-10-27T12:00:00.000Z'})
   try{
+   assert.equal((await restored.request(reviewPath(seller))).status,404,'another installation cannot look up the owner by id')
+   assert.equal((await restored.request(monthly,{as:freshBuyer})).status,401,'portal sessions belong to their originating installation')
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([archive],'statement.rer')})
    assert.equal((await restored.request(oldFile.url,{as:freshSeller})).status,401,'restoring accounting originals never restores portal credentials')
    await restored.stepUp();await restored.command('portal.invite',{kind:'owner',ownerId:seller.id,email:'seller@example.test',displayName:'Seller',source:'synthetic-terrace-20 fresh destination authorization'})
@@ -178,6 +190,7 @@ export async function journey({assets=false,inspect,publishFirst}={}){
    assert.equal(file.status,200);assert.equal(await file.text(),Buffer.from(original(10).base64,'base64').toString())
    assert.equal((await restored.request(newFile.url,{as:cookie})).status,404)
    assert.deepEqual(await(await restored.request(monthly+'&format=json',{as:cookie})).json(),corrected)
+   assert.deepEqual(await(await restored.request(monthly+'&format=json&version=1',{as:cookie})).json(),previous)
   }finally{await restored.close()}
  }finally{await h.close()}
 }

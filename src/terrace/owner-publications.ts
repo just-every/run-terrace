@@ -1,7 +1,7 @@
 import {date,insist,sha256,text,type Context,type Row} from './core'
 import {ownerInvoices} from './owner-invoices'
 import {ownerStatement} from './owners'
-import {appendOwnerPublication,ownerPublicationHistory,ownerPublicationRecord} from './owner-publication-records'
+import {appendOwnerPublication,ownerPublicationHistory,ownerPublicationInvoiceTerms,ownerPublicationProperties,ownerPublicationRecord} from './owner-publication-records'
 import {month as accountingMonth} from './periods'
 import {epoch} from './reconcile-data'
 import {DEFAULT_ZONE,localDate} from './zones'
@@ -50,6 +50,10 @@ export async function reviewOwnerPublication(c:Context,ownerValue:unknown,monthV
    liabilitiesCents,reserveCents,availableBeforeDistributionCents,movements}
  })
  if(month>=localDate(c.now,c.zone??DEFAULT_ZONE).slice(0,7))holds.push('Choose a month that has ended in the office time zone.')
+ const propertyIds=new Set([...rows,...source.reserves].map(r=>r.propertyId))
+ for(const property of await ownerPublicationProperties(c)){
+  if(propertyIds.has(property.id)&&localDate(c.now,property.time_zone)<=to)holds.push(`${property.name}: the month has not ended in the property time zone.`)
+ }
  if(!rows.length&&!source.reserves.length)holds.push('This owner has no dated property activity or reserve requirements for this month.')
  const invoices=(await ownerInvoices(c,ownerId,source.expenses)).filter(i=>i.files.length)
  const statement={
@@ -88,10 +92,14 @@ export async function publishedOwnerStatement(c:Context,ownerId:string,monthValu
  const {statement,invoicePins}:Snapshot=JSON.parse(record.snapshot)
  // The snapshot fixes the listed sources. Live authorization still controls every original.
  const eligible=await ownerInvoices(c,ownerId,invoicePins.map(pin=>({bill_id:pin.billId})))
- const invoices=eligible.flatMap(i=>{
+ const invoices=[]
+ for(const i of eligible){
   const files=(i.files as Row[]).filter(f=>invoicePins.some(pin=>pin.billId===i.billId&&pin.id===f.id&&pin.sha256===f.sha256))
-  return files.length?[{...i,files}]:[]
- })
+  const expense=statement.expenses.find(x=>x.billId===i.billId)
+  if(!files.length||!expense)continue
+  const terms=await ownerPublicationInvoiceTerms(c,i.billId,expense.billVersion)
+  if(terms)invoices.push({billId:i.billId,invoiceNumber:terms.invoiceNumber,day:terms.day,files})
+ }
  const history=await ownerPublicationHistory(c,ownerId,month)
  return {...statement,version:record.version,publishedAt:record.published_at,latestVersion:history[0].version,history,invoices}
 }

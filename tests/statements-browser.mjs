@@ -18,6 +18,11 @@ try{await journey({assets:true,publishFirst:async({h,seller})=>{
   await addCookies(context,h.origin,h.cookie);const page=await context.newPage()
   await page.goto(h.origin+'/app?tab=properties')
   await review(page,seller)
+  await page.locator('input[name=fingerprint]').evaluate(input=>{input.value='stale-review'})
+  await page.getByRole('button',{name:'Publish to owner portal'}).click()
+  assert.match(await page.getByRole('status').innerText(),/Review the current statement again/)
+  assert.equal(await page.getByLabel('Statement month').inputValue(),'2026-09')
+  assert.equal(await page.getByLabel('Owner',{exact:true}).inputValue(),seller.id)
   await page.getByRole('button',{name:'Publish to owner portal'}).click()
   assert.match(await page.getByRole('status').innerText(),/Version 1 published to the owner portal/)
  }finally{await context.close()}
