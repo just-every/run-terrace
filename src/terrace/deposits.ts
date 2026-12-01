@@ -8,7 +8,13 @@ import {localDate} from './zones'
 
 export const DEPOSIT_RECORD = 'deposit.record'
 const datedOwners = 'SELECT id FROM tt_ownership_sets WHERE property_id=? AND effective_from<=? ORDER BY effective_from DESC LIMIT 1'
-const applied = 'SELECT COALESCE(SUM(amount_cents),0) FROM tt_deposit_receipts WHERE tenancy_id=?'
+const applied = 'SELECT COALESCE(SUM(amount_cents),0) FROM tt_deposit_receipts WHERE tenancy_id=? AND received_on<=?'
+// A backdated receipt counts towards every later receipt's recorded obligation as well.
+const overLaterObligation = `SELECT 1 FROM tt_deposit_receipts later
+ WHERE later.tenancy_id=? AND later.received_on>=? AND later.obligation_cents < ? + (
+  SELECT SUM(amount_cents) FROM tt_deposit_receipts earlier
+  WHERE earlier.tenancy_id=later.tenancy_id AND earlier.received_on<=later.received_on
+ )`
 const unlinked = `SELECT COALESCE(SUM(l.credit_cents-l.debit_cents),0) FROM tt_journal_lines l
  WHERE l.tenancy_id=? AND l.fund='deposit' AND l.account='deposit_liability' AND l.source_kind<>'deposit_receipt'`
 
@@ -20,51 +26,60 @@ export async function recordDeposit(c:Context,p:Row) {
  const receivedOn=date(p.receivedOn,'Date received'), amountCents=cents(p.amount)
  const referenceHash=await sha256(new TextEncoder().encode(reference))
  const replay=async()=>{
-  const r=await one(c,'SELECT id,tenancy_id,received_on,amount_cents FROM tt_deposit_receipts WHERE bank_id=? AND reference_hash=?',bankId,referenceHash)
+  const r=await one(c,`SELECT id,received_on,amount_cents FROM tt_deposit_receipts
+   WHERE bank_id=? AND reference_hash=? AND tenancy_id=?`,bankId,referenceHash,t.id)
   if(!r)return
-  insist(r.tenancy_id===t.id&&r.received_on===receivedOn&&r.amount_cents===amountCents,'deposit_reference_used','That deposit account already has this external reference.',409)
+  insist(r.received_on===receivedOn&&r.amount_cents===amountCents,'deposit_reference_used','That deposit account already has this external reference.',409)
   return {id:r.id,tenancyId:t.id,replayed:true,notice:'This deposit receipt was already recorded.'}
  }
  const previous=await replay()
  if(previous)return previous
 
+ try{
+  return await postDeposit(c,t,bankId,receivedOn,amountCents,reference,referenceHash)
+ }catch(error){
+  // A concurrent retry may commit while the balance and signed terms are being read.
+  const recorded=await replay()
+  if(recorded)return recorded
+  throw error
+ }
+}
+
+async function postDeposit(c:Context,t:Row,bankId:string,receivedOn:string,amountCents:number,reference:string,referenceHash:string) {
  const unit=t.unit_id?await one(c,'SELECT property_id FROM tt_units WHERE id=?',t.unit_id):null
  insist(unit&&shown(t)==='USD','deposit_scope','Choose a property-linked tenancy with confirmed USD.',409)
  const property=await journalProperty(c,unit.property_id)
  insist(receivedOn<=localDate(c.now,property.time_zone)&&receivedOn<=(t.ended_on??t.end_date),'deposit_date','Record a receipt already received by the end of the tenancy.')
  const [bank,obligation,owners,totals,rules]=await Promise.all([
-  primaryDepositBank(c,property.id),signedDeposit(c,t.id,receivedOn),one(c,datedOwners,property.id,receivedOn),
-  one(c,`SELECT (${applied}) AS applied,(${unlinked}) AS unlinked`,t.id,t.id),
+  primaryDepositBank(c,property.id),signedDeposit(c,t.id,receivedOn,t.start_date),one(c,datedOwners,property.id,receivedOn),
+  one(c,`SELECT (${applied}) AS applied,(${unlinked}) AS unlinked,EXISTS(${overLaterObligation}) AS over_later`,
+   t.id,receivedOn,t.id,t.id,receivedOn,amountCents),
   ruleSource(c,property.id,receivedOn)
  ])
  insist(bank?.id===bankId,'deposit_bank','Use the property’s primary designated deposit account.',409)
  insist(obligation&&obligation.amountCents>0,'deposit_obligation','The receipt date needs one effective, approved signed deposit obligation with an amount.',409)
  insist(totals?.unlinked===0,'deposit_review','Review prior deposit journal activity before applying new installments.',409)
- insist(totals.applied+amountCents<=obligation.amountCents,'deposit_limit','The installment exceeds the remaining signed deposit obligation.',409)
+ insist(totals.applied+amountCents<=obligation.amountCents&&!totals.over_later,
+  'deposit_limit','The installment exceeds a signed deposit obligation on this or a later receipt date.',409)
  insist(owners,'deposit_beneficiary','Record the property’s ownership on the receipt date first.',409)
  const shares=await all(c,'SELECT owner_id,share_bp FROM tt_ownership_shares WHERE set_id=? ORDER BY position',owners.id)
  insist(shares.reduce((sum,s)=>sum+s.share_bp,0)===10000,'deposit_beneficiary','Record the complete property ownership shares first.',409)
 
  const receipt={id:id(),tenancy_id:t.id,property_id:property.id,received_on:receivedOn}
- try{
-  await commit(c,[
+ await commit(c,[
    tenancyGuard(c,t),
    guard(c,'EXISTS(SELECT 1 FROM tt_units WHERE id=? AND property_id=?)',t.unit_id,property.id),
-   signedDepositGuard(c,t.id,receivedOn,obligation.versionId),
+   signedDepositGuard(c,t.id,obligation.termDay,obligation.versionId),
    guard(c,`(${datedOwners})=?`,property.id,receivedOn,owners.id),
-   guard(c,`(${applied})+?<=? AND (${unlinked})=0 AND NOT EXISTS(SELECT 1 FROM tt_deposit_receipts WHERE bank_id=? AND reference_hash=?)`,
-    t.id,amountCents,obligation.amountCents,t.id,bankId,referenceHash),
+   guard(c,`(${applied})+?<=? AND (${unlinked})=0 AND NOT EXISTS(${overLaterObligation})
+    AND NOT EXISTS(SELECT 1 FROM tt_deposit_receipts WHERE bank_id=? AND reference_hash=?)`,
+    t.id,receivedOn,amountCents,obligation.amountCents,t.id,t.id,receivedOn,amountCents,bankId,referenceHash),
    sql(c,`INSERT INTO tt_deposit_receipts(id,tenancy_id,property_id,bank_id,reference_hash,received_on,amount_cents,lease_version_id,obligation_index,obligation_cents,rule_snapshot,rule_revision,recorded_by,recorded_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,receipt.id,t.id,property.id,bankId,referenceHash,receivedOn,amountCents,obligation.versionId,obligation.index,obligation.amountCents,rules.snapshot,rules.revision,c.actor.id,c.now),
    ...split(amountCents,shares).filter(s=>s.cents>0).map(s=>depositReceiptPosting(c,receipt,s.ownerId,s.cents,reference)),
-   guard(c,`EXISTS(SELECT 1 FROM tt_journal j JOIN tt_trust_allocations a ON a.journal_id=j.id
-    WHERE j.source_kind='deposit_receipt' AND j.source_id=? AND a.bank_id=?)`,receipt.id,bankId),
-  ],DEPOSIT_RECORD,receipt.id)
- }catch(error){
-  const recorded=await replay()
-  if(recorded)return recorded
-  throw error
- }
+   guard(c,`NOT EXISTS(SELECT 1 FROM tt_journal j LEFT JOIN tt_trust_allocations a ON a.journal_id=j.id
+    WHERE j.source_kind='deposit_receipt' AND j.source_id=? AND a.bank_id IS NOT ?)`,receipt.id,bankId),
+ ],DEPOSIT_RECORD,receipt.id)
  return {id:receipt.id,tenancyId:t.id,replayed:false,notice:'Security deposit recorded. The receipt is available in the resident portal.'}
 }
 
@@ -73,9 +88,9 @@ function depositBalance(obligationCents:number|null,receipts:Row[]){
  return {obligationCents,remainingCents:obligationCents===null?null:Math.max(0,obligationCents-appliedCents),appliedCents}
 }
 
-export async function residentDepositSummary(c:Context,tenancyId:string,today:string,currency:string) {
+export async function residentDepositSummary(c:Context,tenancyId:string,today:string,starts:string,currency:string) {
  const [obligation,rows]=await Promise.all([
-  currency==='USD'?signedDeposit(c,tenancyId,today):null,
+  currency==='USD'?signedDeposit(c,tenancyId,today,starts):null,
   all(c,`SELECT id,received_on AS date,amount_cents AS amountCents FROM tt_deposit_receipts
    WHERE tenancy_id=? ORDER BY received_on,recorded_at,id`,tenancyId)
  ])
@@ -94,7 +109,7 @@ export async function depositData(c:Context,value:unknown) {
  const today=localDate(c.now,property?.time_zone??t.time_zone)
  const supported=shown(t)==='USD'
  const [obligation,bank,totals,receipts]=await Promise.all([
-  supported?signedDeposit(c,t.id,today):null,
+  supported?signedDeposit(c,t.id,today,t.start_date):null,
   property?primaryDepositBank(c,property.id):null,
   one(c,`SELECT (${unlinked}) AS unlinked,
    (SELECT COALESCE(SUM(credit_cents-debit_cents),0) FROM tt_journal_lines
@@ -110,7 +125,6 @@ export async function depositData(c:Context,value:unknown) {
   receipts:receipts.map(({ruleSnapshot,...r})=>({...r,ruleSource:JSON.parse(ruleSnapshot)})),
   bank,propertyId:property?.id??null,today,supported,liabilityCents:totals!.held,unlinkedCents:totals!.unlinked,
   mayRecord:supported&&can(c,DEPOSIT_RECORD)&&totals!.unlinked===0}
-
 }
 
 export async function residentDepositReceipt(c:Context,grant:Row,value:unknown) {

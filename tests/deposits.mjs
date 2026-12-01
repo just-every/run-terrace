@@ -30,14 +30,18 @@ export async function journey(){
    return response.json()
   }
   const staffPath='/api/deposits?tenancyId='+t.id
-  const record=(fields={},opts={})=>h.command('deposit.record',{tenancyId:t.id,bankId:deposit.id,receivedOn:'2026-09-05',amount:'600.01',reference:'Deposit installment one',...fields},opts)
+  const installment={tenancyId:t.id,bankId:deposit.id,receivedOn:'2026-07-25',amount:'600.01',reference:'Deposit installment one'}
+  const record=(fields={},opts={})=>h.command('deposit.record',{...installment,...fields},opts)
   const approve=async(leaseId,month)=>{
    const preview=await h.command('lease.preview',{leaseId,month})
    await h.command('lease.approve',{leaseId,month,fingerprint:preview.fingerprint})
   }
-  const signed=await h.command('lease.prepare',leaseFields(t.id,'2026-08-01'))
+  const initial=leaseFields(t.id,'2026-08-01')
+  initial.obligations.find(term=>term.kind==='deposit').amount='1000'
+  const signed=await h.command('lease.prepare',initial)
   assert.equal((await record({},{status:409})).error,'deposit_obligation')
   await approve(signed.leaseId,'2026-08')
+  assert.equal((await record({receivedOn:'2026-07-19'},{status:409})).error,'deposit_obligation')
   const amendment=leaseFields(t.id,'2026-10-01','1800','150','25','Signed October amendment')
   amendment.signedDate='2026-09-28'
   amendment.obligations.find(term=>term.kind==='deposit').amount='1600'
@@ -58,28 +62,40 @@ export async function journey(){
   await record({},{as:outside,status:404})
   assert.equal((await h.request(staffPath,{as:outside})).status,404)
   const bookkeeper=await staff('north-books@example.test',portfolio)
-  const first=await record({},{as:bookkeeper})
-  assert.equal(first.replayed,false)
-  const afterFirst=await get(staffPath)
-  assert.equal(afterFirst.remainingCents,99999)
-  assert.equal(afterFirst.liabilityCents,60001)
-  assert.equal(afterFirst.receipts[0].leaseVersionId,signed.leaseId)
-  assert.equal(afterFirst.receipts[0].sourceClause,'Signed original deposit')
-  assert.equal(afterFirst.receipts[0].ruleSource.on,'2026-09-05')
-  const retry=await record()
-  assert.equal(retry.replayed,true)
-  assert.equal(retry.id,first.id)
-  assert.equal((await record({amount:'600.02'},{status:409})).error,'deposit_reference_used')
-  assert.equal((await record({receivedOn:'2026-10-09',reference:'Too much',amount:'1000'},{status:409})).error,'deposit_limit')
 
-  // The native form uses the same command; the bank and tenancy are still checked server-side.
+  // The amended installment arrives first. The initial receipt was received before move-in.
   const native=await h.request('/app/command',{method:'POST',as:bookkeeper,form:new URLSearchParams({
    command:'deposit.record',tab:'tenancy',tenancyId:t.id,bankId:deposit.id,receivedOn:'2026-10-09',amount:'475.12',reference:'Deposit installment two'
   })})
   assert.equal(native.status,303,await native.clone().text())
+  const concurrent=await h.atOnce([bookkeeper,h.cookie].map(as=>['/api/commands',{
+   as,method:'POST',body:{command:'deposit.record',...installment}
+  }]))
+  const recorded=[]
+  for(const response of concurrent){
+   const body=await response.json()
+   assert.equal(response.status,200,JSON.stringify(body))
+   recorded.push(body.result)
+  }
+  assert.deepEqual(recorded.map(r=>r.replayed).sort(),[false,true])
+  assert.equal(recorded[0].id,recorded[1].id)
+  assert.equal((await record({amount:'600.02'},{status:409})).error,'deposit_reference_used')
+  assert.equal((await record({receivedOn:'2026-10-09',reference:'Too much',amount:'1000'},{status:409})).error,'deposit_limit')
+
+  const otherProperty=await h.command('property.add',{portfolioId:other.id,name:'Birch Court',address:'2 Birch Lane, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})
+  const otherUnit=await h.command('unit.add',{propertyId:otherProperty.id,identifier:'B',bedrooms:2,bathrooms:1})
+  const otherTenancy=await h.command('tenancy.create',{...tenancyInput,unitId:otherUnit.id,tenantName:'Jordan Lee',tenantEmail:'jordan@example.test'})
+  for(const reference of [installment.reference,'Unknown reference']){
+   const response=await record({tenancyId:otherTenancy.id,reference},{as:outside,status:409})
+   assert.equal(response.error,'deposit_bank','a foreign account reveals nothing about its references')
+  }
+
   const after=await get(staffPath)
   assert.deepEqual([after.obligationCents,after.remainingCents,after.liabilityCents],[160000,52487,107513])
   assert.deepEqual(after.receipts.map(r=>[r.amountCents,r.leaseVersionId,r.last4]),[[60001,signed.leaseId,'5530'],[47512,revised.leaseId,'5530']])
+  assert.equal(after.receipts[0].obligationCents,100000)
+  assert.equal(after.receipts[0].sourceClause,'Signed original deposit')
+  assert.equal(after.receipts[0].ruleSource.on,installment.receivedOn)
   assert.deepEqual((await h.state(t.id)).ledger,rent,'no charge, rent receipt or rent balance changed')
   const ledger=await get('/api/journal?tenancyId='+t.id+'&fund=deposit')
   assert.equal(ledger.trialBalance.find(a=>a.code==='deposit_liability').creditCents,107513)
@@ -99,7 +115,8 @@ export async function journey(){
   const portalPath='/portal/api/resident?tenancyId='+t.id
   const portal=await get(portalPath,{as:resident})
   assert.deepEqual([portal.balanceCents,portal.depositCents,portal.securityDeposit.remainingCents],[90023,107513,52487])
-  assert.equal(portal.securityDeposit.receipts.length,2)
+  assert.deepEqual(portal.securityDeposit.receipts.map(r=>r.amountCents),[60001,47512])
+  assert.deepEqual(portal.deposits.map(r=>r.amountCents),[60001,47512])
   const leasePage=await (await h.request('/portal/lease?tenancy='+t.id,{as:resident})).text()
   assert.match(leasePage,/Security deposit receipts/)
   assert.match(leasePage,/Remaining security deposit due <strong>\$524\.87/)
@@ -119,16 +136,23 @@ export async function journey(){
   }
 
   const backup=await(await h.request('/api/backup')).text()
+  const receiptRows=archive=>archive.trim().split('\n').flatMap(line=>JSON.parse(line).items??[])
+   .filter(item=>item.kind==='row'&&item.table==='tt_deposit_receipts').map(item=>item.row)
   const restored=await installation({bufferedTransport:true})
   try{
    const altered=await editArchive(backup,(table,row)=>{if(table==='tt_deposit_receipts')row.amount_cents-=1})
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([altered],'altered.rer')},{status:400})
+   const wrongTerm=await editArchive(backup,(table,row)=>{
+    if(table==='tt_deposit_receipts'&&row.received_on===installment.receivedOn)row.lease_version_id=revised.leaseId
+   })
+   await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([wrongTerm],'wrong-term.rer')},{status:400})
    assert.equal((await restored.state()).tenancies.length,0)
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([backup],'deposit.rer')})
    const recovered=await(await restored.request(staffPath)).json()
    assert.deepEqual(recovered.receipts,after.receipts)
    assert.equal(recovered.liabilityCents,107513)
    assert.equal((await restored.state(t.id)).ledger.balanceCents,90023)
+   assert.deepEqual(receiptRows(await(await restored.request('/api/backup')).text()),receiptRows(backup))
   }finally{await restored.close()}
  }finally{await h.close()}
 }

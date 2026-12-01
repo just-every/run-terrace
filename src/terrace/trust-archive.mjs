@@ -5,7 +5,8 @@ export async function validateTrustArchive(db,tables){
  if(!names.every(n=>tables[n]))return;
  const [m,a,t,p,r,b,j]=names.map(n=>'"'+tables[n]+'"');
  const receipts=tables.tt_deposit_receipts;
- if(receipts)await validateDepositReceipts(db,'"' + receipts + '"',j,a);
+ if(receipts)await validateDepositReceipts(db,'"'+receipts+'"',j,a,
+  '"'+tables.tt_tenancies+'"','"'+tables.tt_lease_versions+'"',b);
  else if(await db.prepare(`SELECT 1 FROM ${j} WHERE source_kind='deposit_receipt' LIMIT 1`).first())
   throw new ArchiveValidationError('Archive deposit journal is missing its receipts.');
  const invalid=async sql=>!!await db.prepare(sql+' LIMIT 1').first();
@@ -20,7 +21,7 @@ export async function validateTrustArchive(db,tables){
  ) GROUP BY bank_id,property_id,owner_key,fund HAVING SUM(n)<0`))throw new ArchiveValidationError('Archive overdraws a bank beneficiary balance.');
 }
 
-async function validateDepositReceipts(db,receipts,journal,allocations){
+async function validateDepositReceipts(db,receipts,journal,allocations,tenancies,versions,banks){
  const orphan=await db.prepare(`SELECT 1 FROM ${journal} j
   WHERE j.source_kind='deposit_receipt' AND NOT EXISTS(SELECT 1 FROM ${receipts} r WHERE r.id=j.source_id) LIMIT 1`).first();
  const mismatch=await db.prepare(`WITH postings AS (
@@ -38,4 +39,22 @@ async function validateDepositReceipts(db,receipts,journal,allocations){
  SELECT 1 FROM ${receipts} r LEFT JOIN postings p ON p.source_id=r.id
  WHERE p.cents IS NOT r.amount_cents OR p.invalid<>0 LIMIT 1`).first();
  if(orphan||mismatch)throw new ArchiveValidationError('Archive deposit receipts and designated journal custody do not agree.');
+
+ const invalidSource=await db.prepare(`WITH sources AS (
+  SELECT r.*,t.currency,t.currency_confirmed,t.erased_at,t.id AS found_tenancy,b.purpose,b.currency AS bank_currency,
+   v.tenancy_id AS signed_tenancy,v.approved_at,v.signed_date,v.effective,
+   MAX(r.received_on,t.start_date) AS term_day,
+   json_extract(v.payload,'$.obligations['||r.obligation_index||']') AS term,
+   SUM(r.amount_cents) OVER (PARTITION BY r.tenancy_id ORDER BY r.received_on) AS received_cents
+  FROM ${receipts} r LEFT JOIN ${tenancies} t ON t.id=r.tenancy_id
+  LEFT JOIN ${versions} v ON v.id=r.lease_version_id LEFT JOIN ${banks} b ON b.id=r.bank_id
+ )
+ SELECT 1 FROM sources WHERE found_tenancy IS NULL OR currency IS NOT 'USD' OR currency_confirmed IS NOT 1
+  OR purpose IS NOT 'deposit' OR bank_currency IS NOT 'USD' OR received_cents>obligation_cents
+  OR json_extract(rule_snapshot,'$.propertyId') IS NOT property_id OR json_extract(rule_snapshot,'$.on') IS NOT received_on
+  OR (erased_at IS NULL AND (signed_tenancy IS NOT tenancy_id OR approved_at IS NULL
+   OR signed_date>received_on OR effective>term_day OR json_extract(term,'$.kind') IS NOT 'deposit'
+   OR json_extract(term,'$.amountCents') IS NOT obligation_cents OR json_extract(term,'$.starts')>term_day
+   OR json_extract(term,'$.ends')<term_day)) LIMIT 1`).first();
+ if(invalidSource)throw new ArchiveValidationError('Archive deposit receipt does not match its signed deposit or recorded account.');
 }

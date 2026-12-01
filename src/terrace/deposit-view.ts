@@ -23,6 +23,6 @@ export function depositSection(tenancy:Row,d:Row) {
   ${bank?`<p>Primary deposit account ${e(bank.name)} · ${e(bank.bank_name)} ···${e(bank.last4)}. <a href="/app?tab=trust&amp;propertyId=${encodeURIComponent(d.propertyId)}">View recorded bank balances</a>.</p>`:'<p>Designate a primary deposit account in Trust accounts before recording installments.</p>'}
   ${d.unlinkedCents?'<p>Review prior deposit journal activity before applying new installments.</p>':''}
   ${history?`<h3>Issued receipts</h3><ul>${history}</ul>`:''}
-  ${form?`<p>Record money already received outside Terrace. The receipt appears in the resident portal.</p>${form}`:''}
+  ${form?`<p>Record money already received outside Terrace. The resident portal provides an acknowledgment of the recorded installment. Use the property’s reviewed process for any required receipt delivery or bank disclosures.</p>${form}`:''}
  </section>`
 }

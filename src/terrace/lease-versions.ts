@@ -135,16 +135,17 @@ export async function leaseCommand(c: Context, command: string, p: Row): Promise
 
 const depositVersion = 'SELECT id,signed_date,payload FROM tt_lease_versions WHERE tenancy_id=? AND approved_at IS NOT NULL AND effective<=? ORDER BY effective DESC LIMIT 1'
 
-/** Choose the complete approved lease effective on the receipt day, then its dated deposit term. */
-export async function signedDeposit(c: Context, tenancyId: string, day: string) {
- const version = await one(c, depositVersion, tenancyId, day)
+/** The signed initial term can secure the lease before move-in. Amendments apply on their own effective dates. */
+export async function signedDeposit(c: Context, tenancyId: string, day: string, starts: string) {
+ const termDay = day < starts ? starts : day
+ const version = await one(c, depositVersion, tenancyId, termDay)
  if (!version || version.signed_date > day) return null
  const obligations: Row[] = JSON.parse(version.payload).obligations
  const matches = obligations.map((term, index) => ({term, index})).filter(({term}) =>
-  term.kind === 'deposit' && term.starts <= day && (!term.ends || term.ends >= day))
+  term.kind === 'deposit' && term.starts <= termDay && (!term.ends || term.ends >= termDay))
  if (matches.length !== 1 || !Number.isSafeInteger(matches[0].term.amountCents)) return null
  const {term, index} = matches[0]
- return {versionId: version.id as string, index, amountCents: term.amountCents as number, sourceClause: term.sourceClause as string}
+ return {versionId: version.id as string, index, amountCents: term.amountCents as number, termDay}
 }
 
 export const signedDepositGuard = (c: Context, tenancyId: string, day: string, versionId: string) =>

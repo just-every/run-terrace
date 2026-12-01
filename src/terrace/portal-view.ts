@@ -41,7 +41,7 @@ export function depositReceiptPage(person:Row,receipt:Row) {
   <dt>Rental address</dt><dd>${e(receipt.address)}</dd>
   <dt>Date received</dt><dd>${usDate(receipt.date)}</dd>
   <dt>Amount received</dt><dd>${money(receipt.amountCents,'USD')}</dd>
- </dl><p>Recorded as a security deposit installment received outside Terrace.</p></section>`,person)
+ </dl><p>This acknowledges the security deposit installment recorded by management as received outside Terrace.</p></section>`,person)
 }
 export function ownerPage(person: Row, d: Row, from: string, to: string) {
  const props = d.properties.map((p: Row) => `<article><h3>${e(p.name)}</h3><p>${e(p.address)}</p><ul>${p.periods.map((x: Row) => `<li>${usDate(x.from)} to ${x.to ? usDate(x.to) : 'now'} · ${(x.shareBp / 100).toFixed(2)}% share</li>`).join('')}</ul>${p.payerBalances?`<h4>Separate payer balances</h4><p>Your resident receivable: ${money(p.payerBalances.residentCents,'USD')}; your PHA receivable: ${money(p.payerBalances.phaCents,'USD')}; combined: ${money(p.payerBalances.totalCents,'USD')}.</p><p>${e(p.payerBalances.boundary)}</p>`:''}</article>`).join('')
