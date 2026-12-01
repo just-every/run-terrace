@@ -8319,7 +8319,7 @@ Acceptance source SHA-256: `60c39a334c4b7dda73e155ad32e13a3d4646d228851a5579c6e4
 
 **Publish property marketing and vacancies — partial.**
 
-**Evidence:** `tests/vacancies-browser.mjs` publishes two units through the native manager preview, submits a mobile own-site enquiry held for duplicate review, and leases one unit while the other keeps its approved rent and fees. `tests/vacancies.mjs` through `tests/terrace.test.mjs` checks draft and portfolio privacy, exact rent revision, concurrent enquiries, withdrawal and dated history after restore.
+**Evidence:** `tests/vacancies-browser.mjs` publishes two units through the native manager preview, submits a mobile own-site enquiry held for duplicate review, and leases one unit while the other keeps its approved rent and fees. `tests/vacancies.mjs` through `tests/terrace.test.mjs` checks draft and portfolio privacy, exact rent revision, concurrent enquiries, property-local withdrawal, and restore of the published listing, private draft, photo bytes and dated history. The browser also verifies the visitor’s message and preferred move-in date remain visible after a duplicate merge.
 
 **Remaining clause gap:** Zillow and Apartments.com submission, update and withdrawal, dedicated floorplans, and a direct listing-to-application door remain open.
 
