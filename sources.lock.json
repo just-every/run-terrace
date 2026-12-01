@@ -960,6 +960,10 @@
       "sha256": "8586b36d4b8f7baf623ef885564d5a69cea6dd2e8fadb51b1dbd36e84dfe7897",
       "executable": false
     },
+    "migrations/core/0121_offline_deposit_retention.sql": {
+      "sha256": "3c60f015e88b9c7817de9b41202880f8e44c3bba3f1273d3f336cd67eaad9318",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "d9ae36e9db2e9bd75e88a78688c3a94155aec155ce7213160ebfd101c93ff3c5",
       "executable": false
@@ -5533,7 +5537,7 @@
       "executable": false
     },
     "tests/offline-deposits.mjs": {
-      "sha256": "5580323260d625e69574aa747f3cf6f1037334c9a1444faba61a85f63e86e7d9",
+      "sha256": "0640a984f797e08e4e501cc678596c7d50153c9b5abd2ff51287cdbb259518ba",
       "executable": false
     },
     "tests/open-installation.mjs": {

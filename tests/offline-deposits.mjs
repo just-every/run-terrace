@@ -7,7 +7,7 @@ const archiveRows=archive=>archive.trim().split('\n').map(JSON.parse)
  .filter(record=>record.kind==='part').flatMap(part=>part.items).filter(item=>item.kind==='row')
 
 export async function journey(){
- const h=await installation({now:'2026-10-26T12:00:00.000Z'})
+ const h=await installation({now:'2026-10-26T12:00:00.000Z',bufferedTransport:true})
  try{
   const portfolio=await h.command('portfolio.add',{name:'Paper rent'}),property=await h.command('property.add',{portfolioId:portfolio.id,name:'Alder House',address:'1 Alder Lane, Oakland, CA',kind:'duplex',timeZone:'America/Los_Angeles'})
   const unit=await h.command('unit.add',{propertyId:property.id,identifier:'A',bedrooms:'2',bathrooms:'1'})
@@ -141,7 +141,7 @@ export async function journey(){
   assert.equal(history.rows.find(row=>row.action==='reconcile.deposit.return').policy,'bookkeeper v1')
   for(const id of [statementId,returns.statementId])await h.command('reconcile.signoff',{statementId:id})
   const clearanceEvidence=await reconciliation(statementId),returnEvidence=await reconciliation(returns.statementId)
-  const archive=await (await h.request('/api/backup')).text(),fresh=await installation()
+  const archive=await (await h.request('/api/backup')).text(),fresh=await installation({bufferedTransport:true})
   try{
    const invalid=await editArchive(archive,(table,row)=>{
     if(table==='tt_offline_deposits'&&row.payment_id===check.id)row.instrument_number='unmatched-instrument'
@@ -188,7 +188,7 @@ export async function journey(){
   assert.equal(erasedReturn.lines[0].match.id,returnEvidence.lines[0].match.id)
   assert.equal(erasedReturn.bookCents,returnEvidence.bookCents)
   assert.deepEqual(erasedReturn.signoffs,returnEvidence.signoffs)
-  const redactedRestore=await installation()
+  const redactedRestore=await installation({bufferedTransport:true})
   try{
    await redactedRestore.formCommand('data.restore',{confirm:'RESTORE',backup:new File([erased],'redacted-paper-rent.rer')})
    assert.equal((await redactedRestore.request('/api/state?tenancy='+t.id)).status,404)
