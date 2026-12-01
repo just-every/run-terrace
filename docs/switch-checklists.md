@@ -8529,11 +8529,11 @@ Acceptance source SHA-256: `961658b3e85084ae46c0789e11f2cbe9547c5e173d157e8ccd44
 
 **Offer cash-at-retail and offline payment options — partial.**
 
-**Evidence:** `src/terrace/ledger.ts`
+**Evidence:** `tests/payer-accounting.test.mjs` — pending paper deposits, once-only bank clearance and returns (`tests/offline-deposits.mjs`)
 
-**Remaining clause gap:** Manual external receipts exist; retail network, check deposits and clearance and return states are absent.
+**Remaining clause gap:** Pending check and money order intake, exact bank-line clearance and full returns against the designated rent account ship. Retail cash network, payment codes, retail fees and settlement batches, and dedicated external ACH and check-scan deposits remain owed.
 
-Acceptance source SHA-256: `cf32ec18db5fde3d83cb1e9d3515a31ff9cc62210cbcc260a668b1da5eb6d1a6`.
+Acceptance source SHA-256: `c74e287513e24c03263b75988ddfe1a6e08bebf96964a8202b87edc47d5ba5a8`.
 
 ### Clause PAY-008
 

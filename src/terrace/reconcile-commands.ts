@@ -1,7 +1,9 @@
 import {all,allow,commit,date,guard,id,insist,one,sha256,sql,text,type Context,type Row} from './core'
 import {bank,epoch,epochGuard,reconciliation,statement} from './reconcile-data'
 import {bankLines,signedCents} from './reconcile-import'
-export const RECONCILE_COMMANDS=['reconcile.import','reconcile.match','reconcile.outstanding','reconcile.signoff']
+import {prepareDepositOutcome} from './offline-deposits'
+export const RECONCILE_COMMANDS=['reconcile.import','reconcile.match','reconcile.outstanding','reconcile.signoff','reconcile.deposit.clear','reconcile.deposit.return']
+const openStatement="NOT EXISTS(SELECT 1 FROM tt_period_closes WHERE month>=? AND month<=? AND reopened_at IS NULL)"
 export async function reconcileCommand(c:Context,command:string,p:Row):Promise<Row|undefined>{
  if(!RECONCILE_COMMANDS.includes(command))return
  allow(c,command)
@@ -22,9 +24,18 @@ export async function reconcileCommand(c:Context,command:string,p:Row):Promise<R
   await commit(c,[epochGuard(c,version),sql(c,'INSERT INTO tt_reconcile_statements(id,bank_id,from_day,to_day,opening_cents,closing_cents,format,reference,fingerprint,original,lines,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',key,account.id,from,to,opening,closing,format,text(p.reference,'Reviewed source reference',500),fingerprint,original,JSON.stringify(lines),c.actor.id,c.now)],command,key)
   return{statementId:key,notice:'Reviewed bank statement imported. Exceptions must be resolved before sign-off.'}
  }
- const s=await statement(c,p.statementId),d=await reconciliation(c,s)
- insist(!await one(c,'SELECT 1 FROM tt_period_closes WHERE month>=? AND month<=? AND reopened_at IS NULL',s.from_day.slice(0,7),s.to_day.slice(0,7)),'period_closed','Reopen the accounting month before changing reconciliation.',409)
- const writes=[epochGuard(c,version)]
+ const s=await statement(c,p.statementId)
+ const months=[s.from_day.slice(0,7),s.to_day.slice(0,7)]
+ insist(await one(c,'SELECT 1 WHERE '+openStatement,...months),'period_closed','Reopen the accounting month before changing reconciliation.',409)
+ const writes=[epochGuard(c,version),guard(c,openStatement,...months)]
+ if(command==='reconcile.deposit.clear'||command==='reconcile.deposit.return'){
+  const line=JSON.parse(s.lines).find((l:Row)=>l.key===p.bankKey)
+  insist(line&&!await one(c,'SELECT 1 FROM tt_reconcile_matches WHERE bank_id=? AND bank_key=?',s.bank_id,line.key),'bank_line','Choose an unmatched bank line.',409)
+  const {writes:postings,...result}=await prepareDepositOutcome(c,command,p,s,line)
+  await commit(c,[...writes,...postings],command,result.id)
+  return{statementId:s.id,...result}
+ }
+ const d=await reconciliation(c,s)
  if(command==='reconcile.match'){
   const line=d.lines.find(l=>l.key===p.bankKey);insist(line&&!line.match,'bank_line','Choose an unmatched bank line.',409)
   const keys=Array.isArray(p.sources)?p.sources:String(p.sources??'').split(/[\n,]+/).map(x=>x.trim()).filter(Boolean)

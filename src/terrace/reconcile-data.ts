@@ -1,4 +1,5 @@
 import {all,allow,can,guard,insist,one,reachesPortfolio,sha256,text,type Context,type Row} from './core'
+import {depositCandidates} from './offline-deposits'
 export const epoch=async(c:Context)=>(await one(c,'SELECT version FROM tt_reconcile_clock WHERE id=1'))!.version as number
 export const epochGuard=(c:Context,version:number)=>guard(c,'(SELECT version FROM tt_reconcile_clock WHERE id=1)=?',version)
 export async function banks(c:Context){
@@ -30,7 +31,8 @@ export async function reconciliation(c:Context,s:Row){
 export async function reconcileData(c:Context,p:Row={}){
  const accounts=await banks(c),ids=new Set(accounts.map(b=>b.id)),statements=(await all(c,'SELECT id,bank_id,from_day,to_day,reference FROM tt_reconcile_statements ORDER BY to_day DESC,id')).filter(s=>ids.has(s.bank_id))
  const selected=p.statementId?await statement(c,p.statementId):null
- return{accounts,statements,selected: selected?{...selected,...await reconciliation(c,selected)}:null,mayImport:can(c,'reconcile.import'),mayMatch:can(c,'reconcile.match'),maySignoff:can(c,'reconcile.signoff')}
+ const detail=selected?await reconciliation(c,selected):null
+ return{accounts,statements,selected:selected&&detail?{...selected,...detail,depositCandidates:await depositCandidates(c,selected,detail.lines)}:null,mayImport:can(c,'reconcile.import'),mayMatch:can(c,'reconcile.match'),maySignoff:can(c,'reconcile.signoff')}
 }
 export async function requireBankSignoffs(c:Context,month:string){
  const version=await epoch(c),accounts=await banks(c),to=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).toISOString().slice(0,10)

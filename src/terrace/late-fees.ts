@@ -45,7 +45,7 @@ export async function lateFeePreview(c:Context,tenancyId:unknown,onValue:unknown
   const unpaid=Math.max(0,datedRent(on)-receipts.reduce((n,r)=>n+r.amount_cents,0)-adjustments.reduce((n,r)=>n+r.amount_cents,0))
   line.unpaidCents=unpaid;line.receipts=receipts.map(r=>r.id);line.adjustments=adjustments.map(r=>r.id)
   const allocations=await all(c,'SELECT p.*,a.amount_cents AS allocated FROM tt_payment_allocations a JOIN tt_payments p ON p.id=a.payment_id WHERE a.charge_id=? AND p.received_date<=? ORDER BY p.id',q!.id,on),outcomes:Row[]=[]
-  for(const p of allocations){const event=await one(c,"SELECT state,on_day FROM tt_payment_events WHERE payment_id=? AND on_day<=? ORDER BY on_day DESC,recorded_at DESC,CASE state WHEN 'pending' THEN 0 ELSE 1 END DESC LIMIT 1",p.id,on);outcomes.push({...p,outcome:event})}
+  for(const p of allocations){const event=await one(c,"SELECT state,on_day FROM tt_payment_events WHERE payment_id=? AND on_day<=? ORDER BY on_day DESC,recorded_at DESC,CASE state WHEN 'pending' THEN 0 WHEN 'returned' THEN 2 ELSE 1 END DESC LIMIT 1",p.id,on);outcomes.push({...p,outcome:event})}
   const calculations:Row[]=[]
   for(const pack of line.packs){
    const rule=pack.fields.lateFee.value

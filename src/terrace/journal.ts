@@ -1,6 +1,7 @@
 // ACCT-001: each journal entry belongs to one owner, property and fund and balances in exact USD cents.
 import {all,allow,can,cents,commit,date,everywhere,guard,id,insist,one,reaches,reachesPortfolio,shown,sql,tenancy,text,type Context,type Row} from './core'
 import {localDate} from './zones'
+import {paperReceipt} from './offline-deposits'
 export const JOURNAL_COMMANDS=['chart.add','journal.post','journal.reverse','rent.reverse-receipt']
 export async function journalProperty(c:Context,value:unknown){
  const p=await one(c,'SELECT * FROM tt_properties WHERE id=?',text(value,'Property',100))
@@ -30,6 +31,7 @@ export async function journalCommand(c:Context,command:string,p:Row):Promise<Row
  if(command==='rent.reverse-receipt'){
   const r=await one(c,'SELECT r.*,q.tenancy_id FROM tt_receipts r JOIN tt_charges q ON q.id=r.charge_id WHERE r.id=?',text(p.receiptId,'Receipt',100));insist(r,'not_found','Receipt not found.',404)
   const t=await tenancy(c,r.tenancy_id);insist(shown(t)==='USD','currency','The general ledger accepts confirmed USD only.',409)
+  insist(!await paperReceipt(c,r.id),'bank_evidence','Record a paper deposit return in Bank reconciliation.',409)
   const day=date(p.day),reference=text(p.reference,'Reversal reference',500),reason=text(p.reason,'Reversal reason',1000),key=id()
   insist(day>=r.received_date&&day<=localDate(c.now,t.time_zone),'invalid_date','Reverse on or after receipt and no later than today at the property.')
   insist(!await one(c,'SELECT 1 FROM tt_receipt_reversals WHERE receipt_id=?',r.id),'already_reversed','This receipt was already reversed.',409)
@@ -73,7 +75,7 @@ export async function journalData(c:Context,p:Row={}){
  allow(c,'reports.read')
  if(p.propertyId)await journalProperty(c,p.propertyId)
  if(p.tenancyId)await tenancy(c,p.tenancyId)
- const [allEntries,accounts,properties,owners,vendors,tenancies,shares]=await Promise.all([all(c,"SELECT j.*,r.id AS reversed_by,t.time_zone AS source_zone,a.posting_day AS explicit_day FROM tt_journal j LEFT JOIN tt_journal r ON r.reversal_of=j.id LEFT JOIN tt_tenancies t ON t.id=j.tenancy_id LEFT JOIN tt_adjustments a ON j.source_kind='reduction' AND a.id=j.source_id ORDER BY j.day,j.recorded_at,j.id"),all(c,'SELECT * FROM tt_gl_chart ORDER BY code'),all(c,'SELECT id,name,portfolio_id FROM tt_properties ORDER BY name'),all(c,'SELECT id,legal_name FROM tt_owners ORDER BY legal_name'),all(c,'SELECT id,name FROM tt_vendors ORDER BY name'),all(c,'SELECT id,unit_id,tenant_name,address FROM tt_tenancies WHERE erased_at IS NULL ORDER BY address'),all(c,'SELECT h.owner_id,s.property_id FROM tt_ownership_shares h JOIN tt_ownership_sets s ON s.id=h.set_id')])
+ const [allEntries,accounts,properties,owners,vendors,tenancies,shares]=await Promise.all([all(c,"SELECT j.*,r.id AS reversed_by,t.time_zone AS source_zone,a.posting_day AS explicit_day,CASE WHEN j.source_kind='receipt' THEN EXISTS(SELECT 1 FROM tt_payment_allocations p JOIN tt_offline_deposits d ON d.payment_id=p.payment_id WHERE p.receipt_id=j.source_id) ELSE 0 END AS paper_deposit FROM tt_journal j LEFT JOIN tt_journal r ON r.reversal_of=j.id LEFT JOIN tt_tenancies t ON t.id=j.tenancy_id LEFT JOIN tt_adjustments a ON j.source_kind='reduction' AND a.id=j.source_id ORDER BY j.day,j.recorded_at,j.id"),all(c,'SELECT * FROM tt_gl_chart ORDER BY code'),all(c,'SELECT id,name,portfolio_id FROM tt_properties ORDER BY name'),all(c,'SELECT id,legal_name FROM tt_owners ORDER BY legal_name'),all(c,'SELECT id,name FROM tt_vendors ORDER BY name'),all(c,'SELECT id,unit_id,tenant_name,address FROM tt_tenancies WHERE erased_at IS NULL ORDER BY address'),all(c,'SELECT h.owner_id,s.property_id FROM tt_ownership_shares h JOIN tt_ownership_sets s ON s.id=h.set_id')])
  const mine=properties.filter(x=>reachesPortfolio(c,x.portfolio_id)),ids=new Set(mine.map(x=>x.id))
  const dated:Row[]=allEntries.map(({source_zone,explicit_day,...j})=>({...j,day:j.source_kind==='reduction'&&!explicit_day&&source_zone?localDate(j.recorded_at,source_zone):j.day}))
  const rows:Row[]=dated.filter(j=>(j.property_id?ids.has(j.property_id):c.actor.role==='owner'||c.actor.staff?.all)&&(!p.propertyId||j.property_id===p.propertyId)&&(!p.ownerId||j.owner_key===p.ownerId)&&(!p.tenancyId||j.tenancy_id===p.tenancyId)&&(!p.vendorId||j.vendor_id===p.vendorId)&&(!p.fund||j.fund===p.fund)&&(!p.from||j.day>=date(p.from))&&(!p.to||j.day<=date(p.to))).map(j=>({...j,lines:JSON.parse(j.lines)}))

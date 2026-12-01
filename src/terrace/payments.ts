@@ -8,8 +8,11 @@ export async function paymentData(c:Context,tenancyId:string){
  allow(c,'ledger.read');await tenancy(c,tenancyId)
  const privileged=can(c,'payment.record')&&!c.actor.credential
  const policies=privileged?await all(c,'SELECT * FROM tt_payment_policies WHERE tenancy_id=? ORDER BY version',tenancyId):[]
- const payments=await all(c,'SELECT p.*,d.instrument_number,EXISTS(SELECT 1 FROM tt_card_payments c WHERE c.payment_id=p.id) AS provider_owned FROM tt_payments p LEFT JOIN tt_offline_deposits d ON d.payment_id=p.id WHERE p.tenancy_id=? ORDER BY p.recorded_at,p.id',tenancyId)
- return{restricted:!privileged,coTenants:privileged?await all(c,"SELECT id,name,joined,left_on FROM tt_household_members WHERE tenancy_id=? AND role='co_tenant' ORDER BY name,id",tenancyId):[],policies:policies.map(r=>({...r,terms:JSON.parse(r.terms)})),payments:await Promise.all((privileged?payments:[]).map(async r=>({...r,snapshot:JSON.parse(r.snapshot),allocations:await all(c,'SELECT * FROM tt_payment_allocations WHERE payment_id=? ORDER BY charge_id',r.id),events:await all(c,'SELECT * FROM tt_payment_events WHERE payment_id=? ORDER BY recorded_at,id',r.id)}))),pendingCents:payments.filter(r=>r.state==='pending').reduce((n,r)=>n+r.amount_cents,0),creditCents:payments.filter(r=>r.state==='settled').reduce((n,r)=>n+r.credit_cents,0)}
+ const payments=await all(c,`SELECT p.*,d.instrument_number,CASE WHEN o.match_id IS NOT NULL THEN 'returned' ELSE p.state END AS current_state,
+  EXISTS(SELECT 1 FROM tt_card_payments c WHERE c.payment_id=p.id) AS provider_owned
+  FROM tt_payments p LEFT JOIN tt_offline_deposits d ON d.payment_id=p.id
+  LEFT JOIN tt_offline_deposit_outcomes o ON o.payment_id=p.id AND o.outcome='returned' WHERE p.tenancy_id=? ORDER BY p.recorded_at,p.id`,tenancyId)
+ return{restricted:!privileged,mayReconcile:can(c,'reconcile.read')&&!c.actor.credential,coTenants:privileged?await all(c,"SELECT id,name,joined,left_on FROM tt_household_members WHERE tenancy_id=? AND role='co_tenant' ORDER BY name,id",tenancyId):[],policies:policies.map(r=>({...r,terms:JSON.parse(r.terms)})),payments:await Promise.all((privileged?payments:[]).map(async ({current_state,...r})=>({...r,state:current_state,snapshot:JSON.parse(r.snapshot),allocations:await all(c,'SELECT * FROM tt_payment_allocations WHERE payment_id=? ORDER BY charge_id',r.id),events:await all(c,"SELECT * FROM tt_payment_events WHERE payment_id=? ORDER BY on_day,recorded_at,CASE state WHEN 'pending' THEN 0 WHEN 'returned' THEN 2 ELSE 1 END,id",r.id)}))),pendingCents:payments.filter(r=>r.current_state==='pending').reduce((n,r)=>n+r.amount_cents,0),creditCents:payments.filter(r=>r.current_state==='settled').reduce((n,r)=>n+r.credit_cents,0)}
 }
 export async function paymentCommand(c:Context,command:string,p:Row):Promise<Row|undefined>{
  if(!PAYMENT_COMMANDS.includes(command))return
@@ -33,7 +36,7 @@ export async function paymentCommand(c:Context,command:string,p:Row):Promise<Row
   insist(p.state===undefined||p.state==='pending','payment_state','Record a paper deposit as pending.')
   insist(p.payerKind==='resident'||p.payerKind==='co_tenant','payer','Choose a resident or co-tenant for a paper deposit.')
   const instrument=text(p.instrumentNumber,'Check or money order number',100)
-  const {t,key,writes,allocations}=await preparePayment(c,{...p,state:'pending'},true)
+  const {t,key,writes,allocations}=await preparePayment(c,{...p,state:'pending',paymentKey:id()},true)
   writes.push(sql(c,'INSERT INTO tt_offline_deposits(payment_id,instrument_number) VALUES(?,?)',key,instrument))
   await commit(c,writes,command,key)
   return{id:key,tenancyId:t.id,allocations,state:'pending',notice:'Pending deposit recorded. Rent remains due until bank clearance.'}
@@ -58,7 +61,7 @@ export async function paymentCommand(c:Context,command:string,p:Row):Promise<Row
 }
 /** Effective external outcomes known now, on an inclusive property-local day. Never a bank/provider assertion. */
 export async function externalFundsAsOf(c:Context,tenancyId:string,on:string){
- const rows=await all(c,"SELECT p.id,p.amount_cents,p.credit_cents,p.received_date,p.method,(SELECT e.state FROM tt_payment_events e WHERE e.payment_id=p.id AND e.on_day<=? ORDER BY e.on_day DESC,e.recorded_at DESC,CASE e.state WHEN 'pending' THEN 0 ELSE 1 END DESC LIMIT 1) AS as_of_state FROM tt_payments p WHERE p.tenancy_id=? AND p.received_date<=? ORDER BY p.received_date,p.id",on,tenancyId,on)
+ const rows=await all(c,"SELECT p.id,p.amount_cents,p.credit_cents,p.received_date,p.method,(SELECT e.state FROM tt_payment_events e WHERE e.payment_id=p.id AND e.on_day<=? ORDER BY e.on_day DESC,e.recorded_at DESC,CASE e.state WHEN 'pending' THEN 0 WHEN 'returned' THEN 2 ELSE 1 END DESC LIMIT 1) AS as_of_state FROM tt_payments p WHERE p.tenancy_id=? AND p.received_date<=? ORDER BY p.received_date,p.id",on,tenancyId,on)
  const pending=rows.filter(r=>r.as_of_state==='pending').map(r=>({id:r.id,amountCents:r.amount_cents,initiatedOn:r.received_date,method:r.method}))
  return{pending,pendingCents:pending.reduce((n,r)=>n+r.amountCents,0),creditCents:rows.filter(r=>r.as_of_state==='settled').reduce((n,r)=>n+r.credit_cents,0)}
 }

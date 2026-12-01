@@ -46,6 +46,26 @@ capability and portfolio assignments cover every property mapped to it. Existing
 journal preparation roles prepare imports and matches; existing period sign-off
 roles sign. Portal identities and API credentials cannot use the bank doors.
 
+## Paper rent deposits
+
+In **Rent & arrears**, record a check or money order using the instrument
+number as it appears in the bank evidence. The approved lease policy and
+property rules determine allocation, and the full amount must fit eligible
+resident charges. The pending deposit reserves those allocations while the
+resident's rent stays due. Staff can record a failure before clearance to
+release the reservation.
+
+Import a reviewed statement for the property's primary rent trust account.
+On a matching credit line, choose **Clear deposit** and record the evidence
+reference. The line must carry the recorded instrument number in
+`checkNumber` or, if that field is blank, `traceNumber`. Clearance posts the
+frozen allocations on the bank posting date and matches them to the line.
+On a later debit for the full amount in the same account, choose **Record
+deposit return**. The return creates dated reversals and restores rent due.
+The original receipts and both bank matches remain available. A bank line
+can be used only once, and closed months must be reopened before posting.
+Trust and refund safeguards continue to apply.
+
 Staff allocation-statement downloads also contain a cash draft derived from
 actual dated beneficiary postings: opening cash, inflows, outflows, closing cash,
 liabilities, reserve requirements, separate deposit funds and bank-review status.

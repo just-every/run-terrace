@@ -13,4 +13,4 @@ test('PAY-006: reviewed state caps, weekend and holiday grace, timely pending se
 test('PAY-009: exact independent approvals refuse changed refund sources, record one external refund with original owner effects and retain reasoned corrections and forwarding check drafts',financialJourney)
 test('PAY-010: resident statements, delivered receipts, failed-email tasks and private accessible downloads',residentStatementJourney)
 
-test('PAY-007: record paper deposits without reducing rent due',offlineDepositJourney)
+test('PAY-007: pending paper deposits, once-only bank clearance and returns preserve the original receipts',offlineDepositJourney)
