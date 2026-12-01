@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.7
+
+- Update to RER 0.2.153: an outside agent deploys with `mail.sender`'s answer in an owned 0600 `--env-file` and edits nothing. `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_RELAY_URL`, `TEXT_RELAY_URL` and `MAIL_API_KEY` are bound as given, so relay sign-in mail no longer answers `mail_unavailable` (0.1.6 dropped `MAIL_RELAY_URL`). No migrations.
+- `OPERATIONS.md` ("Where mail settings go") and `AGENTS.md` say mail settings go in the env file, never `deploy.json`.
+
 ## 0.1.6
 
 - Host Terrace with `MAIL_PROVIDER=none` and use `rer signin` for owner access.
