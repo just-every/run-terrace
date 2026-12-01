@@ -632,7 +632,7 @@ test('BOUND-004: residential only — no commercial, CAM or association-dues doo
  await siblingJourney()
  await credentialJourney()
 })
-test('PORT-001: a US company in USD, two property time zones across daylight saving and an imported AUD tenancy kept as AUD; legacy money currency unconfirmed until the owner confirms it; PAY-001 runs post each period once; PORT-002 units keep their history; WORK-013 make-ready; PORT-004 households; REPORT-001 rent roll; ACCT-009 fees; ACCT-016 recoveries; ACCT-007 vendor bills; REPORT-007 cash and vacancy scenarios; REPORT-003 dated leasing performance; REPORT-002 delinquency',async()=>{
+test('PORT-001: a US company in USD, two property time zones across daylight saving and an imported AUD tenancy kept as AUD; legacy money currency unconfirmed until the owner confirms it; PAY-001 runs post each period once; PORT-002 units keep their history; WORK-013 make-ready; PORT-004 households; REPORT-001 rent roll; ACCT-009 fees; ACCT-016 recoveries; ACCT-007 vendor bills; REPORT-007 cash and vacancy scenarios; REPORT-003 dated leasing performance',async()=>{
  const company={name:'Alder Court Property Management',officeAddress:'1840 Alder Street, Oakland, CA 94610',officeEmail:'office@example.test',officePhone:'(510) 555-0142',timeZone:'America/Los_Angeles'}
  await h.command('company.save',{...company,timeZone:'Australia/Sydney'},{status:400})
  await h.command('company.save',company)
@@ -929,8 +929,9 @@ test('PORT-001: a US company in USD, two property time zones across daylight sav
  await billsJourney()
  await scenarioJourney()
  await leasingReportJourney()
- await delinquencyJourney()
 })
+
+test('REPORT-002 and AGENT-009: date arrears, compare household options and prepare a held-safe draft',()=>delinquencyJourney())
 
 test('ROLE-002: residents, delegated contacts, joint owners and vendors see only the record a live grant names; ownership dates, assignments and revocation apply at once; document doors refuse them',()=>portalJourney())
 test('PORT-007: versioned documents are found by unit and content, restricted records and other portfolios return 404, uploads are checked, downloads recorded, backup and readable export keep the originals',async()=>{await documentJourney();await documentSecurityJourney()})

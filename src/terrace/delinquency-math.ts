@@ -46,7 +46,7 @@ export function ageReceivables(tenancy: Row, charges: Row[], receipts: Row[], ad
   const original=paid.find(x=>x.id===r.reversal_of&&!x.reversal_of&&x.charge_id===r.charge_id)
   insist(original&&r.received_date>=original.received_date&&-sum(paid.filter(x=>x.reversal_of===original.id).map(x=>x.amount_cents))<=original.amount_cents,'invalid_receivable','Refunds/reversals must match the original receipt and cannot exceed it.')
  }
- const receiptRows = paid.map(r => ({ chargeId: r.charge_id, id: r.id, date: date(r.received_date, 'Received date'), cents: r.amount_cents as number, reference: r.reference }))
+ const receiptRows = paid.map(r => ({ chargeId: r.charge_id, id: r.id, date: date(r.received_date, 'Received date'), cents: r.amount_cents as number, reference: r.reference, reversalOf: (r.reversal_of ?? null) as string | null }))
  const reductionRows = reduced.map(a => {
   insist(typeof a.at === 'string' && Number.isFinite(Date.parse(a.at)) && /(?:Z|[+-]\d{2}:\d{2})$/.test(a.at), 'invalid_receivable', 'A reduction needs a recorded instant with a time zone.')
   return { chargeId: a.charge_id, id: a.id, date: a.posting_day?date(a.posting_day,'Reduction posting day'):localDate(a.at, tenancy.time_zone), cents: a.amount_cents as number, reason: a.reason }

@@ -33,6 +33,8 @@ A new version is the next integer and cannot start before the previous version. 
 
 ## Supported calculations
 
+The arrears comparison uses `payOrQuit.value.calendarDays` from each applicable active pack. Set this field only when the reviewed period is expressed in calendar days. Terrace takes the longest applicable period for the forecast and holds the comparison if any applicable pack lacks one. Staff supply their dated cure and turnover estimates. A person reviews the applicable deadline and service requirements before issuing a notice.
+
 Disposition needs `depositRefund.value.days` (or explicit `noClaimDays` for a no-claim case), `depositItemization.value.days`, and `dispositionDelivery.value.claim`/`refund` arrays and `address` text. Supported method names are `personal_delivery`, `first_class_mail`, `certified_mail`, `electronic_with_consent`; a preview does not establish delivery consent. Days are calendar days after the explicitly recorded surrender date. Other legal triggers and deadline adjustments are not implemented.
 
 The late-fee calculator requires `fullUnpaidDays`, `basis: "monthly_rent"`, `smallStructureMaxUnits`, `smallStructureCapBp`, `largeStructureCapBp`. With two full unpaid days after the due day, the first fee day is due day + 3. The maximum fee is monthly rent × basis points, rounded down to the cent. Inputs are staff-recorded, not a verification that rent remained unpaid; no charge is posted.

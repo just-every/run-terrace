@@ -693,6 +693,12 @@
     },
     {
       "binding": "DB",
+      "name": "0119_arrears_case_holds.sql",
+      "sha256": "8fe904fd121fa15d772bd626c76f221e143db3dea1d2b78e387f318999d7ac6c",
+      "sql": "-- AGENT-009: staff-recorded case holds stay in force until explicitly cleared.\nCREATE TABLE tt_arrears_case_events (\n tenancy_id TEXT NOT NULL REFERENCES tt_tenancies(id) ON DELETE CASCADE,\n version INTEGER NOT NULL CHECK(version>0),\n state TEXT NOT NULL CHECK(state IN ('disputed','accommodation','contact_limit','cleared')),\n reference TEXT NOT NULL, recorded_at TEXT NOT NULL,\n PRIMARY KEY(tenancy_id,version)\n);\nCREATE TRIGGER tt_arrears_case_event_immutable BEFORE UPDATE ON tt_arrears_case_events\n BEGIN SELECT RAISE(ABORT,'Arrears case history is never edited'); END;\nINSERT INTO tt_role_actions(role,action)\n SELECT role,'delinquency.hold' FROM tt_role_actions WHERE action='delinquency.assign';\n"
+    },
+    {
+      "binding": "DB",
       "name": "0119_deposit_receipts.sql",
       "sha256": "4cd9e2360589a1e3188a0a1600b654f0d65c009f4f15c024af7d440d80fef50b",
       "sql": "-- ACCT-003: documentary receipts for externally received security deposits.\nCREATE TABLE tt_deposit_receipts (\n id TEXT PRIMARY KEY,\n tenancy_id TEXT NOT NULL REFERENCES tt_tenancies(id),\n property_id TEXT NOT NULL REFERENCES tt_properties(id),\n bank_id TEXT NOT NULL REFERENCES tt_operating_accounts(id),\n reference_hash TEXT NOT NULL,\n received_on TEXT NOT NULL,\n amount_cents INTEGER NOT NULL CHECK(amount_cents BETWEEN 1 AND 100000000),\n -- The opaque version ID survives lease evidence erasure. Lease text stays with the signed original.\n lease_version_id TEXT NOT NULL,\n obligation_index INTEGER NOT NULL CHECK(obligation_index>=0),\n obligation_cents INTEGER NOT NULL CHECK(obligation_cents BETWEEN amount_cents AND 100000000),\n rule_snapshot TEXT NOT NULL CHECK(json_valid(rule_snapshot)),\n rule_revision TEXT NOT NULL,\n recorded_by TEXT NOT NULL,\n recorded_at TEXT NOT NULL,\n UNIQUE(bank_id,reference_hash)\n);\nCREATE INDEX tt_deposit_receipts_tenancy ON tt_deposit_receipts(tenancy_id,received_on);\nCREATE TRIGGER tt_deposit_receipts_update BEFORE UPDATE ON tt_deposit_receipts\nBEGIN SELECT RAISE(ABORT,'Deposit receipts are immutable'); END;\nCREATE TRIGGER tt_deposit_receipts_delete BEFORE DELETE ON tt_deposit_receipts\nBEGIN SELECT RAISE(ABORT,'Deposit receipts are never deleted'); END;\nINSERT INTO tt_role_actions(role,action) VALUES\n ('portfolio_manager','deposit.record'),('bookkeeper','deposit.record');\n"
