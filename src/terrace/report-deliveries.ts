@@ -1,3 +1,4 @@
+import branding from '../branding.json'
 import {REPORT_CUSTODY_COMMANDS,reportCustody,deliveryHolds} from './report-custody'
 import type {Bindings} from '../auth.server'
 import {operatorMail} from '../mail.server.mjs'
@@ -59,7 +60,7 @@ export async function sendReportLink(c:Context,env:Bindings,d:Row){
  owner(c);await verified(c,d);await c.db.batch([authority(c,'report.delivery.send'),live(c,d),guard(c,"EXISTS(SELECT 1 FROM tt_report_deliveries WHERE id=? AND version=? AND state='uncertain' AND deleted_at IS NULL)",d.id,d.version)])
  const mail=operatorMail(env),link=env.AUTH_ORIGIN+'/portal/report?id='+encodeURIComponent(d.id)
  let outcome='unconfigured',provider:string|null=null
- if(mail)try{const result=await mail.send({deliveryId:d.id,from:env.MAIL_FROM!,to:[d.recipient],subject:'Your Terrace owner report is ready',text:'Sign in with your existing owner portal account to read your report: '+link,html:'<p>Sign in with your existing owner portal account to read your <a href="'+escape(link)+'">owner report</a>.</p>',headers:{}} as Parameters<NonNullable<typeof mail>['send']>[0]);outcome=result.status;provider=result.providerMessageId??null}catch{outcome='uncertain'}
+ if(mail)try{const result=await mail.send({deliveryId:d.id,from:env.MAIL_FROM!,to:[d.recipient],subject:`Your ${branding.name} owner report is ready`,text:'Sign in with your existing owner portal account to read your report: '+link,html:'<p>Sign in with your existing owner portal account to read your <a href="'+escape(link)+'">owner report</a>.</p>',headers:{}} as Parameters<NonNullable<typeof mail>['send']>[0]);outcome=result.status;provider=result.providerMessageId??null}catch{outcome='uncertain'}
  const next=outcome==='accepted'?'Provider accepted the link; mailbox delivery is not confirmed':['rejected','rate_limited','development','unconfigured'].includes(outcome)?'Not sent: '+outcome+'. Correct the cause, review current scope and explicitly retry':'Outcome uncertain: reconcile with the provider; never resend blindly'
  await c.db.batch([sql(c,'UPDATE tt_report_deliveries SET state=?,provider_id=?,next_action=? WHERE id=? AND version=?',outcome,provider,next,d.id,d.version),event(c,d.id,outcome,provider||'No provider message reference'),audit(c,'report.delivery.result',d.id,outcome)])
  return{outcome,notice:next}

@@ -1,3 +1,4 @@
+import branding from '../branding.json'
 import type { Bindings } from '../auth.server'
 import { operatorMail } from '../mail.server.mjs'
 import { all, allow, audit, commit, date, guard, id, insist, one, reaches, sql, tenancy, text, type Context, type Row } from './core'
@@ -77,7 +78,7 @@ export async function requestCommand(c: Context,command: string,p: Row): Promise
 }
 export async function sendRequestEmail(c: Context,env: Bindings,m: Row) {
  const mail=operatorMail(env),link=`${env.AUTH_ORIGIN}/portal/request?token=${m.token}`;let outcome='unconfigured'
- if(mail) { outcome='uncertain';try {outcome=(await mail.send({deliveryId:m.attempt,from:env.MAIL_FROM!,to:[m.to],subject:'Terrace request: '+m.title,text:`${m.title}\nSign in to your existing Terrace portal, then open this action link: ${link}\nExpires ${m.expires}. Opening does not complete the action.`,html:'',headers:{}} as Parameters<NonNullable<typeof mail>['send']>[0])).status} catch {outcome='uncertain'} }
+ if(mail) { outcome='uncertain';try {outcome=(await mail.send({deliveryId:m.attempt,from:env.MAIL_FROM!,to:[m.to],subject:`${branding.name} request: `+m.title,text:`${m.title}\nSign in to your existing Terrace portal, then open this action link: ${link}\nExpires ${m.expires}. Opening does not complete the action.`,html:'',headers:{}} as Parameters<NonNullable<typeof mail>['send']>[0])).status} catch {outcome='uncertain'} }
  await event(c,m.requestId,'mail.'+outcome,m.attempt).run()
  return {outcome,notice:outcome==='accepted'?'Mail provider accepted the request; delivery and completion are not confirmed.':'Request mail outcome: '+outcome+'. Review before any further send.'}
 }

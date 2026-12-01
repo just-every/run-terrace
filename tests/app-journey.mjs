@@ -42,9 +42,12 @@ try {
  await inspectSwitchChecklists(visitor,siteOrigin)
  const missing=await visitor.goto(siteOrigin+'/no-such-page')
  assert.equal(missing.status(),404,'a missing path is a real 404')
- assert.equal(await visitor.title(),'Not found · Terrace')
+ const branding=JSON.parse(await readFile(new URL('../src/branding.json',import.meta.url),'utf8'))
+ assert.equal(await visitor.title(),'Not found · '+branding.name)
 
  // The installed root stays the shared Lobby; the owner finishes setup and works in /app.
+ await visitor.goto(origin+'/signin')
+ const signInName=await visitor.locator('main [data-rer-name]').textContent()
  const boot=await fetch(origin+'/auth/bootstrap',{method:'POST',redirect:'manual',headers:{origin,'content-type':'application/json'},body:JSON.stringify({token:vars.SETUP_TOKEN,displayName:'Terrace owner'})})
  assert.equal(boot.status,303)
  const context=await browser.newContext({viewport:{width:1440,height:900}})
@@ -56,6 +59,8 @@ try {
  await page.getByRole('checkbox').check()
  await page.getByRole('button',{name:'Finish setup'}).click()
  await page.goto(origin+'/app')
+ const wordmark=await page.locator('.app-brand [data-rer-name]').textContent()
+ assert.deepEqual([signInName,wordmark,(await page.title()).split(' · ').at(-1)],Array(3).fill(branding.name))
  const add=page.locator('#add-tenancy form')
  await add.getByLabel('Property address').fill('Unit 2B, 1840 Alder Street, Oakland, CA 94610')
  await add.getByLabel('Property owner').fill('Okafor Family Trust')
@@ -94,11 +99,16 @@ try {
  const row=page.locator('.ledger-table tbody tr',{hasText:'RENT-OCT-2B'})
  assert.equal(await row.locator('td').allInnerTexts().then(cells=>cells.map(cell=>cell.trim()).join('|')),'Oct 1, 2026|Monthly rent|RENT-OCT-2B|$1,850.00|$1,250.00')
  assert.notEqual(await page.locator('.ledger-table thead').evaluate(el=>getComputedStyle(el).display),'none')
+ if(process.env.BRAND_SCREENSHOTS){
+  await page.evaluate(()=>document.fonts.ready)
+  await page.screenshot({path:join(process.env.BRAND_SCREENSHOTS,'terrace-1440.png')})
+ }
  await page.setViewportSize({width:390,height:844})
  assert.equal(await page.locator('.ledger-table thead').evaluate(el=>getComputedStyle(el).display),'none','the phone ledger drops the table header')
  assert.equal(await row.evaluate(el=>getComputedStyle(el).display),'grid','each phone ledger row stacks its cells')
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'the phone ledger fits 390 pixels without sideways scrolling')
  await row.getByText('$1,250.00').waitFor()
+ if(process.env.BRAND_SCREENSHOTS)await page.screenshot({path:join(process.env.BRAND_SCREENSHOTS,'terrace-390.png')})
 
  // The existing work, move-in and data/access forms remain on their tabs.
  for(const [tab,command] of [['work','inspection.create'],['import','import.preview'],['settings','data.restore']]){
