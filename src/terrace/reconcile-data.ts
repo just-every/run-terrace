@@ -37,3 +37,52 @@ export async function requireBankSignoffs(c:Context,month:string){
  for(const a of accounts){const s=await one(c,'SELECT * FROM tt_reconcile_statements WHERE bank_id=? AND from_day=? AND to_day=?',a.id,month+'-01',to);insist(s,'bank_reconciliation','Every designated account needs a complete monthly bank reconciliation.',409);insist((await reconciliation(c,s)).currentSignoff,'bank_reconciliation','Bank exceptions or changed books require a fresh balanced sign-off.',409)}
  return epochGuard(c,version)
 }
+
+type TaxCash = {
+ journalId: string; originalId: string | null; day: string; originalDay: string | null; propertyId: string | null
+ ownerId: string; vendorId: string | null; reference: string; originalReference: string | null
+ cents: number; statementId: string | null; matchId: string | null
+}
+
+// Start from cash postings. A bank match is evidence for a posting, never a second payment.
+export function taxCash(c: Context, from: string, through: string) {
+ return all<TaxCash>(c, `
+  WITH cash AS (
+   SELECT j.id AS journalId,j.reversal_of AS originalId,j.day,j.property_id AS propertyId,
+     j.owner_key AS ownerId,j.vendor_id AS vendorId,j.reference,
+     original.day AS originalDay,original.reference AS originalReference,
+     SUM(l.debit_cents-l.credit_cents) AS cents,s.id AS statementId,m.id AS matchId
+   FROM tt_journal j JOIN tt_journal_lines l ON l.id=j.id AND l.account='cash'
+   LEFT JOIN tt_journal original ON original.id=j.reversal_of
+   LEFT JOIN tt_receipt_reversals returned ON j.source_kind='receipt_reversal' AND returned.id=j.source_id
+   LEFT JOIN tt_financial_recordings refunded ON j.source_kind='refund' AND refunded.id=j.source_id
+   LEFT JOIN tt_receipts receipt ON receipt.id=CASE WHEN j.source_kind='receipt' THEN j.source_id ELSE COALESCE(returned.receipt_id,refunded.receipt_id) END
+   LEFT JOIN tt_charges charge ON charge.id=receipt.charge_id
+   LEFT JOIN tt_trust_allocations a ON a.journal_id=j.id
+   LEFT JOIN tt_reconcile_sources x ON x.bank_id=a.bank_id AND x.source_key='journal:'||j.id
+   LEFT JOIN tt_reconcile_matches m ON m.id=x.match_id AND m.bank_id=a.bank_id
+   LEFT JOIN tt_reconcile_statements s ON s.id=m.statement_id AND s.bank_id=a.bank_id
+   WHERE j.day BETWEEN ? AND ? AND j.fund='operating' AND (
+    (j.source_kind IN ('receipt','receipt_reversal','refund') AND charge.id IS NOT NULL AND charge.tax_rule_id IS NULL)
+    OR j.source_kind='hap_receipt'
+    OR (j.vendor_id IS NOT NULL AND (
+     COALESCE(original.source_kind,j.source_kind)='vendor_expense'
+     OR (COALESCE(original.source_kind,j.source_kind)='journal' AND EXISTS (
+      SELECT 1 FROM tt_journal_lines p WHERE p.id=COALESCE(original.id,j.id) AND p.account='payable' AND p.debit_cents>0
+       AND json_array_length(COALESCE(original.lines,j.lines))=2
+     ))
+    ))
+   )
+   GROUP BY j.id HAVING cents<>0
+  )
+  SELECT * FROM cash ORDER BY day,journalId`, from, through)
+}
+
+export const taxBalanceForwards = (c: Context, year: number) => all<{
+ id: string; ownerId: string | null; vendorId: string | null; propertyId: string | null
+ day: string; reference: string; cents: number
+}>(c, `
+ SELECT f.id,f.owner_id AS ownerId,f.vendor_id AS vendorId,f.property_id AS propertyId,m.cutover_day AS day,f.reference,
+   CASE f.kind WHEN 'vendor_ytd' THEN f.reportable_cents ELSE f.income_cents END AS cents
+ FROM tt_migration_forwards f JOIN tt_migrations m ON m.id=f.migration_id
+ WHERE f.year=? AND f.kind IN ('vendor_ytd','owner_ytd') ORDER BY m.cutover_day,f.id`, year)

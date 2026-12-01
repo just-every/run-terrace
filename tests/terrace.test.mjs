@@ -6,6 +6,7 @@ import {journey as cardJourney} from './card-payments.mjs'
 import {journey as actionRequestJourney} from './action-requests.mjs'
 import {journey as statementJourney} from './statements.mjs'
 import {journey as reconcileJourney} from './reconcile.mjs'
+import {journey as yearEndReviewJourney} from './year-end-review.mjs'
 import {journey as agentWorkloadJourney} from './agent-workloads.mjs'
 import {journey as reportScheduleJourney} from './report-schedules.mjs'
 import {journey as financialReportJourney} from './financial-reports.mjs'
@@ -939,6 +940,7 @@ test('ACCT-006: reviewed bank imports, exact matching, outstanding items and gua
 
 test('ACCT-012: staff cash drafts preserve opening cash, ownership periods, liabilities and separate deposits',statementJourney)
 test('AGENT-008: scoped workloads ignore document instructions, retain human approval, stop revoked queued bookings and cancel follow-ups',agentWorkloadJourney)
+test('ACCT-014: January 1099 review downloads bank-matched owner and vendor totals with evidence and exceptions',yearEndReviewJourney)
 test('ACCT-013: cash and accrual statements reconcile unpaid rent and bills, settlement timing and immutable scoped source drills',financialReportJourney)
 
 test('REPORT-006: reviewed owner links enforce send approval, live scope, frozen portal fields, archive isolation and audited hold-aware deletion',reportScheduleJourney)

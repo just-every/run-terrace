@@ -1,6 +1,9 @@
 {
   "version": "0.1.8",
   "publicReleaseNotes": "The signed-in header, resident and applicant portals, browser titles and the installation's email subjects use the installation name from src/branding.json, not Terrace. Long names wrap. Pins @runeditrun/rer 0.2.159.",
+  "contractChanges": {
+    "ACCT-014": "Missing to partial. The company-wide January payee review and CSV trace bank-matched USD receipts and vendor payments and flag missing W-9s and reconciliation evidence. The ACCT-014 public-door journey covers duplicate evidence and unpaid bills."
+  },
   "migrations": [],
   "breaking": false,
   "agentUpdateInstructions": "Back up the installation and preserve src/branding.json when updating to the tagged source. Rebuild with the pinned RER toolchain. This patch has no database migrations.",

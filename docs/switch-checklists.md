@@ -3212,7 +3212,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Form 1099 filing and tracking remains a named gap: no current passed Terrace replacement acceptance qualifies the documented actor, public door, prerequisites and outcome. Product boundaries and partner referrals do not remove the workflow.
 
-**Related replacements:** [ACCT-014](#clause-acct-014) (missing)
+**Related replacements:** [ACCT-014](#clause-acct-014) (partial)
 
 **Official source:** [bu-platform](https://www.buildium.com/features/), captured 2026-11-05; section “Accounting & Payments”, [capture](switch-checklist-sources/bu-platform.txt) line 142.
 
@@ -4062,7 +4062,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-014](#clause-acct-014) (missing)
+**Related replacements:** [ACCT-014](#clause-acct-014) (partial)
 
 **Official source:** [bu-tax](https://www.buildium.com/features/1099-efiling/), captured 2026-11-05; section “Owner and vendor tax filing”, [capture](switch-checklist-sources/bu-tax.txt) line 70.
 
@@ -4072,7 +4072,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-014](#clause-acct-014) (missing)
+**Related replacements:** [ACCT-014](#clause-acct-014) (partial)
 
 **Official source:** [bu-tax](https://www.buildium.com/features/1099-efiling/), captured 2026-11-05; section “Owner and vendor tax filing”, [capture](switch-checklist-sources/bu-tax.txt) line 70.
 
@@ -4082,7 +4082,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-014](#clause-acct-014) (missing)
+**Related replacements:** [ACCT-014](#clause-acct-014) (partial)
 
 **Official source:** [bu-tax](https://www.buildium.com/features/1099-efiling/), captured 2026-11-05; section “Owner and vendor tax filing”, [capture](switch-checklist-sources/bu-tax.txt) line 72.
 
@@ -4092,7 +4092,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-014](#clause-acct-014) (missing)
+**Related replacements:** [ACCT-014](#clause-acct-014) (partial)
 
 **Official source:** [bu-tax](https://www.buildium.com/features/1099-efiling/), captured 2026-11-05; section “Owner and vendor tax filing”, [capture](switch-checklist-sources/bu-tax.txt) line 77.
 
@@ -4102,7 +4102,7 @@ Documented in [Scheduled report portal delivery · bu-scheduled-help-02](#schedu
 
 **Gap:** Current related clauses do not establish the same documented actor, public door, prerequisites and outcome; passed replacement acceptance remains unqualified.
 
-**Related replacements:** [ACCT-014](#clause-acct-014) (missing)
+**Related replacements:** [ACCT-014](#clause-acct-014) (partial)
 
 **Official source:** [bu-tax](https://www.buildium.com/features/1099-efiling/), captured 2026-11-05; section “Owner and vendor tax filing”, [capture](switch-checklist-sources/bu-tax.txt) line 79.
 
@@ -4428,7 +4428,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-014](#clause-acct-014) (missing)
+**Related replacements:** [ACCT-014](#clause-acct-014) (partial)
 
 **Official source:** [rm-accounting](https://www.rentmanager.com/accounting/), captured 2026-11-05; section “Tax Tools”, [capture](switch-checklist-sources/rm-accounting.txt) line 158.
 
@@ -4718,7 +4718,7 @@ Documented in [Scheduled reports · rm-schedules-01](#scheduled-reports-rm-sched
 
 **Gap:** Same-capability replacement acceptance is unqualified for this documented workflow; inspect the current clause evidence and remaining gaps.
 
-**Related replacements:** [ACCT-014](#clause-acct-014) (missing)
+**Related replacements:** [ACCT-014](#clause-acct-014) (partial)
 
 **Official source:** [rm-reports](https://www.rentmanager.com/reporting/), captured 2026-11-05; section “Over 450 Pre-Defined Reports”, [capture](switch-checklist-sources/rm-reports.txt) line 120.
 
@@ -8237,11 +8237,11 @@ Acceptance source SHA-256: `99a65c77222cf8a1a980e1bdadaf81f2c35fc667326db3708ef9
 
 ### Clause ACCT-014
 
-**Prepare and file owner and vendor 1099s — missing.**
+**Prepare and file owner and vendor 1099s — partial.**
 
-**Evidence:** No executed evidence.
+**Evidence:** `tests/year-end-review.mjs` January journey: company-wide staff page and CSV with one row per payee, reconciled USD amounts and source IDs, duplicate evidence counted once, unpaid bills excluded, W-9 and reconciliation exceptions visible.
 
-**Remaining clause gap:** W-9, reportable payment calculation, Nelco filing and correction workflows are absent.
+**Remaining clause gap:** W-9 and TIN custody and validation, applicable-year payer and payee classification and thresholds, complete imported and native tie-out, form generation and corrections, Nelco submission, recipient delivery and filing outcome tracking remain open.
 
 Acceptance source SHA-256: `ffbd4464717d9eda82a55e4638090c8d0e6598bf020423767a32bf7b5050982a`.
 

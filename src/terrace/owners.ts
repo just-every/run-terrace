@@ -11,6 +11,9 @@ import { endSessions } from './portal-session'
 import { ownerExpenses } from './bills'
 
 const W9 = ['requested', 'received']
+
+export const ownerTaxPayees = (c: Context) => all<{id: string; name: string; w9: string}>(c,
+ 'SELECT id,legal_name AS name,w9_status AS w9 FROM tt_owners ORDER BY legal_name,id')
 /** "60" or "33.33" percent -> basis points; never rounded. */
 export function basisPoints(v: unknown, label: string) {
  const s = text(String(v ?? ''), label, 6)

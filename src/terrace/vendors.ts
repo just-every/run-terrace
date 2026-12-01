@@ -5,6 +5,10 @@
 import { all, cents, commit, date, email, guard, id, insist, allow, one, sql, tenancy, text, type Context, type Row } from './core'
 import { endSessions } from './portal-session'
 
+export const vendorTaxPayees = (c: Context) => all<{id: string; name: string; w9: string; eligible1099: number | null}>(c, `
+ SELECT v.id,v.name,v.w9,d.eligible_1099 AS eligible1099
+ FROM tt_vendors v LEFT JOIN tt_migration_vendor_details d ON d.vendor_id=v.id ORDER BY v.name,v.id`)
+
 export const TRADES = ['plumbing','electrical','hvac','appliance','roofing','locksmith','pest control','cleaning','general'] as const
 const list = (v: unknown, label: string) => {
  const items = (Array.isArray(v) ? v : String(v ?? '').split(',')).map(x => String(x).trim()).filter(Boolean)

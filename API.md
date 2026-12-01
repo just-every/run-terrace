@@ -495,3 +495,30 @@ Every requested analysis recomputes from current native records and returns
 prospect cases are omitted. The door creates no workload, proposal, approval,
 financial entry or provider request. See [Operating-risk observations](docs/operating-risks.md)
 for source cohorts, duplicate exclusions and the remaining product boundary.
+
+## Year-end 1099 review
+
+Open **Properties → Year-end 1099 review** at `/app?tab=1099-review`.
+`GET /api/1099-review` returns the current review as JSON. Add `format=csv`
+to download a private CSV with one row per registered owner or vendor.
+Both default to the previous calendar year in the company office time zone.
+An optional `year` must name a completed four-digit year. The signed-in owner
+and bookkeepers and accountants with all-portfolio access can read and export.
+Each read and download is audited.
+
+Amounts are signed USD cents on recorded posting dates. The reportable review
+total uses owner allocations of bank-matched operating receipts, including
+housing assistance and cash corrections, and bank-matched recorded vendor
+expenses and payable settlements. Tax receipts and unpaid vendor bills are
+excluded. Reconciliation statement and match IDs trace each matched posting.
+Identical vendor cash evidence for the same payee, property, owner allocation,
+posting day, external reference and amount is counted once. The journal IDs
+of the other copies remain visible.
+
+Unmatched payments, imported balances and amounts for vendors recorded as
+ineligible go into the amount awaiting review. Imported owner income and
+vendor reportable balances require a separate incumbent and cutover tie-out.
+Unattributed cash is flagged on the page and in JSON. The CSV contains the
+registered payee rows. W-9 status is the current directory status. The review
+uses no form originals, tax identifiers or payment account details. Use it
+for accountant review of classification and filing thresholds.
