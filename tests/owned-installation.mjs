@@ -21,11 +21,11 @@ async function openOwner(server){
  const page=await context.newPage();await page.goto(server.open);await page.waitForURL(u=>u.pathname==='/setup'||u.pathname==='/app')
  return {context,page}
 }
-async function picture(page,name){
+async function picture(page,name,{fullPage=true}={}){
  for(const [width,height]of [[1440,900],[390,844]]){
   await page.setViewportSize({width,height})
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' fits '+width)
-  if(screenshots)await page.screenshot({path:join(screenshots,`${name}-${width}.png`),fullPage:true})
+  if(screenshots)await page.screenshot({path:join(screenshots,`${name}-${width}.png`),fullPage})
  }
  await page.setViewportSize({width:1440,height:900})
 }
@@ -113,7 +113,10 @@ try {
  const guides=await docs.locator('.guide-nav a').evaluateAll(links=>links.map(a=>new URL(a.href).pathname))
  for(const path of guides){
   assert.equal((await docs.goto(active.site+path)).status(),200)
-  await picture(docs,path==='/docs/upgrades'?'upgrade-guide':'docs-'+(path.split('/').at(-1)||'index'))
+  // The reference pages are too tall for a single Chromium capture. Their
+  // complete document widths are still checked at each viewport.
+  const fullPage=path!=='/docs/switch-checklists'&&path!=='/docs/api'
+  await picture(docs,path==='/docs/upgrades'?'upgrade-guide':'docs-'+(path.split('/').at(-1)||'index'),{fullPage})
  }
  await docs.close()
  const privateKey=new URL(active.open).hash.slice(1),sentinel=randomBytes(32).toString('hex')
