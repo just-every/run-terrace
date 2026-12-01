@@ -21,6 +21,7 @@ rer export --output "$(cd ../terrace-backups && pwd)/terrace.rer"
 ```
 
 The pinned CLI exports the local store. Use the signed-in backup button for hosted data.
+Relative CLI outputs in the checkout's `exports/` directory are Git-ignored.
 
 ## Restore in the browser
 

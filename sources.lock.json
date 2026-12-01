@@ -93,7 +93,7 @@
       "executable": false
     },
     ".gitignore": {
-      "sha256": "682aa8659b40592ed8cb3bf7ca5cb74ae3ed49eb5e3a7f0f175fb0aa561e3e90",
+      "sha256": "dea40c515f12e0217b49782c4b09c910b8a6e9abe1f99c95633d20bed8770fa2",
       "executable": false
     },
     ".node-version": {
@@ -153,7 +153,7 @@
       "executable": false
     },
     "docs/adapting-terrace.md": {
-      "sha256": "4565d72212cf6eb952618d0cee46c12fb68d5555715d1841277d38a7bb5a0218",
+      "sha256": "53f307046bc4e8b9cdb91714d25203c763c4ae26b9cd299660f7161060aa9790",
       "executable": false
     },
     "docs/agent-door-adoption.md": {
@@ -165,7 +165,7 @@
       "executable": false
     },
     "docs/backup-and-restore.md": {
-      "sha256": "afd08ff1d44333d71cebb1c81da0b4bba6e5f2e25c980f8a23855070caf2408e",
+      "sha256": "9825af9685f7635fb052f9ef26f6a1bb6a2988914efdff1543a1a0f7a357cb82",
       "executable": false
     },
     "docs/bank-reconciliation.md": {
@@ -481,7 +481,7 @@
       "executable": false
     },
     "docs/upgrades.md": {
-      "sha256": "9a189ff30ec5fdb150d8c8deae37f6374e59f253dbd6fe503d8e126b5794fdce",
+      "sha256": "b64c7407f0e415ff9daa3e91b16922582bce24778a8043b255ccc1d577dbd97c",
       "executable": false
     },
     "edition.json": {
@@ -501,7 +501,7 @@
       "executable": false
     },
     "examples/atlas-robotics/README.md": {
-      "sha256": "4f54828e0afd263887cd74816d3561385eec5aff9c17341c668c9a126fe0bcf1",
+      "sha256": "2b557dbe2692330669ff55ad044238e484ae4ad1b4b8ebf15cacdeeca03b53bc",
       "executable": false
     },
     "examples/atlas-robotics/renewal-template.json": {

@@ -25,6 +25,8 @@ live installation. Keep the Worker, D1 and project identifiers unchanged.
    dependency/provider changes. Merge that chosen commit with
    `git merge --no-edit COMMIT`. Resolve conflicts individually; do not discard
    your installed edits or overwrite private configuration.
+   Regenerate and check the edition source lock after resolving source edits.
+   Use the commands in [Adapt Terrace](adapting-terrace.md#preserve-adaptations-through-an-upgrade).
 5. Run `rer dev` in the same review checkout. It installs the declared lockfile
    and applies forward migrations to the restored data. Sign in with that
    installation's private `RER_OPEN` link and compare the tenancy, ledger,

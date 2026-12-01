@@ -95,3 +95,15 @@ backup's source commit. Restore the data there before merging. Compare a
 known value and filtered CSV, the installed brand, and the workflow's next
 action before and after the merge. Source and private settings require
 separate custody alongside the data archive.
+
+The edition source lock tracks branding and other committed files. After
+reviewing the merge and staging intentional edits, regenerate it with
+`node scripts/edition-authoring/cli.mjs lock` and run
+`node scripts/edition-authoring/cli.mjs check` before committing.
+
+If your adaptation needs a database table, add a forward migration in
+`migrations/core/` and preserve the files already applied. Review
+`src/terrace/archive-policy.mjs` for records or columns that must stay with
+the installation. Confirm the new table and its intended columns in the
+archive manifest, and test restoring at the source revision before applying
+the upgrade in the review checkout.
