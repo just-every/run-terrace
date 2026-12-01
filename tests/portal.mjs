@@ -109,7 +109,7 @@ export async function journey({inspect,revokeDelegate,assets=false}={}){
    {unit:'4C',state:'vacant',contractRentCents:null,currency:null,cadence:null,collections:[]},
   ]}
   const picker=await body('owner1','/portal/owner')
-  assert.match(picker,/<form method="get" action="\/portal\/owner"><label>Property<select name="propertyId" required>/)
+  assert.match(picker,/<form method="get" action="\/portal\/owner"><label><span id="occupancy-property-label">Property<\/span><select name="propertyId" aria-labelledby="occupancy-property-label" required>/)
   assert.match(picker,/<input type="date" name="asOf"/)
   assert.ok(picker.includes(np.id)&&!picker.includes(sp.id),'the property picker lists only owned properties')
   const snapshotPage=await body('owner2',occupancyPath('2026-09-30',np.id,'/portal/owner'))

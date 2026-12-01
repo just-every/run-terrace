@@ -4813,7 +4813,7 @@
       "executable": false
     },
     "src/terrace/portal-view.ts": {
-      "sha256": "95961e49706a27bc3b85f74db7ea0ea60ad658465cc1423b1d5728907f3ccaa3",
+      "sha256": "1ad2f705c385f0ffe1e729dd05c209122ba864ea9a8d4c576af371868af5cb12",
       "executable": false
     },
     "src/terrace/portal.ts": {
@@ -5393,7 +5393,7 @@
       "executable": false
     },
     "tests/financial-actions.mjs": {
-      "sha256": "a21e200ed6136b5f59695a0e3850471319096b3a2eb894bb429f8ffcafae2fc8",
+      "sha256": "330b668dececd0a5ddf03e28f1cb839e62d3af1b5a53deae57db6ff5ad52f555",
       "executable": false
     },
     "tests/financial-reports-browser.mjs": {
@@ -5569,7 +5569,7 @@
       "executable": false
     },
     "tests/portal.mjs": {
-      "sha256": "5f036ef951bd2015d02d7fff62149075e551e5281b220860b4e95ce13335e319",
+      "sha256": "c4095f9c7b77d4781952db248ad4126f3e29081f5292b6a39e2e51ca45e65737",
       "executable": false
     },
     "tests/professional-referrals-browser.mjs": {

@@ -34,7 +34,7 @@ type OwnerOccupancy = Awaited<ReturnType<typeof ownerOccupancy>>
 function occupancySection(properties: Row[], occupancy: OwnerOccupancy) {
  if (!properties.length) return ''
  const options = properties.map(p => `<option value="${e(p.id)}"${p.id === occupancy?.propertyId ? ' selected' : ''}>${e(p.name)} · ${e(p.address)}</option>`).join('')
- const filters = `<form method="get" action="/portal/owner"><label>Property<select name="propertyId" required>${options}</select></label><label>As of date<input type="date" name="asOf" value="${e(occupancy?.asOf)}" required></label><button type="submit">View occupancy and rent</button></form>`
+ const filters = `<form method="get" action="/portal/owner"><label><span id="occupancy-property-label">Property</span><select name="propertyId" aria-labelledby="occupancy-property-label" required>${options}</select></label><label>As of date<input type="date" name="asOf" value="${e(occupancy?.asOf)}" required></label><button type="submit">View occupancy and rent</button></form>`
  if (!occupancy) return `<section><h2>Occupancy and rent</h2><p>Choose a date within one of your ownership periods above.</p>${filters}</section>`
  const rows = occupancy.units.map(u => {
   const state = u.state === 'occupied' ? 'Occupied' : 'Vacant'

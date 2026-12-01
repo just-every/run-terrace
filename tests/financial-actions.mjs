@@ -85,7 +85,7 @@ async function roundingJourney(){
   assert.deepEqual([...totals].sort(),[[owners[0].id,4],[owners[1].id,1],[owners[2].id,1]].sort(),'repeated small refunds exhaust each original owner allocation exactly, never overdraw it')
   await h.stepUp()
   for(const [i,n] of ['A','B','C'].entries()){
-   const email='rounding-'+n+'@example.test'
+   const email='rounding-'+n.toLowerCase()+'@example.test'
    await h.command('portal.invite',{kind:'owner',ownerId:owners[i].id,email,displayName:'Rounding '+n,source:'Refund review'})
    const cookie=await h.portalSignIn(email),snapshot=async asOf=>{
     const response=await h.request('/portal/api/owner-occupancy?'+new URLSearchParams({propertyId:p.id,asOf}),{as:cookie})
