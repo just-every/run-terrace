@@ -952,6 +952,10 @@
       "sha256": "01c3e649a75c2124643b7ddc6ea9971109ebb5a561c1f7924fff67d0ab91bf06",
       "executable": false
     },
+    "migrations/core/0119_lease_drafts.sql": {
+      "sha256": "7129cd2acd51213f1a6385a1a4929bf371197ab09556739c7181d4be040e2d1f",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "d9ae36e9db2e9bd75e88a78688c3a94155aec155ce7213160ebfd101c93ff3c5",
       "executable": false
@@ -1001,7 +1005,7 @@
       "executable": false
     },
     "public/app/pages.css": {
-      "sha256": "bda943ea4aa7e930a3cf69760d4d218e91345d11cf122da5f0567e98d8b11c4b",
+      "sha256": "0f7721ef4c23eb2693f2c8bb7305a9218ddbbfca673f46084556bebdf8779670",
       "executable": false
     },
     "public/app/record-media.js": {
@@ -4173,7 +4177,7 @@
       "executable": false
     },
     "src/terrace/api.ts": {
-      "sha256": "dedf9ec7fe08ea004471c182b2ad4da45c35a4155dce8eff55175b912722b3fd",
+      "sha256": "f483ad2284b976622c3c9e51464db28e5f6843ff2a3d79cac96179c102d0e7ae",
       "executable": false
     },
     "src/terrace/application-access.ts": {
@@ -4197,11 +4201,11 @@
       "executable": false
     },
     "src/terrace/application-view.ts": {
-      "sha256": "9f668311b1074c6795711c5a5a3435a2d221b3a97f05ef5e5d55ce87a9060a42",
+      "sha256": "48b8d72711938dc0a38b7a288bf5bf6f5a6e5f7a7610c72e4c74dd60b1708d6f",
       "executable": false
     },
     "src/terrace/applications.ts": {
-      "sha256": "ff92c16368b54257f4cec8e946b7d48e8fd448c3462129e9e26d20160a62f4ee",
+      "sha256": "e42021fc7eebaca83f892018c3bb01689eac172c9cce86aad90cea216e9b2874",
       "executable": false
     },
     "src/terrace/appointments-view.ts": {
@@ -4413,7 +4417,7 @@
       "executable": false
     },
     "src/terrace/dual-control.ts": {
-      "sha256": "7047c1b5f5dc7c8d20b794c33016c13b7d2e4d5dac66126d65c7b6e75bec0df4",
+      "sha256": "8bdcc5b3a25eede539b88c4b7a7ea42d8a6f5ff6a688d0cce98424c79441be3c",
       "executable": false
     },
     "src/terrace/emergencies.ts": {
@@ -4608,6 +4612,18 @@
       "sha256": "f5b266f85efdb32153b1cd9bf69848b13caa9f9ec08e7566a4f31dd9a2ad8cfb",
       "executable": false
     },
+    "src/terrace/lease-draft-input.ts": {
+      "sha256": "d230c44c28fd4788605aeed68e33e9888ba1c007056473e868d26974835b712b",
+      "executable": false
+    },
+    "src/terrace/lease-draft-repository.ts": {
+      "sha256": "9a608ab2e25d9b7b2b32279863166b653b2b08f03518e41453ef3dc930495bcd",
+      "executable": false
+    },
+    "src/terrace/lease-drafts.ts": {
+      "sha256": "3153f251bfc1c77245c8756325e8fa2e0f2f90777acfc068b20e33d4ae996d64",
+      "executable": false
+    },
     "src/terrace/lease-input.ts": {
       "sha256": "2c88da85f032280810cc77f94aae3756bb6bd9589a9731880bbe78b7a25ef236",
       "executable": false
@@ -4633,7 +4649,7 @@
       "executable": false
     },
     "src/terrace/leasing-view.ts": {
-      "sha256": "b85110a702dbf339ab68fca247955c8595c1ea5c0ee5754d2f57dc6e1b8130c1",
+      "sha256": "bdc46f369701843f6dbfda118f6dd43b353838ee3f0d78da0b69ab903b6246d7",
       "executable": false
     },
     "src/terrace/ledger-view.ts": {
@@ -4985,7 +5001,7 @@
       "executable": false
     },
     "src/terrace/rule-sources.ts": {
-      "sha256": "0fa958eaccb6c6e6bd88ed76c146a2d12e9a94f697e6841e4652790dd32fa2c6",
+      "sha256": "004573f6afba6b25b26d2d4e6b5af9747472620c0200f91a831b86acb788c0b0",
       "executable": false
     },
     "src/terrace/rule-view.ts": {
@@ -5468,6 +5484,10 @@
       "sha256": "ef8cd861d74986d4ba572734794cba02409c550d158afe146c72f5c8673f4924",
       "executable": false
     },
+    "tests/lease-drafts.mjs": {
+      "sha256": "ae06c4e0e1820e3152f5b72ffe08b4cfcbb271012bdfa00e36630a627ad2ef77",
+      "executable": false
+    },
     "tests/leases.mjs": {
       "sha256": "afb5de3207aef93fbc8aff3b05ca194e733c57a22a472e4ac2cafbc2c2cdc39e",
       "executable": false
@@ -5697,7 +5717,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "5ddf92f5b0292942178676060355afb5973e4150ed4afe8298789038a4c40860",
+      "sha256": "40a7e3a501b50633f0c958cc05ef5d635d45c8882100aba6f26bc9696aa851cd",
       "executable": false
     },
     "tests/trust-browser.mjs": {
