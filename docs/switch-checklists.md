@@ -8239,7 +8239,7 @@ Acceptance source SHA-256: `99a65c77222cf8a1a980e1bdadaf81f2c35fc667326db3708ef9
 
 **Prepare and file owner and vendor 1099s — partial.**
 
-**Evidence:** `tests/year-end-review.mjs` January journey: company-wide staff page and CSV with one row per payee, reconciled USD amounts and source IDs, duplicate evidence counted once, unpaid bills excluded, W-9 and reconciliation exceptions visible.
+**Evidence:** `tests/year-end-review.mjs` January journey: company-wide staff page and CSV with one row per payee, bank dates and source IDs, separate bank-confirmed payments retained, redundant journal evidence counted once, unpaid bills excluded, W-9 and reconciliation exceptions visible, and payments matched across years held for review.
 
 **Remaining clause gap:** W-9 and TIN custody and validation, applicable-year payer and payee classification and thresholds, complete imported and native tie-out, form generation and corrections, Nelco submission, recipient delivery and filing outcome tracking remain open.
 

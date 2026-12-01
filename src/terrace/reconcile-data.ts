@@ -41,7 +41,7 @@ export async function requireBankSignoffs(c:Context,month:string){
 type TaxCash = {
  journalId: string; originalId: string | null; day: string; originalDay: string | null; propertyId: string | null
  ownerId: string; vendorId: string | null; reference: string; originalReference: string | null
- cents: number; statementId: string | null; matchId: string | null
+ cents: number; statementId: string | null; matchId: string | null; bankDay: string | null
 }
 
 // Start from cash postings. A bank match is evidence for a posting, never a second payment.
@@ -51,7 +51,8 @@ export function taxCash(c: Context, from: string, through: string) {
    SELECT j.id AS journalId,j.reversal_of AS originalId,j.day,j.property_id AS propertyId,
      j.owner_key AS ownerId,j.vendor_id AS vendorId,j.reference,
      original.day AS originalDay,original.reference AS originalReference,
-     SUM(l.debit_cents-l.credit_cents) AS cents,s.id AS statementId,m.id AS matchId
+     SUM(l.debit_cents-l.credit_cents) AS cents,s.id AS statementId,m.id AS matchId,
+     (SELECT json_extract(value,'$.day') FROM json_each(s.lines) WHERE json_extract(value,'$.key')=m.bank_key) AS bankDay
    FROM tt_journal j JOIN tt_journal_lines l ON l.id=j.id AND l.account='cash'
    LEFT JOIN tt_journal original ON original.id=j.reversal_of
    LEFT JOIN tt_receipt_reversals returned ON j.source_kind='receipt_reversal' AND returned.id=j.source_id
@@ -67,9 +68,9 @@ export function taxCash(c: Context, from: string, through: string) {
     OR j.source_kind='hap_receipt'
     OR (j.vendor_id IS NOT NULL AND (
      COALESCE(original.source_kind,j.source_kind)='vendor_expense'
-     OR (COALESCE(original.source_kind,j.source_kind)='journal' AND EXISTS (
-      SELECT 1 FROM tt_journal_lines p WHERE p.id=COALESCE(original.id,j.id) AND p.account='payable' AND p.debit_cents>0
-       AND json_array_length(COALESCE(original.lines,j.lines))=2
+     OR (COALESCE(original.source_kind,j.source_kind)='journal' AND NOT EXISTS (
+      SELECT 1 FROM tt_journal_lines p WHERE p.id=COALESCE(original.id,j.id)
+       AND NOT ((p.account='payable' AND p.debit_cents>0) OR (p.account='cash' AND p.credit_cents>0))
      ))
     ))
    )

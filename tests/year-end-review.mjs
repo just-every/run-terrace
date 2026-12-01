@@ -32,28 +32,38 @@ export async function journey({assets=false,inspect}={}) {
   const charge = await h.command('rent.charge',{tenancyId:rental.id,dueDate:'2026-12-01',amount:'1250.00',description:'December rent',reference:'Rent December 2026'})
   const receipt = await h.command('rent.receipt',{chargeId:charge.id,receivedDate:'2026-12-05',amount:'1250.00',reference:'December rent receipt'})
   const receiptJournal = (await (await h.request('/api/journal')).json()).entries.find(row=>row.source_id===receipt.id)
-  // This second path re-records the same external payment. Only the bank-matched posting contributes.
-  const payment = (day,amount,reference,kind='vendor_expense') => h.command('journal.post',{
+  const payment = (day,amount,reference,kind='vendor_expense',split=false) => h.command('journal.post',{
    propertyId:property.id,ownerId:owner.id,vendorId:paid.id,kind,day,reference,
-   lines:[{account:kind==='journal'?'payable':'expense',debit:amount,credit:0},{account:'cash',debit:0,credit:amount}],
+   lines:split
+    ? [{account:'payable',debit:amount/2,credit:0},{account:'payable',debit:amount/2,credit:0},{account:'cash',debit:0,credit:amount}]
+    : [{account:kind==='journal'?'payable':'expense',debit:amount,credit:0},{account:'cash',debit:0,credit:amount}],
   })
   await h.command('journal.post',{
    propertyId:property.id,ownerId:owner.id,kind:'contribution',day:'2026-11-30',reference:'Owner reserve contribution',
-   lines:[{account:'cash',debit:100000,credit:0},{account:'contribution',debit:0,credit:100000}],
+   lines:[{account:'cash',debit:150000,credit:0},{account:'contribution',debit:0,credit:150000}],
   })
   const posted = await payment('2026-12-20',72500,'Vendor payment ACH-773')
   const duplicate = await payment('2026-12-20',72500,'Vendor payment ACH-773','journal')
+  const otherPayment = await payment('2026-12-20',72500,'Vendor payment ACH-773','journal',true)
   const outstanding = await payment('2026-12-30',13000,'Vendor payment Check-219')
+  const clearedInJanuary = await payment('2026-12-31',2500,'Vendor payment Check-220')
   const january = await payment('2027-01-04',4000,'Vendor payment ACH-775')
-  // Keep the duplicate and outstanding payment in the journal but only link known evidence to the bank.
-  const csv = 'id,date,amount,description\nrent,2026-12-05,1250.00,December rent\nrepair,2026-12-20,-725.00,Recorded vendor payment\n'
-  const input = {bankId:bank.id,from:'2026-12-01',to:'2026-12-31',opening:'0.00',closing:'525.00',format:'csv',reviewed:'on',reference:'December reviewed bank statement',file:new File([csv],'december.csv')}
+  // The bank confirms two payments with identical journal metadata. The third posting has no bank evidence.
+  const csv = 'id,date,amount,description\nrent,2026-12-05,1250.00,December rent\nrepair,2026-12-20,-725.00,First vendor payment\nrepair-2,2026-12-20,-725.00,Second vendor payment\n'
+  const input = {bankId:bank.id,from:'2026-12-01',to:'2026-12-31',opening:'1500.00',closing:'1300.00',format:'csv',reviewed:'on',reference:'December reviewed bank statement',file:new File([csv],'december.csv')}
   const {statementId} = await h.formCommand('reconcile.import',input)
   assert.equal((await h.formCommand('reconcile.import',input)).statementId,statementId)
-  for (const [bankKey,entryId] of [['rent',receiptJournal.id],['repair',posted.id]]) {
-   const reconciliation = await (await h.request('/api/reconcile?statementId='+statementId)).json()
+  const januaryCsv = 'id,date,amount,description\ncheck-220,2027-01-02,-25.00,December check cleared\n'
+  const {statementId:januaryStatementId} = await h.formCommand('reconcile.import',{
+   ...input,from:'2027-01-01',to:'2027-01-03',opening:'1300.00',closing:'1275.00',file:new File([januaryCsv],'january.csv'),
+  })
+  for (const [statement,bankKey,entryId] of [
+   [statementId,'rent',receiptJournal.id],[statementId,'repair',posted.id],[statementId,'repair-2',otherPayment.id],
+   [januaryStatementId,'check-220',clearedInJanuary.id],
+  ]) {
+   const reconciliation = await (await h.request('/api/reconcile?statementId='+statement)).json()
    if (!reconciliation.selected.sources.some(source=>source.key==='journal:'+entryId)) await h.command('trust.assign',{entryId,bankId:bank.id})
-   await h.command('reconcile.match',{statementId,bankKey,sources:['journal:'+entryId],method:'amount',reference:'Verified against December bank statement'})
+   await h.command('reconcile.match',{statementId:statement,bankKey,sources:['journal:'+entryId],method:'amount',reference:'Verified against bank statement'})
   }
 
   await h.command('operator.invite',{displayName:'Company bookkeeper',email:'company-books@example.test',role:'bookkeeper',allPortfolios:true})
@@ -67,15 +77,18 @@ export async function journey({assets=false,inspect}={}) {
   const review = await get()
   assert.deepEqual([review.year,review.from,review.through],[2026,'2026-01-01','2026-12-31'])
   assert.deepEqual(review.rows.map(row=>[row.id,row.reportableCents,row.reviewCents]),[
-   [owner.id,125000,0],[paid.id,72500,13000],[unpaid.id,0,0],
+   [owner.id,125000,0],[paid.id,145000,15500],[unpaid.id,0,0],
   ])
   assert.equal(review.rows[0].sources[0].id,receiptJournal.id)
   assert.equal(review.rows[0].sources[0].statementId,statementId)
   const vendorRow = review.rows[1]
-  assert.deepEqual(vendorRow.issues,['W-9 not received','Missing bank reconciliation','Duplicate journal evidence counted once'])
-  assert.deepEqual(vendorRow.sources.map(source=>source.id),[posted.id,outstanding.id])
-  assert.deepEqual(vendorRow.sources[0].duplicateJournalIds,[duplicate.id])
-  assert.ok(vendorRow.sources[0].matchId)
+  assert.deepEqual(vendorRow.issues,['W-9 not received','Missing bank reconciliation','Bank activity in a different year','Duplicate journal evidence counted once'])
+  const vendorSources = new Map(vendorRow.sources.map(source=>[source.id,source]))
+  assert.deepEqual(new Set(vendorSources.keys()),new Set([posted.id,otherPayment.id,outstanding.id,clearedInJanuary.id]))
+  assert.deepEqual(vendorRow.sources.flatMap(source=>source.duplicateJournalIds),[duplicate.id])
+  assert.notEqual(vendorSources.get(posted.id).matchId,vendorSources.get(otherPayment.id).matchId)
+  assert.equal(vendorSources.get(clearedInJanuary.id).bankDay,'2027-01-02')
+  assert.equal(vendorSources.get(clearedInJanuary.id).statementId,januaryStatementId)
   assert.deepEqual(review.rows[2].sources,[],'An approved invoice without a payment contributes no evidence or amount')
   assert.ok(!JSON.stringify(review).includes(january.id))
   assert.ok(!JSON.stringify(review).includes('Private tax folder'))
@@ -88,7 +101,12 @@ export async function journey({assets=false,inspect}={}) {
   assert.match(html,/2026 payee review/)
   assert.match(html,/W-9 not received/)
   assert.match(html,/Missing bank reconciliation/)
+  assert.match(html,/Bank activity in a different year/)
+  assert.match(html,/Bank date 2027-01-02/)
   assert.match(html,/Download 2026 review \(CSV\)/)
+  const earlierYear = await h.request('/app?tab=1099-review&year=2025',{as:bookkeeper})
+  assert.equal(earlierYear.status,200)
+  assert.match(await earlierYear.text(),/2025 payee review/)
 
   const download = await h.request('/api/1099-review?year=2026&format=csv',{as:bookkeeper})
   assert.equal(download.status,200)
@@ -97,7 +115,7 @@ export async function journey({assets=false,inspect}={}) {
   const lines = (await download.text()).trimEnd().split('\r\n')
   assert.equal(lines.length,4)
   assert.ok(lines.some(line=>line.includes('"Alder Owner","received","125000","0"')&&line.includes(statementId)))
-  assert.ok(lines.some(line=>line.includes('"Alder Plumbing","missing","72500","13000"')&&line.includes(duplicate.id)))
+  assert.ok(lines.some(line=>line.includes('"Alder Plumbing","missing","145000","15500"')&&line.includes(duplicate.id)&&line.includes(januaryStatementId)))
   assert.ok(lines.some(line=>line.includes('"Bay Plumbing","received","0","0","","[]"')))
   assert.equal((await h.request('/api/1099-review?year=2027',{as:bookkeeper})).status,400)
   assert.equal((await h.request('/api/1099-review',{as:''})).status,401)
@@ -115,7 +133,12 @@ export async function journey({assets=false,inspect}={}) {
   assert.equal((await h.request('/api/1099-review?format=csv',{as:'',headers:{authorization:'Bearer '+credential.token}})).status,403)
   if (inspect) await inspect({h,bookkeeper})
   await h.command('journal.reverse',{entryId:duplicate.id,day:'2026-12-29',reference:'Reverse duplicate recording'})
-  assert.deepEqual((await get()).rows.map(row=>[row.reportableCents,row.reviewCents]),[[125000,0],[72500,13000],[0,0]])
+  assert.deepEqual((await get()).rows.map(row=>[row.reportableCents,row.reviewCents]),[[125000,0],[145000,15500],[0,0]])
+  const correction = await h.command('journal.reverse',{entryId:otherPayment.id,day:'2026-12-31',reference:'Reverse second vendor payment'})
+  const corrected = (await get()).rows[1]
+  assert.equal(corrected.reportableCents,145000,'A book reversal does not remove the original payment from the bank evidence')
+  assert.equal(corrected.reviewCents,-57000)
+  assert.equal(corrected.sources.find(source=>source.id===correction.id).cents,-72500)
  } finally {
   await h.close()
  }

@@ -22,6 +22,7 @@ type Source = {
  cents: number
  statementId: string | null
  matchId: string | null
+ bankDay: string | null
  duplicateJournalIds: string[]
 }
 type PayeeReview = {
@@ -33,8 +34,8 @@ type PayeeReview = {
  sources: Source[]
 }
 
-// Manual vendor postings can repeat the same external payment. Keep the reviewed
-// bank match where available and preserve independent property/owner allocations.
+// Identical manual postings can be duplicate evidence, but distinct matched
+// postings each account for real bank movement (including allocations in a batch).
 function uniqueVendorCash(entries: Cash[]) {
  const byEvidence = new Map<string, Cash[]>()
  for (const entry of entries) {
@@ -48,15 +49,21 @@ function uniqueVendorCash(entries: Cash[]) {
  return [...byEvidence.values()].flatMap(group => {
   const originals = group.filter(entry => !entry.originalId)
   const corrections = group.filter(entry => entry.originalId)
-  // A duplicate and its same-year reversal cancel each other. If every
-  // copy was reversed, retain one original and its own reversing entry.
-  const active = originals.filter(entry => !corrections.some(correction => correction.originalId === entry.journalId))
-  const candidates = active.length ? active : originals.length ? originals : corrections
-  const primary = candidates.find(entry => entry.matchId) ?? candidates[0]
-  const reversal = originals.length && !active.length
-   ? corrections.find(entry => entry.originalId === primary.journalId) : undefined
-  const duplicateJournalIds = group.filter(entry => entry !== primary && entry !== reversal).map(entry => entry.journalId)
-  return [{entry: primary, duplicateJournalIds}, ...(reversal ? [{entry: reversal, duplicateJournalIds: []}] : [])]
+  const matched = group.filter(entry => entry.matchId)
+  const reversed = new Set(corrections.map(entry => entry.originalId))
+  const matchedReversals = new Set(matched.map(entry => entry.originalId))
+  const primary = matched[0] ?? originals.find(entry => !reversed.has(entry.journalId)) ?? originals[0] ?? group[0]
+  const kept = new Set([...matched, primary].map(entry => entry.journalId))
+  for (const original of originals) {
+   if (matchedReversals.has(original.journalId)) kept.add(original.journalId)
+  }
+  for (const correction of corrections) {
+   if (correction.originalId && kept.has(correction.originalId)) kept.add(correction.journalId)
+  }
+  const duplicateJournalIds = group.filter(entry => !kept.has(entry.journalId)).map(entry => entry.journalId)
+  return group.filter(entry => kept.has(entry.journalId)).map(entry => ({
+   entry, duplicateJournalIds: entry === primary ? duplicateJournalIds : [],
+  }))
  })
 }
 
@@ -87,25 +94,27 @@ export async function yearEndReview(c: Context, requestedYear: string | null) {
   add(entry.vendorId ? 'Vendor' : 'Owner', entry.vendorId ?? entry.ownerId, {
    kind: 'Journal', id: entry.journalId, day: entry.day, propertyId: entry.propertyId,
    reference: redactSensitive(entry.reference), cents: entry.vendorId ? -entry.cents : entry.cents,
-   statementId: entry.statementId, matchId: entry.matchId, duplicateJournalIds,
+   statementId: entry.statementId, matchId: entry.matchId, bankDay: entry.bankDay, duplicateJournalIds,
   })
  }
  for (const forward of forwards) {
   add(forward.vendorId ? 'Vendor' : 'Owner', forward.vendorId ?? forward.ownerId, {
    kind: 'Imported balance', id: forward.id, day: forward.day, propertyId: forward.propertyId,
    reference: redactSensitive(forward.reference), cents: forward.cents,
-   statementId: null, matchId: null, duplicateJournalIds: [],
+   statementId: null, matchId: null, bankDay: null, duplicateJournalIds: [],
   })
  }
- return {year, from, through, currency: 'USD', unattributed, rows: rows.map(row => {
+ return {year, latestYear: currentYear - 1, from, through, currency: 'USD', unattributed, rows: rows.map(row => {
   const {sources} = row
+  const inYear = (source: Source) => source.bankDay?.startsWith(`${year}-`)
   const issues = []
   if (row.w9 !== 'received') issues.push('W-9 not received')
-  if (sources.some(source => source.kind === 'Journal' && !source.statementId)) issues.push('Missing bank reconciliation')
+  if (sources.some(source => source.kind === 'Journal' && !source.bankDay)) issues.push('Missing bank reconciliation')
+  if (sources.some(source => source.bankDay && !inYear(source))) issues.push('Bank activity in a different year')
   if (sources.some(source => source.kind === 'Imported balance')) issues.push('Verify imported balance and cutover coverage')
   if (sources.some(source => source.duplicateJournalIds.length)) issues.push('Duplicate journal evidence counted once')
   if (row.eligible1099 === 0) issues.push('Vendor recorded as ineligible. Confirm classification.')
-  const reportableCents = sources.reduce((sum, source) => sum + (source.statementId && row.eligible1099 !== 0 ? source.cents : 0), 0)
+  const reportableCents = row.eligible1099 === 0 ? 0 : sources.reduce((sum, source) => sum + (inYear(source) ? source.cents : 0), 0)
   const reviewCents = sources.reduce((sum, source) => sum + source.cents, 0) - reportableCents
   return {...row, name: redactSensitive(row.name), reportableCents, reviewCents, issues}
  })}

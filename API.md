@@ -507,17 +507,19 @@ and bookkeepers and accountants with all-portfolio access can read and export.
 Each read and download is audited.
 
 Amounts are signed USD cents on recorded posting dates. The reportable review
-total uses owner allocations of bank-matched operating receipts, including
-housing assistance and cash corrections, and bank-matched recorded vendor
-expenses and payable settlements. Tax receipts and unpaid vendor bills are
-excluded. Reconciliation statement and match IDs trace each matched posting.
-Identical vendor cash evidence for the same payee, property, owner allocation,
-posting day, external reference and amount is counted once. The journal IDs
-of the other copies remain visible.
+total uses owner allocations of operating receipts, including housing assistance
+and cash corrections, and recorded vendor expenses and payable settlements. A
+posting contributes to that total when its matched bank activity falls in the
+same year. The bank date, statement ID and match ID trace each matched posting.
+The review excludes tax receipts and unpaid vendor bills. Vendor postings with
+the same payee, property, owner allocation, date, reference and amount are grouped
+as possible duplicate evidence. Separate matched postings all count. Journal
+IDs for redundant unmatched copies remain visible.
 
-Unmatched payments, imported balances and amounts for vendors recorded as
-ineligible go into the amount awaiting review. Imported owner income and
-vendor reportable balances require a separate incumbent and cutover tie-out.
+Unmatched payments, payments matched in a different year, imported balances and
+amounts for vendors recorded as ineligible go into the amount awaiting review.
+Imported owner income and vendor reportable balances require a separate
+incumbent and cutover tie-out.
 Unattributed cash is flagged on the page and in JSON. The CSV contains the
 registered payee rows. W-9 status is the current directory status. The review
 uses no form originals, tax identifiers or payment account details. Use it
