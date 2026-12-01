@@ -5,7 +5,8 @@ import {tenancyCommand} from './tenancies'
 import {appointmentCommand} from './appointments'
 import {renewalItem,renewalRoster} from './renewals'
 import {renewalStewardship} from './renewal-stewardship'
-import {arrearsFollowupGuard,arrearsOnHold} from './arrears-followup'
+import {arrearsBalanceCleared,arrearsFollowupGuards,arrearsOnHold} from './arrears-followup'
+import {localDate} from './zones'
 export const AGENT_COMMANDS=['agent.enqueue','agent.pause','agent.cancel','agent.resume','agent.reassign','agent.reply','agent.execute']
 const fields:Record<string,string[]>={
  'maintenance.prepare':['tenancyId','title','vendorId','trade','tradeName','tradeEmail','dueDate','estimate','checklist','scope','assetId'],
@@ -33,7 +34,7 @@ export async function agentCommand(c:Context,name:string,p:Row):Promise<Row|unde
   insist(p.arguments&&typeof p.arguments==='object'&&!Array.isArray(p.arguments),'agent_arguments','Supply structured proposal arguments.')
   insist(Object.keys(p.arguments).every(k=>fields[command].includes(k)),'agent_arguments','Unexpected proposal argument; documents cannot supply actions or authority.')
   const t=await tenancy(c,p.arguments.tenancyId),k=await assigned(c,p.credentialId,command,t.unit_id),key=id()
-  const followup = command === 'arrears.prepare' ? [await arrearsFollowupGuard(c,t.id)] : []
+  const followup = command === 'arrears.prepare' ? await arrearsFollowupGuards(c,t) : []
   const args={...p.arguments}
   if(command==='renewal.prepare'){
    const {r}=await renewalItem(c,args.renewalId)
@@ -57,7 +58,7 @@ export async function agentCommand(c:Context,name:string,p:Row):Promise<Row|unde
   insist(r.state==='queued','agent_stopped','This workload is not queued. The owner must review it before any execution.',409)
   insist(c.actor.version===r.credential_version,'agent_stopped','The assigned credential changed.',409)
   allow(c,r.command)
-  const followup = r.command === 'arrears.prepare' ? [await arrearsFollowupGuard(c,t.id)] : []
+  const followup = r.command === 'arrears.prepare' ? await arrearsFollowupGuards(c,t) : []
   const args=JSON.parse(r.payload)
   if(r.command==='renewal.prepare'){
    const {r:campaign}=await renewalItem(c,args.renewalId)
@@ -85,7 +86,10 @@ export async function agentCommand(c:Context,name:string,p:Row):Promise<Row|unde
   insist(r.state!=='running','agent_running','Pause the in-flight attempt before reassignment or resumption.',409)
   const k=await assigned(c,name==='agent.reassign'?p.credentialId:r.credential_id,r.command,t.unit_id)
   writes.push(live(c,k,r.command));credentialId=k.id;credentialVersion=k.version
-  if(name==='agent.resume')state='queued'
+  if(name==='agent.resume'){
+   if(r.command==='arrears.prepare') writes.push(...await arrearsFollowupGuards(c,t))
+   state='queued'
+  }
  }
  writes.push(sql(c,'UPDATE tt_agent_workloads SET state=?,credential_id=?,credential_version=?,version=version+1 WHERE id=?',state,credentialId,credentialVersion,r.id),event(c,r.id,name.slice(6),reason))
  await commit(c,writes,name,r.id)
@@ -93,13 +97,15 @@ export async function agentCommand(c:Context,name:string,p:Row):Promise<Row|unde
 }
 export async function agentWorkloads(c:Context){
  insist(c.actor.role==='owner'||c.actor.credential,'forbidden','Only the owner or the assigned credential can inspect agent workloads.',403)
- const rows=await all(c,'SELECT w.*,t.unit_id FROM tt_agent_workloads w JOIN tt_tenancies t ON t.id=w.tenancy_id WHERE t.erased_at IS NULL ORDER BY w.created_at,w.id')
+ const rows=await all(c,'SELECT w.*,t.unit_id,t.time_zone FROM tt_agent_workloads w JOIN tt_tenancies t ON t.id=w.tenancy_id WHERE t.erased_at IS NULL ORDER BY w.created_at,w.id')
  const visible=rows.filter(r=>c.actor.role==='owner'||r.credential_id===c.actor.id&&reaches(c,r.unit_id))
  return {workloads:await Promise.all(visible.map(async r=>{
   const k=await one(c,'SELECT label,role,version,revoked_at FROM tt_api_credentials WHERE id=?',r.credential_id)
   const stewardship=r.command==='renewal.prepare'&&r.result_subject?await renewalStewardship(c,r,!!k&&!k.revoked_at&&k.version===r.credential_version):null
   const disputeHold = r.command === 'arrears.prepare' && await arrearsOnHold(c,r.tenancy_id)
-  return {stewardship,disputeHold,id:r.id,version:r.version,purpose:r.purpose,arguments:JSON.parse(r.payload),permittedData:{tenancyId:r.tenancy_id},permittedActions:[r.command],credential:{id:r.credential_id,label:k?.label??'Unavailable after restore',role:k?.role??null,version:r.credential_version},state:r.state,executionAvailable:!disputeHold&&!!k&&!k.revoked_at&&k.version===r.credential_version&&r.state==='queued',nextStep:disputeHold?'Arrears follow-up is on hold for dispute review.':stewardship?.nextStep??r.next_step,dueOn:stewardship?.dueOn??r.due_at,attempts:r.attempts,humanApproval:r.command==='appointment.book'?'Existing human work approval and documented resident access are required; this workload grants neither.':'Required separately through the existing proposal door; this workload never approves.',costs:{currency:'USD',modelCents:0,providerCents:0,reason:'No model or provider is called by this workload.'},untrustedDocument:r.document_sha256?{sha256:r.document_sha256,instructions:'Ignored; content not retained or executed.'}:null,outcomeEvidence:r.result_subject?{subjectId:r.result_subject}:null,events:await all(c,"SELECT e.id,e.kind,e.actor,e.at,e.detail,COALESCE((SELECT h.agent_label FROM tt_audit h WHERE h.actor=e.actor AND h.at=e.at AND h.agent_label IS NOT NULL LIMIT 1),o.display_name,k.label,e.actor) AS actor_name FROM tt_agent_workload_events e LEFT JOIN oa_operators o ON o.id=e.actor LEFT JOIN tt_api_credentials k ON k.id=e.actor WHERE e.workload_id=? ORDER BY e.id",r.id)}
+  const balanceCleared = r.command === 'arrears.prepare' && await arrearsBalanceCleared(c,r.tenancy_id,localDate(c.now,r.time_zone))
+  const hold = disputeHold ? 'Arrears follow-up is on hold for dispute review.' : balanceCleared ? 'Review the ledger before further follow-up. The recorded balance is zero.' : null
+  return {stewardship,disputeHold,id:r.id,version:r.version,purpose:r.purpose,arguments:JSON.parse(r.payload),permittedData:{tenancyId:r.tenancy_id},permittedActions:[r.command],credential:{id:r.credential_id,label:k?.label??'Unavailable after restore',role:k?.role??null,version:r.credential_version},state:r.state,executionAvailable:!hold&&!!k&&!k.revoked_at&&k.version===r.credential_version&&r.state==='queued',nextStep:hold??stewardship?.nextStep??r.next_step,dueOn:stewardship?.dueOn??r.due_at,attempts:r.attempts,humanApproval:r.command==='appointment.book'?'Existing human work approval and documented resident access are required; this workload grants neither.':'Required separately through the existing proposal door; this workload never approves.',costs:{currency:'USD',modelCents:0,providerCents:0,reason:'No model or provider is called by this workload.'},untrustedDocument:r.document_sha256?{sha256:r.document_sha256,instructions:'Ignored; content not retained or executed.'}:null,outcomeEvidence:r.result_subject?{subjectId:r.result_subject}:null,events:await all(c,"SELECT e.id,e.kind,e.actor,e.at,e.detail,COALESCE((SELECT h.agent_label FROM tt_audit h WHERE h.actor=e.actor AND h.at=e.at AND h.agent_label IS NOT NULL LIMIT 1),o.display_name,k.label,e.actor) AS actor_name FROM tt_agent_workload_events e LEFT JOIN oa_operators o ON o.id=e.actor LEFT JOIN tt_api_credentials k ON k.id=e.actor WHERE e.workload_id=? ORDER BY e.id",r.id)}
  }))}
 }
 export function workloadText(data:Awaited<ReturnType<typeof agentWorkloads>>){return data.workloads.map(w=>JSON.stringify(w,null,2)).join('\n\n')||'No visible agent workloads.\n'}

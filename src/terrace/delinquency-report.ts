@@ -7,7 +7,7 @@ import { ageReceivables } from './delinquency-math'
 import { ownershipData, sharesOn } from './owners'
 import { rights } from './households'
 import { localDate } from './zones'
-import { arrearsCase, arrearsChannels, arrearsEventKinds, arrearsEvents, assertArrearsNotHeld, type ArrearsEvent } from './arrears-followup'
+import { arrearsBalanceGuard, arrearsCase, arrearsChannels, arrearsEventKinds, arrearsEvents, assertArrearsNotHeld, type ArrearsEvent } from './arrears-followup'
 
 export const DELINQUENCY_COMMANDS = ['delinquency.assign','delinquency.record']
 const canRecord = (c: Context) => !c.actor.credential && can(c,'delinquency.record')
@@ -56,7 +56,8 @@ async function recordFollowup(c: Context, p: Row) {
   all(c,'SELECT r.* FROM tt_net_receipts r JOIN tt_charges q ON q.id=r.charge_id WHERE q.tenancy_id=?',t.id),
   all(c,'SELECT a.* FROM tt_adjustments a JOIN tt_charges q ON q.id=a.charge_id WHERE q.tenancy_id=?',t.id), hapEffects(c,t.id),
  ])
- const current = events.at(-1)?.version ?? 0, version = p.version === '' || p.version == null ? NaN : Number(p.version)
+ const current = events.at(-1)?.version ?? 0
+ const version = typeof p.version === 'string' && /^(0|[1-9]\d*)$/.test(p.version) ? Number(p.version) : p.version
  insist(version === current,'conflict','Reload the arrears case before recording follow-up.',409)
  const kind = text(p.kind,'Follow-up event',30), reference = text(p.reference,'Evidence reference',500)
  insist(arrearsEventKinds.includes(kind),'arrears_event','Choose a valid arrears event.')
@@ -70,6 +71,7 @@ async function recordFollowup(c: Context, p: Row) {
   insist(aging.balanceCents > 0,'arrears_inactive','There is no outstanding balance for this follow-up.',409)
  }
  if (kind === 'dispute_resolved') insist(held,'arrears_dispute','No open dispute to resolve.',409)
+ if (kind === 'dispute') insist(!held,'arrears_dispute','A dispute is open. Record any further evidence as a reply.',409)
  let channel: string | null = null, consentReference: string | null = null, promisedOn: string | null = null
  if (kind === 'attempt') {
   channel = text(p.channel,'Contact channel',30)
@@ -80,17 +82,27 @@ async function recordFollowup(c: Context, p: Row) {
  c.source = null // Follow-up evidence stays in its retention-controlled event record.
  const writes = [tenancyGuard(c,t),
   guard(c,'COALESCE((SELECT MAX(version) FROM tt_arrears_followup_events WHERE tenancy_id=?),0)=?',t.id,version),
+  ...(kind === 'attempt' || kind === 'promise' ? [arrearsBalanceGuard(c,t.id,today,false)] : []),
   ...(property ? [guard(c,'EXISTS(SELECT 1 FROM tt_units u JOIN tt_properties p ON p.id=u.property_id WHERE u.id=? AND p.portfolio_id=? AND p.time_zone=?)',t.unit_id,property.portfolio_id,property.time_zone)] : []),
   sql(c,'INSERT INTO tt_arrears_followup_events(tenancy_id,version,kind,recorded_at,recorded_by,reference,channel,consent_reference,promised_on) VALUES(?,?,?,?,?,?,?,?,?)',t.id,version+1,kind,c.now,c.actor.id,reference,channel,consentReference,promisedOn),
  ]
+ if (kind === 'dispute') {
+  const running = "tenancy_id=? AND command='arrears.prepare' AND state='running'"
+  writes.push(
+   sql(c,`INSERT INTO tt_agent_workload_events(workload_id,kind,actor,at,detail)
+    SELECT id,'pause',?,?,'Arrears dispute recorded during preparation. Review the dispute before resuming.' FROM tt_agent_workloads WHERE ${running}`,c.actor.id,c.now,t.id),
+   sql(c,`UPDATE tt_agent_workloads SET state='paused',version=version+1 WHERE ${running}`,t.id),
+  )
+ }
  await commit(c,writes,'delinquency.record',t.id)
  return {tenancyId:t.id,version:version+1,tab:'delinquency',notice:kind === 'dispute' ? 'Dispute recorded. Arrears follow-up is on hold.' : 'Arrears evidence recorded.'}
 }
 
 /** Effective-date aging, reconstructed from records known now. Operational eligibility is checked live. */
-export async function delinquencyReport(c: Context, q: Row) {
+export async function delinquencyReport(c: Context, q: Row, defaultToToday = false) {
  allow(c, 'reports.read')
- const asOf = date(q.asOf, 'As of date'), propertyId = q.propertyId ? text(q.propertyId, 'Property', 100) : null
+ const requestedAsOf = defaultToToday && !q.asOf ? null : date(q.asOf, 'As of date')
+ const propertyId = q.propertyId ? text(q.propertyId, 'Property', 100) : null
  const tenancyId = q.tenancyId ? text(q.tenancyId, 'Tenancy', 100) : null, ownerId = q.ownerId ? text(q.ownerId, 'Owner', 100) : null
  const [propertiesAll, leases, charges, receipts, adjustments, members, proposals, assignments, assignmentEvents, ownership, followupEvents] = await Promise.all([
   all(c, 'SELECT id,name,portfolio_id,time_zone FROM tt_properties ORDER BY name'),
@@ -114,8 +126,13 @@ export async function delinquencyReport(c: Context, q: Row) {
   for (const set of ownership.byProperty[p.id]?.sets ?? []) for (const share of set.shares) ownersMap.set(share.owner_id, { id: share.owner_id, name: share.legal_name })
  }
  insist(!ownerId || ownersMap.has(ownerId), 'not_found', 'Owner not found.', 404)
- const selected = scoped.filter(t => (!propertyId || t.property_id === propertyId) && (!tenancyId || t.id === tenancyId) &&
-  (!ownerId || (sharesOn(ownership.byProperty[t.property_id], asOf)?.shares ?? []).some((s: Row) => s.owner_id === ownerId)))
+ const subjects = scoped.filter(t => (!propertyId || t.property_id === propertyId) && (!tenancyId || t.id === tenancyId))
+ const availableDates = [
+  ...subjects.map(t => localDate(c.now,t.property_zone ?? t.time_zone)),
+  ...properties.filter(p => !tenancyId && (!propertyId || p.id === propertyId)).map(p => localDate(c.now,p.time_zone)),
+ ]
+ const asOf = requestedAsOf ?? availableDates.sort()[0] ?? localDate(c.now,c.zone ?? 'America/New_York')
+ const selected = subjects.filter(t => !ownerId || (sharesOn(ownership.byProperty[t.property_id], asOf)?.shares ?? []).some((s: Row) => s.owner_id === ownerId))
  const selectedProperties = properties.filter(p => (!propertyId || p.id === propertyId) && (!tenancyId || selected.some(t => t.property_id === p.id)) && (!ownerId || (sharesOn(ownership.byProperty[p.id], asOf)?.shares ?? []).some((s: Row) => s.owner_id === ownerId)))
  for (const p of selectedProperties) insist(asOf <= localDate(c.now, p.time_zone), 'invalid_as_of', 'As of cannot be after property-local today.')
  for (const t of selected) insist(asOf <= localDate(c.now, t.property_zone ?? t.time_zone), 'invalid_as_of', 'As of cannot be after tenancy-local today.')
@@ -130,7 +147,8 @@ export async function delinquencyReport(c: Context, q: Row) {
  const rows = await Promise.all(selected.map(async t => {
   const resident = {...t,time_zone:t.property_zone ?? t.time_zone}, residentCharges = charges.filter(q => q.tenancy_id === t.id)
   const effects=await hapEffects(c,t.id),aging = ageReceivables(resident,effectiveCharges(residentCharges,effects,asOf,'resident'),receipts,adjustments,asOf)
-  const followup = arrearsCase(resident,aging,followupEvents.filter(event => event.tenancy_id === t.id),residentCharges,receipts,adjustments,effects,canRecord(c),asOf === localDate(c.now,aging.timeZone))
+  const localToday = localDate(c.now,aging.timeZone)
+  const followup = arrearsCase(resident,aging,followupEvents.filter(event => event.tenancy_id === t.id),residentCharges,receipts,adjustments,effects,canRecord(c),asOf === localToday)
   const phaCharges=await hapData(c,t.id),phaAging=ageReceivables({...t,time_zone:t.property_zone??t.time_zone},effectiveCharges(phaCharges,effects,asOf,'pha'),await phaReceipts(c,t.id),[],asOf)
   const set = sharesOn(ownership.byProperty[t.property_id], asOf)
   const ownershipRows = (set?.shares ?? []).map((s: Row) => ({ ownerId: s.owner_id, name: s.legal_name, basisPoints: s.share_bp, setId: set!.id, effectiveFrom: set!.effective_from, reference: set!.reason }))
@@ -150,7 +168,8 @@ export async function delinquencyReport(c: Context, q: Row) {
   return { tenancyId: t.id, unitId: t.unit_id, propertyId: t.property_id ?? null, property: t.property_name ?? t.address, unit: t.unit ?? '', resident: t.tenant_name,
    ...aging, phaAging,payerCorrections:effects.filter(e=>e.posting_day<=asOf), household, ownership: ownershipRows, approvedDraft, assignment, assignmentVersion: current?.version ?? 0,
    assignees: operational(c) && can(c, 'arrears.prepare') ? assignees : [],
-   nextAction: followup?.version ? followup.nextAction : nextAction,
+   localToday,
+   nextAction: followup?.version && followup.state !== 'review' ? followup.nextAction : nextAction,
    followup: c.actor.credential && followup ? {...followup,events:[]} : followup,
    pendingFunds: 'Processor pending payments not recorded; manual external funds shown separately',pendingExternalCents:external.pendingCents,pendingExternalPayments:external.pending, returnedAch: 'not recorded', paymentPlan: 'not recorded', subsidyShare: phaCharges.length?'Separate PHA receivables recorded':'Separate HAP posting not recorded', collectionOutcome: followup?.state === 'settled' ? 'recorded_settled' : 'not recorded' }
  }))
@@ -196,5 +215,11 @@ export function delinquencyTable(r: Awaited<ReturnType<typeof delinquencyReport>
   ...r.rows.flatMap(x => x.household.map(m => [x.tenancyId, m.memberId ?? 'primary resident', m.name, m.role, m.joined, m.leftOn ?? '', m.liable ? 'liable' : 'not liable'])),
   ['Follow-up sources'],
   ...r.rows.map(x => [x.tenancyId, x.assignment?.assignedTo ?? 'unassigned', x.assignment?.assignedAt ?? '', x.assignment?.reference ?? '', x.approvedDraft?.proposalId ?? '', x.approvedDraft?.approvedAt ?? '', x.approvedDraft?.followUpDate ?? '', x.nextAction]),
+  ['Arrears follow-up evidence'],
+  ['Tenancy','Version','Kind','Recorded at','Reference','Channel','Consent reference','Promised on','Missed'],
+  ...r.rows.flatMap(x => (x.followup?.events ?? []).map(event => [x.tenancyId,event.version,event.kind,event.recorded_at,event.reference,event.channel ?? '',event.consent_reference ?? '',event.promised_on ?? '',event.promised_on ? (event.missed ? 'Yes' : 'No') : ''])),
+  ['Arrears closure receipts'],
+  ['Tenancy','Receipt','Charge','Received on','Reference'],
+  ...r.rows.flatMap(x => (x.followup?.settled?.receipts ?? []).map(receipt => [x.tenancyId,receipt.id,receipt.chargeId,receipt.on,receipt.reference])),
   ...r.gaps.map(g => ['Not recorded / gap', g.code, g.tenancyId ?? '', g.message]), [r.boundary] ]
 }

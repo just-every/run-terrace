@@ -1,6 +1,6 @@
 {
   "version": "0.1.8",
-  "publicReleaseNotes": "The signed-in header, resident and applicant portals, browser titles and the installation's email subjects use the installation name from src/branding.json, not Terrace. Long names wrap. Pins @runeditrun/rer 0.2.159. AGENT-004 adds an arrears follow-up queue with sourced contact history, payment promises, dispute holds and closure evidenced by recorded receipts. The public-door journey covers missed promises, returned and settled payments, reversal and correction-only balances.",
+  "publicReleaseNotes": "The signed-in header, resident and applicant portals, browser titles and the installation's email subjects use the installation name from src/branding.json, not Terrace. Long names wrap. Pins @runeditrun/rer 0.2.159. AGENT-004 adds an arrears follow-up queue with sourced contact history, payment promises, dispute holds and closure evidenced by recorded receipts. The public-door journey covers missed promises, failed and settled payments, reversal and correction-only balances. An open dispute remains on hold after payment, and a cleared balance blocks stale drafts and workloads. Scoped CSV and backup/restore preserve the follow-up evidence.",
   "migrations": [
     "0119_arrears_followup.sql"
   ],

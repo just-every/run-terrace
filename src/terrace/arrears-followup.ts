@@ -1,6 +1,7 @@
 import {all, guard, insist, one, type Context, type Row} from './core'
 import {ageReceivables} from './delinquency-math'
 import {effectiveCharges} from './hap-balances'
+import {BALANCE} from './ledger'
 import {localDate} from './zones'
 
 export const arrearsEventKinds = ['attempt','reply','promise','dispute','dispute_resolved']
@@ -19,10 +20,22 @@ export const arrearsOnHold = async (c: Context, tenancyId: string) => (await one
 export function assertArrearsNotHeld(held: boolean) {
  insist(!held,'arrears_disputed','Arrears follow-up is on hold. Review the dispute before preparing or approving follow-up.',409)
 }
-export async function arrearsFollowupGuard(c: Context, tenancyId: string) {
- assertArrearsNotHeld(await arrearsOnHold(c,tenancyId))
- return guard(c,`(${latestDispute}) IS NOT 'dispute'`,tenancyId)
+export async function arrearsFollowupGuards(c: Context, t: Row) {
+ const today = localDate(c.now,t.time_zone)
+ assertArrearsNotHeld(await arrearsOnHold(c,t.id))
+ assertArrearsOutstanding(await arrearsBalanceCleared(c,t.id,today))
+ return [guard(c,`(${latestDispute}) IS NOT 'dispute'`,t.id), arrearsBalanceGuard(c,t.id,today)]
 }
+
+const noBalance = `NOT EXISTS(SELECT 1 FROM tt_charges q WHERE q.tenancy_id=? AND q.due_date<=? AND ${BALANCE}>0)`
+const trackedAndCleared = `EXISTS(SELECT 1 FROM tt_arrears_followup_events WHERE tenancy_id=?) AND ${noBalance}`
+export const arrearsBalanceCleared = async (c: Context, tenancyId: string, today: string) =>
+ !!(await one(c,`SELECT 1 WHERE ${trackedAndCleared}`,tenancyId,tenancyId,today))
+function assertArrearsOutstanding(cleared: boolean) {
+ insist(!cleared,'arrears_inactive','The recorded balance is zero. Review the ledger before taking further collection action.',409)
+}
+export const arrearsBalanceGuard = (c: Context, tenancyId: string, today: string, trackedOnly = true) =>
+ trackedOnly ? guard(c,`NOT (${trackedAndCleared})`,tenancyId,tenancyId,today) : guard(c,`NOT (${noBalance})`,tenancyId,today)
 
 type Aging = ReturnType<typeof ageReceivables>
 
@@ -41,8 +54,9 @@ function settlement(t: Row, aging: Aging, openedAt: string, charges: Row[], rece
  const batchAt = candidates.map(r => r.created_at as string).sort().at(-1)
  if (!batchAt) return null
  const atReceipt = paid.filter(r => r.created_at <= batchAt)
- const reductions = adjustments.filter(a => a.at <= batchAt)
- const due = effectiveCharges(charges,effects.filter(e => e.created_at <= batchAt),aging.asOf,'resident')
+ // A correction with the same recorded instant cannot prove it preceded the receipt.
+ const reductions = adjustments.filter(a => a.at < batchAt)
+ const due = effectiveCharges(charges,effects.filter(e => e.created_at < batchAt),aging.asOf,'resident')
  if (ageReceivables(t,due,atReceipt,reductions,aging.asOf).balanceCents !== 0) return null
  if (ageReceivables(t,due,paid,reductions,aging.asOf).balanceCents !== 0) return null
  const sources = candidates.filter(r => r.created_at === batchAt)
@@ -71,10 +85,10 @@ export function arrearsCase(t: Row, aging: Aging, events: ArrearsEvent[], charge
  const promisedChargeIds = new Set(promise ? chargesOnPromise(promise).map(q => q.id) : [])
  const promiseOutstanding = aging.charges.some(line => line.outstandingCents > 0 && promisedChargeIds.has(line.chargeId))
  let state = 'review', nextAction = 'Review the balance and contact history. Choose the permitted next step.'
- if (settled) {
-  state = 'settled'; nextAction = 'Closed by recorded settled receipts.'
- } else if (dispute?.kind === 'dispute') {
+ if (dispute?.kind === 'dispute') {
   state = 'disputed'; nextAction = 'Pause follow-up. Review the disputed charge and record the decision.'
+ } else if (settled) {
+  state = 'settled'; nextAction = 'Closed by recorded settled receipts.'
  } else if (!aging.balanceCents) {
   state = 'balance_review'; nextAction = 'Review the zero balance. No clearing receipt is recorded for this case.'
  } else if (promiseOutstanding && promise?.missed) {
@@ -82,6 +96,6 @@ export function arrearsCase(t: Row, aging: Aging, events: ArrearsEvent[], charge
  } else if (promiseOutstanding) {
   state = 'waiting'; nextAction = 'Wait through the promised date and check for a settled receipt.'
  }
- return {state,nextAction,version:history.at(-1)?.version ?? 0,events:history,settled,disputeOpen:dispute?.kind === 'dispute',
+ return {state,nextAction,version:history.at(-1)?.version ?? 0,events:history,settled:state === 'settled' ? settled : null,disputeOpen:dispute?.kind === 'dispute',
   promisedOn:promise?.promised_on ?? null,promiseMissed:promise?.missed ?? false,canRecord:canRecord && asOfToday}
 }
