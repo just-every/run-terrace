@@ -63,8 +63,8 @@ export function nativeOperatorAuth(env: Bindings) {
  return createOperatorAuth({ db: env.DB, config: authConfig(env), mailSender: operatorMail(env), clientIp: request => request.headers.get('CF-Connecting-IP') ?? '', rolePolicy: ownerControlsAccess })
 }
 
-export function operatorAuth(env: Bindings) {
- return createOperatorAuth({ db: env.DB, config: authConfig(env), mailSender: operatorMail(env), clientIp: request => request.headers.get('CF-Connecting-IP') ?? '', rolePolicy: ownerControlsAccess, businessSettings: businessSettings(env) })
+export function operatorAuth(env: Bindings, hooks?: Parameters<typeof createOperatorAuth>[0]['hooks']) {
+ return createOperatorAuth({ db: env.DB, config: authConfig(env), mailSender: operatorMail(env), clientIp: request => request.headers.get('CF-Connecting-IP') ?? '', rolePolicy: ownerControlsAccess, hooks, businessSettings: businessSettings(env) })
 }
 
 const SECOND_FACTOR_DOORS = new Set(['/auth/operators', '/auth/sessions', '/auth/session/revoke', '/auth/invite', '/auth/invite/cancel', '/auth/operator/status', '/auth/operator/role', '/auth/domain-rules', '/auth/settings/identity', '/auth/providers', '/auth/providers/unlink', '/auth/providers/relink', '/auth/email', '/auth/display-name', '/auth/dependencies/relink', '/auth/dependencies/unlink'])

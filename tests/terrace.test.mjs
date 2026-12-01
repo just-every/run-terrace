@@ -562,6 +562,30 @@ test('MOVE-009: reviewed move-in, refuse-before-reverse undo, owner compensation
  // SAFE-002: each applied and undone move-in is in the owner's history.
  const moves=(await(await h.request('/api/history?action=import.')).json()).rows;assert.ok(moves.some(x=>x.action==='import.apply'&&x.subject===third.job.id)&&moves.some(x=>x.action==='import.undo'&&x.subject===second.job.id))
 })
+test('ROLE-001: the invited scope is effective before the mail provider acknowledges the invitation',async()=>{
+ const delivered=Promise.withResolvers(),finishDelivery=Promise.withResolvers()
+ const email='instant-invite@example.test'
+ const r=await installation({mailResponse:async message=>{
+  if(message.to.includes(email)){delivered.resolve();await finishDelivery.promise}
+  return Response.json({id:crypto.randomUUID()})
+ }})
+ let pending
+ try {
+  const assigned=await r.command('portfolio.add',{name:'Assigned housing'})
+  await r.command('portfolio.add',{name:'Other housing'})
+  await r.stepUp()
+  pending=r.command('operator.invite',{displayName:'Housing coordinator',email,role:'maintenance_coordinator',portfolioIds:[assigned.id]})
+  await Promise.race([delivered.promise,pending.then(()=>assert.fail('Invitation completed without reaching the provider edge'))])
+  const as=await r.accept(email)
+  const state=await (await r.request('/api/state',{as})).json()
+  assert.equal(state.actor.staffRole,'maintenance_coordinator')
+  assert.deepEqual(state.portfolios.map(p=>p.id),[assigned.id])
+  assert.equal((await r.request('/api/backup',{as})).status,403)
+ }finally{
+  finishDelivery.resolve()
+  try {await pending} finally {await r.close()}
+ }
+})
 test('complete backup restores into a fresh owner installation, preserving photos and import undo',async()=>{
  // Buffer the refused archive before checking the restored session through the real Worker.
  archiveBefore=await(await h.request('/api/backup')).text();const fresh=await installation({bufferedTransport:true})

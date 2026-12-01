@@ -48,16 +48,23 @@ export async function requestedRole(c: Context, p: Row) {
  return { role, every, ids: every ? [] : ids }
 }
 
-/** Owner only (the dispatcher's capability check; no role holds operator.*): sets one operator's role and portfolios, audited. */
-export async function setRole(c: Context, operatorId: string, want: { role: string; every: boolean; ids: string[] }, action: string) {
- const target = await one(c, "SELECT id,role FROM oa_operators WHERE id=? AND role<>'owner'", operatorId)
+type RoleScope = Awaited<ReturnType<typeof requestedRole>>
+
+/** Shared by an invitation's auth batch and a Terrace role update. */
+export function roleStatements(c: Context, operatorId: string, want: RoleScope): [string, unknown[]][] {
+ return [
+  ["INSERT INTO tt_staff_roles(operator_id,role,all_portfolios,set_by,set_at) VALUES(?,?,?,?,?) ON CONFLICT(operator_id) DO UPDATE SET role=excluded.role,all_portfolios=excluded.all_portfolios,version=version+1,set_by=excluded.set_by,set_at=excluded.set_at", [operatorId, want.role, want.every ? 1 : 0, c.actor.id, c.now]],
+  ['DELETE FROM tt_role_portfolios WHERE operator_id=?', [operatorId]],
+  ...want.ids.map((portfolioId): [string, unknown[]] => ['INSERT INTO tt_role_portfolios(operator_id,portfolio_id) VALUES(?,?)', [operatorId, portfolioId]]),
+  ['INSERT INTO tt_role_changes(id,operator_id,role,all_portfolios,portfolios,changed_by,changed_at) VALUES(?,?,?,?,?,?,?)', [id(), operatorId, want.role, want.every ? 1 : 0, JSON.stringify(want.ids), c.actor.id, c.now]],
+ ]
+}
+
+/** Owner only: set a non-owner operator's role and portfolios. */
+export async function setRole(c: Context, operatorId: string, want: RoleScope, action: string) {
+ const target = await one(c, "SELECT id FROM oa_operators WHERE id=? AND role<>'owner'", operatorId)
  insist(target, 'not_found', 'Operator not found.', 404)
- await commit(c, [
-  sql(c, "INSERT INTO tt_staff_roles(operator_id,role,all_portfolios,set_by,set_at) VALUES(?,?,?,?,?) ON CONFLICT(operator_id) DO UPDATE SET role=excluded.role,all_portfolios=excluded.all_portfolios,version=version+1,set_by=excluded.set_by,set_at=excluded.set_at", target.id, want.role, want.every ? 1 : 0, c.actor.id, c.now),
-  sql(c, 'DELETE FROM tt_role_portfolios WHERE operator_id=?', target.id),
-  ...want.ids.map(p => sql(c, 'INSERT INTO tt_role_portfolios(operator_id,portfolio_id) VALUES(?,?)', target.id, p)),
-  sql(c, 'INSERT INTO tt_role_changes(id,operator_id,role,all_portfolios,portfolios,changed_by,changed_at) VALUES(?,?,?,?,?,?,?)', id(), target.id, want.role, want.every ? 1 : 0, JSON.stringify(want.ids), c.actor.id, c.now),
- ], action, target.id)
+ await commit(c, roleStatements(c, operatorId, want).map(([query, args]) => sql(c, query, ...args)), action, operatorId)
 }
 
 /** Every operator's Terrace role and portfolios, and the role change history, for the owner's people page. */
