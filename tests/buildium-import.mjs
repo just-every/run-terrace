@@ -23,7 +23,7 @@ export async function journey() {
     const rejected = blocked.rows.filter(row => row.rejection)
     assert.deepEqual(rejected.map(row => row.sourceRow), [16, 17, 18, 19])
     assert.match(rejected[0].rejection, /Login email is required/)
-    assert.match(rejected[1].rejection, /Lease end date must be a real/)
+    assert.match(rejected[1].rejection, /Lease end date must be a real US date \(MM\/DD\/YYYY\)/)
     assert.match(rejected[2].rejection, /fixed lease needs both dates/)
     assert.match(rejected[3].rejection, /same unit and lease start.*record 2/)
     await company.command('import.apply', { ...settings, csv: fixture, fingerprint: blocked.fingerprint }, { status: 400 })

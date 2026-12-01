@@ -1,6 +1,6 @@
 import { canonicalJson, sha256 } from '../modules/import-kit/src/d1/index.ts'
 import type { ImportMapping, SourceBundle, SourceRecord } from '../modules/import-kit/src/d1/index.ts'
-import { date, email, Fault, insist, text, type Row } from './core'
+import { email, Fault, insist, text, type Row } from './core'
 import { parseCsv, tenancyMapping, TENANCY_KIND } from './imports-source'
 
 export const BUILDIUM_KIT = 'Buildium Tenants CSV'
@@ -18,7 +18,10 @@ export function buildiumOwner(p: Row) {
 function leaseDate(value: string, label: string) {
   const parts = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value.trim())
   insist(parts, 'invalid_date', `${label} must be a US date (MM/DD/YYYY). A fixed lease needs both dates.`)
-  return date(`${parts[3]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`, label)
+  const day = `${parts[3]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`
+  const timestamp = Date.parse(day)
+  insist(Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === day, 'invalid_date', `${label} must be a real US date (MM/DD/YYYY).`)
+  return day
 }
 
 function rentAmount(value: string) {
