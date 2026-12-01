@@ -241,7 +241,7 @@
       "executable": false
     },
     "docs/state-rule-packs.md": {
-      "sha256": "f5f92bdf98ac895623a3111fac898924c3bc6e200aadeaece3635377ae02b028",
+      "sha256": "888ec5b36a2a8ece075e506a46bc68258c2ad558cf2cff56fe9bf133ff31b4b2",
       "executable": false
     },
     "docs/switch-checklist-sources/access-appfolio.txt": {
@@ -5341,11 +5341,11 @@
       "executable": false
     },
     "tests/delinquency-custody.mjs": {
-      "sha256": "46599f5c413827cb00df2aa7219343524791c2eec2ebf3762e469c079fcf0926",
+      "sha256": "30e77c8a7915d322f373ba7431648853b16e999421ef7d785c085f19b3ef7ccc",
       "executable": false
     },
     "tests/delinquency.mjs": {
-      "sha256": "0b01f88f9ead25f5799cd1395b23138a494059baefa89662df7886b968bf7d3b",
+      "sha256": "4304ab662d24513905c1f54a95f73f2ba35c1fdfaf90423802f5c54d03f13fca",
       "executable": false
     },
     "tests/demo-hosted-support.mjs": {

@@ -171,7 +171,8 @@ export async function journey({inspect,assets=false}={}) {
   await arrearsOptions({h,t,second,out,p,shift,q,read,staff})
   const backup=await(await h.request('/api/backup')).text(),fresh=await installation()
   try {
-   assert.equal((await fresh.request(url({asOf:today,tenancyId:t.id}))).status,404,'another installation cannot read the source tenancy')
+   const absent=await fresh.request(url({asOf:today,tenancyId:t.id}))
+   assert.equal(absent.status,404,await absent.text())
    await fresh.formCommand('data.restore',{backup:new File([backup],'backup.rer',{type:'application/json'}),confirm:'RESTORE'})
    const restored=await(await fresh.request(url(q))).json(),restoredRow=restored.rows.find(x=>x.tenancyId===t.id)
    assert.equal(restoredRow.balanceCents,140500)
@@ -182,6 +183,8 @@ export async function journey({inspect,assets=false}={}) {
    assert.deepEqual(restoredCase.arrearsCase,sourceCase.arrearsCase)
    const drafts=async instance=>(await instance.state(t.id)).proposals.map(x=>[x.id,x.payload]).sort()
    assert.deepEqual(await drafts(fresh),await drafts(h),'every draft field survives readable export and restore')
+   const holds=async instance=>(await (await instance.request('/api/resident-access?tenancyId='+second.id)).json()).arrearsCaseHistory
+   assert.deepEqual(await holds(fresh),await holds(h),'the full case history survives readable export and restore')
   }finally{await fresh.close()}
   const csvImport=['ref,address,owner_name,owner_email,tenant_name,tenant_email,start_date,end_date,rent,cadence,created_at',`FOLLOWUP-1,10 Source Street,Owner,source-owner@example.test,Source Resident,source-resident@example.test,2024-01-01,${shift(365)},1000.00,monthly,2024-01-01T00:00:00.000Z`].join('\n')
   const previewImport=await h.command('import.preview',{csv:csvImport,namespace:'aging-undo'}),appliedImport=await h.command('import.apply',{csv:csvImport,namespace:'aging-undo',fingerprint:previewImport.fingerprint}),importId=previewImport.rows[0].targetId
