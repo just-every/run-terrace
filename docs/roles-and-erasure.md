@@ -21,13 +21,38 @@ Agents should use a member account. A person's own account reviews and approves 
 
 ## Invite an operator
 
-As owner, open **Data & access**. Under **Invite an operator**, enter the name and email, choose the role and tick **All portfolios** or the portfolios they work in, then select **Send invitation**. The invitee follows their sign-in link to confirm access.
+As owner, open **Data & access**. Under **Invite an operator**, enter the name and email, choose the role and tick **All portfolios** or the portfolios they work in, then select **Send invitation**. In a deployed installation, the invitee follows their emailed link to confirm access. Check the role and scope shown on their **Operators** row. All portfolios includes future portfolios and tenancies without a unit. Selecting neither scope leaves the account with no portfolios.
 
 To change someone's role or portfolios later, open **Change role or portfolios** on their row and save. The change applies to their next request and appears under **Role changes**. Moving someone between portfolio manager and any other role also signs them out, because it changes their sign-in tier.
 
 When Terrace was upgraded to these roles, existing admins became portfolio managers over all portfolios and existing members stayed members over all portfolios.
 
-Local development suppresses invitation email. Use a configured deployment when an invitation must reach another person. A deployed installation needs working mail provider configuration to deliver invitations; see the repository's [operating instructions](../README.md).
+### Exercise a scoped teammate locally
+
+1. Start the development installation and complete its private `RER_OPEN`
+   handoff as the owner. Create the portfolios, properties and units before
+   inviting the teammate. Assign each test tenancy to a unit.
+2. In **Data & access**, invite a synthetic address such as
+   `housing-coordinator@example.test`. Choose **Maintenance coordinator**, leave
+   **All portfolios** clear and tick only the intended portfolio.
+3. Use a second browser profile or private window on the same computer. Open
+   the installation’s private `RER_OPEN` link there to set the development
+   cookie. Then go to `/signin` on the same origin and choose the invited
+   person by name or email. That choice accepts the pending invitation and
+   switches the session in that profile. Keep the first profile as the owner.
+   Local development suppresses email, so use this sign-in chooser for the
+   test. The built-in `member` persona has its own account and scope.
+4. In the teammate’s session, open **Properties** and **Inspections &
+   maintenance**. Verify an assigned record appears and a direct URL to the
+   other portfolio returns 404. Check that a direct request to
+   `/api/backup` returns 403 and that Data & access offers no backup or
+   restore controls. Give them only the role and portfolio needed for the
+   work they must perform.
+
+For actual invitations, configure delivery using the
+[operating instructions](../README.md#deploy-to-your-cloudflare-account).
+After a restore, recreate each operator and scoped assignment using your
+private roster, then repeat the allowed and denied checks.
 
 ## Two-step sign-in
 

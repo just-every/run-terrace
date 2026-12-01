@@ -1,45 +1,98 @@
 # Review an installation upgrade
 
-Your checkout, source edits and Cloudflare resources belong to you. An upgrade
-is a reviewed Git merge into that checkout, never a replacement clone over the
-live installation. Keep the Worker, D1 and project identifiers unchanged.
+Review an exact upstream revision on a disposable worktree of your adapted
+fork. Keep the live Worker, D1 and project identifiers. Save the [backup,
+source revision and access roster](backup-and-restore.md) before changing
+anything.
 
-1. Download **Data & access → Download installation backup (.rer)** and keep
-   that private archive outside the checkout. Also run
-   `rer export --output /absolute/private/path/before-upgrade.rer` for an
-   offline copy. Keep private setup, deployment configuration and credentials
-   separately; archives deliberately exclude them.
-2. Commit your intentional source changes, including custom modules and theme
-   edits. Leave local settings and credentials ignored. Record the installed
-   commit with `git rev-parse HEAD`.
-3. Create a separate review checkout of your fork. Install it with `rer dev`,
-   finish setup and restore the backup there using **Data & access**. This
-   review installation has its own owner and sessions; a backup cannot sign
-   someone in. Stop the foreground command with Ctrl-C before merging.
-4. Add the upstream repository if needed:
-   `git remote add upstream https://github.com/just-every/run-terrace.git`.
-   Run `git fetch upstream`, choose the exact commit to review, and read
-   `git diff HEAD...upstream/main -- CONTRACT.md ACCEPTANCE.md package.json
-   pnpm-lock.yaml migrations src scripts`. Inspect all new migrations and
-   dependency/provider changes. Merge that chosen commit with
-   `git merge --no-edit COMMIT`. Resolve conflicts individually; do not discard
-   your installed edits or overwrite private configuration.
-5. Run `rer dev` in the review checkout. It installs the declared lockfile and
-   applies forward migrations without resetting data. Sign in with that
-   installation's private `RER_OPEN` link, check the restored tenancy, ledger,
-   original files and customisations, and export a new backup. Run
-   `rer doctor --json` for local-input diagnostics and
-   `rer check --profile first-party` for the declared command contract.
-6. After the review succeeds, stop the live foreground app with Ctrl-C, take
-   another backup, and merge the same reviewed commit into the live fork.
-   Follow [deployment](../README.md#deploy-to-your-cloudflare-account) for an
-   owned Cloudflare installation. Validate with `rer deploy --dry-run` before
-   deploying. Never rename or recreate live resources to repair an upgrade.
+## Compare both versions with your last adopted seed
 
-A failure is a reason to keep the old installation running while correcting
-the review checkout. Do not reset a live store or remove an applied migration.
-If recovery needs an older version, restore its pre-upgrade backup into a
-separate matching installation; reversing a migration is not implied.
+In the adapted checkout, add the seed as `upstream` once. Fetch without
+updating your local branch. Record the last upstream SHA you previously
+accepted and choose the exact commit or release tag you intend to adopt.
+When the baseline was never recorded and the fork shares seed history,
+inspect `git merge-base HEAD "$target"` before using it as your baseline.
+
+```sh
+git remote add upstream https://github.com/just-every/run-terrace.git
+git fetch upstream --tags
+# Replace these example tags with the previously accepted and proposed revisions.
+base=$(git rev-parse v0.1.6^{commit})
+target=$(git rev-parse v0.1.7^{commit})
+git merge-base --is-ancestor "$base" HEAD
+git merge-base --is-ancestor "$base" "$target"
+git diff --name-status "$base"..HEAD
+git diff --name-status "$base".."$target"
+git merge-tree --write-tree HEAD "$target"
+```
+
+Stop if either ancestor check fails and identify the common baseline. The
+last command previews Git’s merge and lists any conflicts without changing a
+working tree. Review cleanly merged paths too. A new default may change
+behaviour even if your source files merge cleanly.
+
+| Area | What to preserve or review |
+| --- | --- |
+| Owner-owned example or extension directory | Review its files and keep its data/configuration instructions. |
+| Brands, copy and other shared source edits | Retain your intentional values and upstream schema or renderer changes. |
+| Dependencies and configuration | Review the new pinned Node, RER and package-manager requirements, release notes and provider inputs. Preserve private settings outside Git. |
+| Migrations | Review filenames and bytes on both sides. Preserve migrations already applied to your installation. If both sides claimed an existing name or order, resolve the change in a new forward migration and verify from a restored installation. |
+| Generated views and source lock | Resolve the input files first. Never hand-edit acceptance or claim views. Preserve deliberate owner contract clauses and judgment history. Rebuild the declared generated files before testing. |
+
+## Restore, merge and verify
+
+1. Create a detached review worktree at the adapted source SHA. Follow
+   [Create a separate restore installation](backup-and-restore.md#create-a-separate-restore-installation),
+   using a directory named `../terrace-review`. Restore into it and record
+   the checks from [Verify the fresh installation](backup-and-restore.md#verify-the-fresh-installation)
+   as your baseline.
+2. Stop that review instance with `rer dev --stop`. From the review checkout,
+   merge the same target SHA you compared. The following commands leave the
+   merge open for review.
+
+   ```sh
+   git merge --no-commit --no-ff "$target"
+   git status --short
+   git diff --name-only --diff-filter=U
+   ```
+
+   Resolve source conflicts individually. If a generated view conflicts,
+   use a valid input copy from the chosen side and regenerate from the
+   resolved contract. The incremental contract generator also retains legacy
+   entries that have no generated projection, so review those entries against
+   both parents before committing. Stage intentional paths, then run the
+   lock command last and stage its result.
+
+   ```sh
+   # Run the contract generator when its inputs or generated views changed.
+   node scripts/contract-docs.mjs write
+   node scripts/contract-docs.mjs check
+   node scripts/edition-authoring/cli.mjs lock
+   node scripts/edition-authoring/cli.mjs check
+   git add sources.lock.json
+   git diff --cached --check
+   ```
+
+   Review the staged merge and commit it locally. If the merge cannot be
+   reconciled, `git merge --abort` in this disposable checkout returns it to
+   the review baseline.
+3. Run `rer dev` in the review checkout to apply forward migrations to the
+   restored data. Check both the owner’s and scoped teammate’s journeys.
+   Compare records, a custom report CSV, original file checksums and workflow
+   state with the pre-merge evidence. Stop dev, run `rer verify`, then make a
+   new backup from the reviewed schema. `rer doctor --json` reports missing
+   local inputs and `rer check --profile first-party` checks the command
+   contract.
+4. When the review passes, pause live writes, take a new pre-upgrade backup
+   and bring the reviewed merge into the live fork. Confirm that the live
+   source still matches the reviewed merge’s adapted parent. If it changed,
+   rehearse again from the new parent. For Cloudflare, follow the
+   [deployment instructions](../README.md#deploy-to-your-cloudflare-account)
+   and validate with `rer deploy --dry-run` before deploying.
+
+For recovery, keep the pre-upgrade source and archive together. Restore them
+into a separate matching installation when needed. Keep the current data
+available while you investigate a failure.
 
 ## Diagnostics and provider setup
 

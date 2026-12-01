@@ -1,0 +1,2 @@
+task | Photograph the cleaned unit and record the key count | 1
+gate | Make-ready board published as ready | 2

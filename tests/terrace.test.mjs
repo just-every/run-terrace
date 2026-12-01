@@ -606,6 +606,11 @@ test('complete backup restores into a fresh owner installation, preserving photo
   for(const p of original.work.photos){const file=manifest.files.find(f=>f.path===`files/tt_inspection_photos/${p.id}.png`);assert.deepEqual(entries.get(file.path),png);assert.equal(file.sha256,p.sha256);assert.ok(photoCsv.includes(`file:${file.path} sha256:${p.sha256}`))}
   const chargeCsv=entries.get('tables/tt_charges.csv').toString();for(const q of original.ledger.charges)assert.ok(chargeCsv.includes(q.reference)&&chargeCsv.includes(String(q.amount_cents)))
   assert.ok(!manifest.tables.some(x=>/^(oa_|tt_totp|tt_recovery_codes|tt_factor_sessions)/.test(x.name)),'no sign-in secrets or sessions');assert.ok(manifest.tables.find(x=>x.name==='ik_jobs').rows>=1,'move-in import custody is exported')
+  const sourceFiles=manifest.files.filter(f=>f.table==='ik_originals'&&f.jobId===imported.id)
+  assert.equal(sourceFiles.length,1,'a retained Move in import has one complete original')
+  const [sourceFile]=sourceFiles
+  assert.deepEqual(entries.get(sourceFile.path),await readFile('fixtures/terrace-tenancies.csv'))
+  assert.ok(entries.get('tables/ik_originals.csv').toString().includes(`file:${sourceFile.path} sha256:${sourceFile.sha256}`))
   assert.equal((await h.request('/api/readable-export',{as:member})).status,403)
  }finally{await fresh.close()}
 })

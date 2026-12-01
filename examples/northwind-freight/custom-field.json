@@ -1,0 +1,10 @@
+{
+  "entity": "unit",
+  "key": "driver_housing_use",
+  "label": "Driver housing use",
+  "type": "select",
+  "options": ["Overnight layover", "New-hire relocation"],
+  "readRoles": ["maintenance_coordinator", "portfolio_manager"],
+  "required": true,
+  "reason": "Show which units are held for short overnight stays and which are set up for relocating hires."
+}

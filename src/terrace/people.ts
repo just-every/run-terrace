@@ -19,23 +19,26 @@ export async function peopleView(request:Request,env:Bindings,c:Context) {
 export async function peopleCommand(request:Request,env:Bindings,c:Context,name:string,p:Row) {
  if(!['operator.invite','operator.status','operator.role'].includes(name))return
  allow(c,name)
- if(name==='operator.invite'){
-  const want=await requestedRole(c,p),mail=text(p.email,'Email').toLowerCase()
-  // Commit the scope in Base's invitation transaction, before its link can be used.
+ if(name==='operator.invite'||name==='operator.role'){
+  const want=await requestedRole(c,p)
+  // Scope and native account changes share the auth batch. An invitation
+  // can be used as soon as its mail reaches the provider.
   const auth=operatorAuth(env,{audit:({subjectId})=>{
-   insist(subjectId,'invitation_conflict','The invitation has no operator.',409)
+   insist(subjectId,'not_found','Operator not found.',404)
    return [...roleStatements(c,subjectId,want),auditStatement(c,name,subjectId)]
   }})
-  await auth.invite(request,{email:mail,displayName:text(p.displayName,'Name'),role:tier(want.role),returnTo:'/app'})
-  return {notice:`Invitation recorded for a ${roleLabel(want.role).toLowerCase()}.`}
- }
- const auth=operatorAuth(env)
- if(name==='operator.role'){
-  const want=await requestedRole(c,p),target=await one(c,"SELECT id,role FROM oa_operators WHERE id=? AND role<>'owner'",text(p.operatorId,'Operator',100))
-  if(target&&target.role!==tier(want.role))await auth.setRole(request,target.id,tier(want.role))
-  await setRole(c,String(target?.id),want,name)
+  if(name==='operator.invite'){
+   const mail=text(p.email,'Email').toLowerCase()
+   await auth.invite(request,{email:mail,displayName:text(p.displayName,'Name'),role:tier(want.role),returnTo:'/app'})
+   return {notice:`Invitation recorded for a ${roleLabel(want.role).toLowerCase()}.`}
+  }
+  const target=await one(c,"SELECT id,role FROM oa_operators WHERE id=? AND role<>'owner'",text(p.operatorId,'Operator',100))
+  insist(target,'not_found','Operator not found.',404)
+  if(target.role===tier(want.role))await setRole(c,target.id,want,name)
+  else await auth.setRole(request,target.id,tier(want.role))
   return {notice:`Role set to ${roleLabel(want.role).toLowerCase()}.`}
  }
+ const auth=operatorAuth(env)
  insist(['active','inactive'].includes(p.status),'status','Choose active or inactive.');await auth.setOperatorStatus(request,text(p.operatorId,'Operator'),p.status)
  // SAFE-002: Base made the change; Terrace's history records it once it succeeded.
  await audit(c,`${name}:${p.status}`,String(p.operatorId)).run()

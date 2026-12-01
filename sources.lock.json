@@ -161,7 +161,7 @@
       "executable": false
     },
     "docs/backup-and-restore.md": {
-      "sha256": "e642417c3135c6d220dd9fd8c36f48730e13006e46aed03aff067deb06aad2a6",
+      "sha256": "6b450f540883b88e7bb140d316ec343dd15711f4628d1f5e8e5a17981106c568",
       "executable": false
     },
     "docs/bank-reconciliation.md": {
@@ -237,7 +237,7 @@
       "executable": false
     },
     "docs/roles-and-erasure.md": {
-      "sha256": "2de81e914a9d02ebdbad1a98de25fe4321320d605f1161b9d8b3b6af78e3fa8d",
+      "sha256": "01cb091c31704dd71b9cb91d299b129ff9c438d553bdac9bdcbda386e757ae14",
       "executable": false
     },
     "docs/state-rule-packs.md": {
@@ -477,11 +477,31 @@
       "executable": false
     },
     "docs/upgrades.md": {
-      "sha256": "659321d76c6809f3f2fa6de75420aec704fa312db115c97cd5e4769ca28d20aa",
+      "sha256": "1ea1314269e13470e096898d085ac720594f94604c09f2bb877c7fc59cc560a3",
       "executable": false
     },
     "edition.json": {
       "sha256": "bd6a0c592875e1272bfc41c51b0c91a19a55d93b1d8c895a97bd63642b52b247",
+      "executable": false
+    },
+    "examples/northwind-freight/custom-field.json": {
+      "sha256": "b67bf41765e0cfa394d3480097c123fd748363040fcd0e9b1ae2140130ff90ea",
+      "executable": false
+    },
+    "examples/northwind-freight/installation-copy.json": {
+      "sha256": "af1ab9a0465622e52cebb015f4dd75ae356e0496bca39e3aef568642bd050054",
+      "executable": false
+    },
+    "examples/northwind-freight/layover-report.json": {
+      "sha256": "b1a9b2b8290ccc1bd90b8a01b00a7190d1005d2b897203ca82ce4aef8fefbeeb",
+      "executable": false
+    },
+    "examples/northwind-freight/README.md": {
+      "sha256": "d1b46778a6edb83b81b7f4474be41d5f5aa2c1c95d8454c563931a0fcb2346a0",
+      "executable": false
+    },
+    "examples/northwind-freight/turnover-steps.txt": {
+      "sha256": "b6548f423057de8b0b57d99d9b588174898fd9fb1615cbdd176fa65879c3d2cb",
       "executable": false
     },
     "fixtures/terrace-tenancies.csv": {
@@ -981,7 +1001,7 @@
       "executable": false
     },
     "public/app/controls.css": {
-      "sha256": "0a70304c7f6e2382dd46b39b69fd41014eefd2b6320bf99ceaaee373f5407ab3",
+      "sha256": "8460a3334b388a3ef21f7f27fc49b24afd23db68efa3ed481505240bf3ed62b9",
       "executable": false
     },
     "public/app/field-capture.js": {
@@ -1253,7 +1273,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "abd4f0994c4411478629d3df0626111008a781725716b6bd01bd4b5c6c844582",
+      "sha256": "23a40e92de28deb544c26a02b5c399ee7a6d910ed31d717c604a9a819f5e6caf",
       "executable": false
     },
     "release-history/0.1.0.json": {
@@ -1289,7 +1309,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "8d8ae945edba52b0d752ed5adfc5a809b926701cd4793e3a2aa5270ec30f4058",
+      "sha256": "47ca784d2e150373fb76f3b6c31e8d89990628a02f3113d79a4c9622c437477f",
       "executable": false
     },
     "rer-project.json": {
@@ -1665,7 +1685,11 @@
       "executable": false
     },
     "src/identity.ts": {
-      "sha256": "f170352e7969526e915d38f1d66c00fc0b36f8323dac26589912d17618ea8447",
+      "sha256": "06226ff4555529bd3370a8d046626f4374ce68b3eaaea79319eb97390f9b606c",
+      "executable": false
+    },
+    "src/installation-copy.json": {
+      "sha256": "16144d3655db32d1e55630f3b6085a30e4d23eeabaa70f900d74532e973ffcc4",
       "executable": false
     },
     "src/mail.server.d.mts": {
@@ -4201,7 +4225,7 @@
       "executable": false
     },
     "src/terrace/application-view.ts": {
-      "sha256": "9f668311b1074c6795711c5a5a3435a2d221b3a97f05ef5e5d55ce87a9060a42",
+      "sha256": "fd5e098f222a6830a60e062028452fe84fc8e7ed2d89fa76e3fcee5fea6c4e4c",
       "executable": false
     },
     "src/terrace/applications.ts": {
@@ -4757,7 +4781,7 @@
       "executable": false
     },
     "src/terrace/people.ts": {
-      "sha256": "32a99f50e8bc8ea19b92bbfaa454237985ffc9a8280db0343b36a6dba90bcd23",
+      "sha256": "d478e86dfb9f3160b82cbabcf93c3cf67afa79cdbcbb51230aae18104560ca5d",
       "executable": false
     },
     "src/terrace/periods-view.ts": {
@@ -4813,7 +4837,7 @@
       "executable": false
     },
     "src/terrace/portal-view.ts": {
-      "sha256": "f77f993fdc76cc5588cbdcc335ae7f502003adb287f6191f9eb87988ab11ff05",
+      "sha256": "6515ebf43090054d8907f98e0fab6a114d0c7b3f586b185aec85fcc06e37314f",
       "executable": false
     },
     "src/terrace/portal.ts": {
@@ -4857,7 +4881,7 @@
       "executable": false
     },
     "src/terrace/readable-export.ts": {
-      "sha256": "6b7ea2ac78c722db69280a2b3a37ba515574712e4eb5da0b1734d844bcf041af",
+      "sha256": "7f8a29ed11e73fa33f046851b7b835126638ed28fdf855e72c44b30c7a0d02a7",
       "executable": false
     },
     "src/terrace/reconcile-commands.ts": {
@@ -4973,7 +4997,7 @@
       "executable": false
     },
     "src/terrace/roles.ts": {
-      "sha256": "8063090d1661571d1bb87ccdd2ad684fb09d7d1f7c184567a762135674b3c669",
+      "sha256": "799d5f94a05cc77f15ef205a77705eb9e2b7998f12ee15316014e8d470c9fd38",
       "executable": false
     },
     "src/terrace/rule-jurisdictions.ts": {
@@ -5033,7 +5057,7 @@
       "executable": false
     },
     "src/terrace/settings-view.ts": {
-      "sha256": "6c52f23dbb7a086e48fd675a87492801b66a39d05456a326d28df70d78de769f",
+      "sha256": "f279c023d66919ebe5136b59fe23640544d87dfb871ee93a60dd6ebaafd2501a",
       "executable": false
     },
     "src/terrace/setup-readiness-view.ts": {
@@ -5137,7 +5161,7 @@
       "executable": false
     },
     "src/terrace/view.ts": {
-      "sha256": "1d2a2e6c84a560e2207f4894dc3b69bf904158cafc78e5d33caea04052e56cbe",
+      "sha256": "e2e0491761cf3299c23b291d093ce6953158c52c6aef849af80be7810f6504eb",
       "executable": false
     },
     "src/terrace/work-budgets.ts": {
@@ -5201,7 +5225,7 @@
       "executable": false
     },
     "test-budget.json": {
-      "sha256": "b93c1e638cd3127b26c7943b1f8686b2a58c544454627f9c709c4334557d8f90",
+      "sha256": "b78a06a533c6122d229aaa54885e056332830bcc8322bb1408eaa46f0d4b02de",
       "executable": false
     },
     "tests/accessibility-browser.mjs": {
@@ -5701,7 +5725,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "42ef86e804d5b81b20e23d8787c7fc820ce4ae7cbea14d55d3597ec70a94d742",
+      "sha256": "c61efeb2883333834cfdef3d442c9182ead2f19f433aa66a8a9d4721f8cad0ba",
       "executable": false
     },
     "tests/trust-browser.mjs": {

@@ -2,7 +2,7 @@
 // tier, either over every portfolio or only the portfolios the owner assigned. What each role may do is the one
 // capability table, tt_role_actions, read here for every request and rechecked inside every write's D1 batch
 // (core.ts authority). Only the owner changes roles and assignments; each change is kept in tt_role_changes.
-import { all, id, insist, one, sql, text, commit, type Context, type Row } from './core'
+import { all, guard, id, insist, one, sql, text, commit, type Context, type Row } from './core'
 
 export const ROLES: [string, string, string][] = [
  ['portfolio_manager', 'Portfolio manager', 'Leases, renewals, households, rent, maintenance approval and owner limits in their portfolios. No access changes.'],
@@ -62,9 +62,10 @@ export function roleStatements(c: Context, operatorId: string, want: RoleScope):
 
 /** Owner only: set a non-owner operator's role and portfolios. */
 export async function setRole(c: Context, operatorId: string, want: RoleScope, action: string) {
- const target = await one(c, "SELECT id FROM oa_operators WHERE id=? AND role<>'owner'", operatorId)
- insist(target, 'not_found', 'Operator not found.', 404)
- await commit(c, roleStatements(c, operatorId, want).map(([query, args]) => sql(c, query, ...args)), action, operatorId)
+ await commit(c, [
+  guard(c, 'EXISTS(SELECT 1 FROM oa_operators WHERE id=? AND role=?)', operatorId, tier(want.role)),
+  ...roleStatements(c, operatorId, want).map(([query, args]) => sql(c, query, ...args)),
+ ], action, operatorId)
 }
 
 /** Every operator's Terrace role and portfolios, and the role change history, for the owner's people page. */

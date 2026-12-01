@@ -1,0 +1,8 @@
+{
+  "columns": [
+    {"key": "housing_use", "label": "Driver housing use", "field": "driver_housing_use"}
+  ],
+  "filters": [
+    {"field": "driver_housing_use", "op": "eq", "value": "Overnight layover"}
+  ]
+}

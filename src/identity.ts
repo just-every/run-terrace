@@ -2,11 +2,14 @@
 // The name and colour are the ones setup saves in src/branding.json.
 import type { EditionIdentity } from './base/identity'
 import branding from './branding.json'
+import copy from './installation-copy.json'
+
+export const portalSignInLine = copy.portalSignInLine
 
 export const identity: EditionIdentity = {
   product: branding.name,
   deployment: branding.name,
-  purpose: '{deployment} keeps leases, rent, repairs and owner statements in one place.',
+  purpose: copy.lobbyPurpose,
   tagline: 'Rent in. Repairs done. Owners informed.',
   signInPath: '/signin',
   // The run site `rer deploy --site` publishes (deploy-site.json).
