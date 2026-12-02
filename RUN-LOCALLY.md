@@ -205,6 +205,9 @@ uses America/New_York until staff set it. History attributes the initial
 record to the installer. Edit the office record in Data & access and update
 public homepage content in `src/first-run.json` in the installation's checkout.
 The company's owner confirms the existing owner account on the first sign-in.
+RER's production preflight checks for a company description and office hours.
+If you intend to publish without them, RER requires `--allow-seed-defaults`.
+For recovery, see [Backup and restore](docs/backup-and-restore.md).
 Staff add or import real tenancies and control portal invitations and listing
 publication.
 

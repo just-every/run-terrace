@@ -169,7 +169,7 @@
       "executable": false
     },
     "docs/backup-and-restore.md": {
-      "sha256": "b0038aa0e3ed4b952db4fc3b5797e4a0176a17714aecb45f55a616422074771f",
+      "sha256": "13f20703a324a39f2e8cdbc3dc4d29d332d1fdfb03f3f31ead87f7ede0c37ff0",
       "executable": false
     },
     "docs/bank-reconciliation.md": {
@@ -1421,7 +1421,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "504f8b7b9d0d525185450a310d1ecb597c31e5114fb70a059c04cdc743aee650",
+      "sha256": "688ecc0a2d91e122bf4589a6599e3ab81c646a18015af017a3aa1e7f49495aad",
       "executable": false
     },
     "rer-project.json": {
@@ -1437,7 +1437,7 @@
       "executable": false
     },
     "RUN-LOCALLY.md": {
-      "sha256": "3172d7d47e14290ebb604052e68998e0e68c8e640ad96eae47fc81ade554efb5",
+      "sha256": "7ab749c56fa99f2a1e87f37801c32ecf7c1ffc8a5c5444142901f600e1ac0fe6",
       "executable": false
     },
     "scripts/build-deployment-spec.mjs": {
@@ -4365,7 +4365,7 @@
       "executable": false
     },
     "src/terrace/archive-policy.mjs": {
-      "sha256": "2d5af68ead491756805ef1c13c02e498ecb1595680058f05c9f19634c2a4beba",
+      "sha256": "2ed1eeb046828bc835068d59691602111e8b3e62c3df31439892c840e4f3acb9",
       "executable": false
     },
     "src/terrace/archive-validation.mjs": {
@@ -4449,11 +4449,11 @@
       "executable": false
     },
     "src/terrace/company-view.ts": {
-      "sha256": "4e3307334c828049328d69e1227554e8779d7ef0c17489acd5c41f28e827cdf2",
+      "sha256": "369a01bc64f04e615344cabf09fc1c2c1533d1cbe1c93d245be33dbf4eff2188",
       "executable": false
     },
     "src/terrace/company.ts": {
-      "sha256": "7ffb0683c741254f5c1105cd17a5aaa91b65c19f082ba2d4b24cdc06b0cdadcf",
+      "sha256": "51a344c949ada1dd5350494e7abfdc5e8312c69c849643a66d5f1805b8c9db73",
       "executable": false
     },
     "src/terrace/completion-view.ts": {
@@ -5429,7 +5429,7 @@
       "executable": false
     },
     "src/terrace/view.ts": {
-      "sha256": "fa696572ada78144a5f4221386a59950a03d46ef1000ef9dfef8866d1edad0b1",
+      "sha256": "6dee811de68aaa2d933c762dc339eeecfdeed6fcf9baa2ca70c4769b476aac9f",
       "executable": false
     },
     "src/terrace/work-budgets.ts": {
@@ -5553,7 +5553,7 @@
       "executable": false
     },
     "tests/api/harness.mjs": {
-      "sha256": "83a5827b3ce002e95179525028e01b54388bb4499091bac3eee198b3de10c2bd",
+      "sha256": "998c237d0a36013b705727b4c83d5347d8de12bd64364e814d1a9e48058a3772",
       "executable": false
     },
     "tests/api/office-date.mjs": {
@@ -5561,7 +5561,7 @@
       "executable": false
     },
     "tests/api/worker.ts": {
-      "sha256": "08b32ee2851d73bf60e0cd498f2e53187b359cf7c5524b2dc663820f88969823",
+      "sha256": "1fd1924e2a0b6912dfbbd08d75aeeafaa29f50e0eac7e68a32c6278e158db230",
       "executable": false
     },
     "tests/app-journey.mjs": {
@@ -5625,7 +5625,7 @@
       "executable": false
     },
     "tests/company-first-run.mjs": {
-      "sha256": "ccc1ddb4c9020b29e762efef2545cc2f2d0624ff69d3286f9dbc2ff2298c09d6",
+      "sha256": "7d620d811bc97bc96fae5df7b9c5895e039a5f81b8b8c57f57dc21ba2f5ec016",
       "executable": false
     },
     "tests/credentials-browser.mjs": {

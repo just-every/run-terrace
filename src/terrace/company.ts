@@ -39,11 +39,19 @@ export async function companyCommand(c: Context, command: string, p: Row): Promi
  }
  if (command === 'company.save') {
   allow(c, command); everywhere(c)
-  const current = await one(c, 'SELECT version FROM tt_company WHERE singleton=1')
-  const values = [text(p.name, 'Company name', 200), usZone(p.timeZone), email(p.officeEmail), text(p.officePhone, 'Office phone', 40), text(p.officeAddress, 'Office address', 300)]
-  await commit(c, [current
-   ? sql(c, "UPDATE tt_company SET name=?,time_zone=?,office_email=?,office_phone=?,office_address=?,version=version+1,updated_by=?,updated_at=? WHERE singleton=1", ...values, c.actor.id, c.now)
-   : sql(c, "INSERT INTO tt_company(singleton,name,country,currency,time_zone,office_email,office_phone,office_address,updated_by,updated_at) VALUES(1,?,'US','USD',?,?,?,?,?,?)", values[0], values[1], values[2], values[3], values[4], c.actor.id, c.now)
+  const current = await companyProfile(c)
+  const values = [
+   text(p.name, 'Company name', 200),
+   usZone(p.timeZone),
+   current?.office_email === '' && p.officeEmail === '' ? '' : email(p.officeEmail),
+   current?.office_phone === '' && p.officePhone === '' ? '' : text(p.officePhone, 'Office phone', 40),
+   current?.office_address === '' && p.officeAddress === '' ? '' : text(p.officeAddress, 'Office address', 300),
+  ]
+  await commit(c, current ? [
+   guard(c, 'EXISTS(SELECT 1 FROM tt_company WHERE singleton=1 AND version=?)', current.version),
+   sql(c, "UPDATE tt_company SET name=?,time_zone=?,office_email=?,office_phone=?,office_address=?,version=version+1,updated_by=?,updated_at=? WHERE singleton=1", ...values, c.actor.id, c.now),
+  ] : [
+   sql(c, "INSERT INTO tt_company(singleton,name,country,currency,time_zone,office_email,office_phone,office_address,updated_by,updated_at) VALUES(1,?,'US','USD',?,?,?,?,?,?)", values[0], values[1], values[2], values[3], values[4], c.actor.id, c.now),
   ], command, 'company')
   return { notice: 'Company saved. Money for new tenancies is USD.' }
  }
