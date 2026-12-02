@@ -103,7 +103,7 @@ OPS-003: workflow commands. `workflow.template` (owner or every-portfolio manage
 | `shadow.capture` | Multipart: propertyId, from, to, source file, reference, synthetic=yes for synthetic originals, rows as the documented JSON array; replacesId for the latest capture of an existing period | Signed-in owner only; no API credentials |
 | `shadow.action` | runId, issueKey, responsibleId (current owner), dueOn, nextAction | Signed-in owner only; documentary held follow-up |
 | `shadow.review` | runId, exact fingerprint, reference, consent=RECORD ONLY; every difference needs an accountable next action | Signed-in owner only; no cutover or collection authority |
-| `migration.preview`, `migration.apply`, `migration.journal` | Exact complete manifest, reviewed fingerprint or retained migration id; see [migration format](docs/move-in.md) | Owner |
+| `migration.preview`, `migration.apply`, `migration.journal` | Complete manifest or [Buildium Open API capture](docs/move-in.md#buildium-open-api-capture), reviewed fingerprint and retained migration ID | Owner. Buildium apply requires fresh owner proof. |
 | `import.preview`, `import.apply`, `import.journal`, `import.undo` | See [move-in contract](docs/move-in.md) | Owner |
 | `tenancy.erase` | tenancyId, confirm (exact tenant email) | Owner |
 | `data.restore` | backup file, optional journal file, confirm=RESTORE (multipart) | Owner, empty product destination |

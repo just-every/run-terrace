@@ -1,3 +1,4 @@
+import { BUILDIUM_CAPTURE } from './buildium-capture'
 import {repairMailWebhook} from './repair-mail-events'
 
 import {setupReadiness} from './setup-readiness'
@@ -339,7 +340,7 @@ export async function terraceResponse(request:Request,env:Bindings):Promise<Resp
    c.source=redactSensitive(([p.source,p.reference,p.reason].find(v=>typeof v==='string'&&v.trim()) as string|undefined)?.trim().slice(0,500)??'')||null
    insist(!c.gated||FACTOR_COMMANDS.includes(name),'second_factor_required','Pass your second factor first: open /app?tab=security.',403)
    // SAFE-001: bank references, legal entities and access changes need Base's fresh email-link proof (10 minutes). Base's proof is per sign-in, not per action; Terrace asks under 'credentials:mint'.
-   if(STEPPED.includes(name))await operatorAuth(env).requireStepUp(request,'credentials:mint').catch(e=>{throw e?.code==='step_up_required'?new Fault('step_up_required','Confirm it is you: request a link at /auth/step-up, open it in this browser, then try again within 10 minutes.',403):e})
+   if(STEPPED.includes(name)||(name==='migration.apply'&&p.format===BUILDIUM_CAPTURE))await operatorAuth(env).requireStepUp(request,'credentials:mint').catch(e=>{throw e?.code==='step_up_required'?new Fault('step_up_required','Confirm it is you: request a link at /auth/step-up, open it in this browser, then try again within 10 minutes.',403):e})
    if(credential){const replay=await beginIdempotent(c,request.headers.get('idempotency-key'),raw);if(replay)return replay;idem=request.headers.get('idempotency-key')!}
    let applicationFeeResult:Row|undefined
    if(name==='application.fee.reconcile'){c.source=null;noCredential(c,'verify application fees');const app=await applicationRecord(c,p.applicationId);applicationFeeResult=await reconcileStaffApplicationFee(env,p.eventId,c.now,app.id,[authority(c,name)]);applicationFeeResult={...applicationFeeResult,tab:'applications',notice:'Canonical Stripe outcome verified.'}}

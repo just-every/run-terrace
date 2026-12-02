@@ -1,0 +1,742 @@
+{
+  "format":"buildium-open-api-v1",
+  "namespace":"aster-court",
+  "asOf":"2026-11-10",
+  "review":{"properties":{"101":{"timeZone":"America/New_York","ownershipFrom":"2022-01-01"},"102":{"timeZone":"America/Chicago","ownershipFrom":"2022-01-01"},"103":{"timeZone":"America/Denver","ownershipFrom":"2022-01-01"},"104":{"timeZone":"America/Los_Angeles","ownershipFrom":"2022-01-01"},"105":{"timeZone":"America/Phoenix","ownershipFrom":"2022-01-01"},"106":{"timeZone":"America/Anchorage","ownershipFrom":"2022-01-01"},"107":{"timeZone":"Pacific/Honolulu","ownershipFrom":"2022-01-01"},"108":{"timeZone":"America/New_York","ownershipFrom":"2022-01-01"}},"primaryResidents":{"2001":3001},"activeResidents":{"2001:3901":{"email":"renee.nguyen@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2001:3001":{"email":"zoe.munoz@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2004:3004":{"email":"resident4@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2006:3006":{"email":"resident6@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2007:3007":{"email":"resident7@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2008:3008":{"email":"resident8@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2010:3010":{"email":"resident10@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2011:3011":{"email":"resident11@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2012:3012":{"email":"resident12@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2013:3013":{"email":"resident13@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2014:3014":{"email":"resident14@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2015:3015":{"email":"resident15@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2016:3016":{"email":"resident16@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2017:3017":{"email":"resident17@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2019:3019":{"email":"resident19@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2020:3020":{"email":"resident20@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2021:3021":{"email":"resident21@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2022:3022":{"email":"resident22@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2023:3023":{"email":"resident23@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2024:3024":{"email":"resident24@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2025:3025":{"email":"resident25@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2026:3026":{"email":"resident26@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2028:3028":{"email":"resident28@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2029:3029":{"email":"resident29@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2030:3030":{"email":"resident30@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2031:3031":{"email":"resident31@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2032:3032":{"email":"resident32@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2033:3033":{"email":"resident33@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2034:3034":{"email":"resident34@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2035:3035":{"email":"resident35@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2037:3037":{"email":"resident37@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2038:3038":{"email":"resident38@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2039:3039":{"email":"resident39@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2040:3040":{"email":"resident40@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2041:3041":{"email":"resident41@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2042:3042":{"email":"resident42@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2043:3043":{"email":"resident43@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2044:3044":{"email":"resident44@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2046:3046":{"email":"resident46@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2047:3047":{"email":"resident47@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2048:3048":{"email":"resident48@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2049:3049":{"email":"resident49@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2050:3050":{"email":"resident50@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2051:3051":{"email":"resident51@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2052:3052":{"email":"resident52@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2053:3053":{"email":"resident53@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2055:3055":{"email":"resident55@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2056:3056":{"email":"resident56@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2057:3057":{"email":"resident57@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2058:3058":{"email":"resident58@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2059:3059":{"email":"resident59@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2060:3060":{"email":"resident60@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2061:3061":{"email":"resident61@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2062:3062":{"email":"resident62@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2064:3064":{"email":"resident64@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2065:3065":{"email":"resident65@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2066:3066":{"email":"resident66@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2067:3067":{"email":"resident67@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2068:3068":{"email":"resident68@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2069:3069":{"email":"resident69@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2070:3070":{"email":"resident70@example.com","reference":"Resident Center active access roster · 2026-11-10"},"2071:3071":{"email":"resident71@example.com","reference":"Resident Center active access roster · 2026-11-10"}},"rentAccountIds":[701],"staffRoles":{"9501":{"sourceRoleId":41,"role":"leasing","scope":"all-captured-properties","email":"staff@example.com"}}},
+  "downloadedFiles":{"9101":{"kind":"inspection","base64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ioAAAAASUVORK5CYII="}},
+  "responses":{
+    "/v1/rentals": {"total": 10, "pages": [
+      [
+        {"Id":101,"Name":"Aster Court – L’Érable","NumberUnits":9,"IsActive":true,"RentalType":"Residential","RentalSubType":"MultiFamily","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"YearBuilt":1985},
+        {"Id":102,"Name":"Aster Court Chicago","NumberUnits":9,"IsActive":true,"RentalType":"Residential","RentalSubType":"MultiFamily","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"YearBuilt":1986},
+        {"Id":103,"Name":"Aster Court Denver","NumberUnits":9,"IsActive":true,"RentalType":"Residential","RentalSubType":"MultiFamily","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"YearBuilt":1987},
+        {"Id":104,"Name":"Aster Court Oakland","NumberUnits":9,"IsActive":true,"RentalType":"Residential","RentalSubType":"MultiFamily","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"YearBuilt":1988},
+        {"Id":105,"Name":"Aster Court Phoenix","NumberUnits":9,"IsActive":true,"RentalType":"Residential","RentalSubType":"MultiFamily","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"YearBuilt":1989},
+        {"Id":106,"Name":"Aster Court Anchorage","NumberUnits":9,"IsActive":true,"RentalType":"Residential","RentalSubType":"MultiFamily","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"YearBuilt":1990},
+        {"Id":107,"Name":"Aster Court Honolulu","NumberUnits":9,"IsActive":true,"RentalType":"Residential","RentalSubType":"MultiFamily","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"YearBuilt":1991},
+        {"Id":108,"Name":"Aster Court Cambridge","NumberUnits":9,"IsActive":true,"RentalType":"Residential","RentalSubType":"MultiFamily","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"YearBuilt":1992},
+        {"Id":109,"Name":"Aster Annex archived","IsActive":false,"RentalType":"Residential","RentalSubType":"SingleFamily","NumberUnits":1,"Address":{"AddressLine1":"80 Archive Row","AddressLine2":"","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"}},
+        {"Id":110,"Name":"Aster Shop","IsActive":true,"RentalType":"Commercial","RentalSubType":"Retail","NumberUnits":1,"Address":{"AddressLine1":"90 Trade Road","AddressLine2":"","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"}}
+      ]
+    ]},
+    "/v1/rentals/units": {"total": 74, "pages": [
+      [
+        {"Id":1001,"PropertyId":101,"UnitNumber":"1É","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 1É","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1002,"PropertyId":101,"UnitNumber":"2B","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 2B","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":false},
+        {"Id":1003,"PropertyId":101,"UnitNumber":"3B","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 3B","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":false},
+        {"Id":1004,"PropertyId":101,"UnitNumber":"4B","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 4B","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1005,"PropertyId":101,"UnitNumber":"5B","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 5B","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1006,"PropertyId":101,"UnitNumber":"6B","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 6B","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1007,"PropertyId":101,"UnitNumber":"7B","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 7B","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1008,"PropertyId":101,"UnitNumber":"8B","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 8B","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1009,"PropertyId":101,"UnitNumber":"9B","Address":{"AddressLine1":"31 Aster Way","AddressLine2":"Unit 9B","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":true},
+        {"Id":1010,"PropertyId":102,"UnitNumber":"1B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 1B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1011,"PropertyId":102,"UnitNumber":"2B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 2B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1012,"PropertyId":102,"UnitNumber":"3B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 3B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1013,"PropertyId":102,"UnitNumber":"4B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 4B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1014,"PropertyId":102,"UnitNumber":"5B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 5B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1015,"PropertyId":102,"UnitNumber":"6B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 6B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1016,"PropertyId":102,"UnitNumber":"7B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 7B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1017,"PropertyId":102,"UnitNumber":"8B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 8B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1018,"PropertyId":102,"UnitNumber":"9B","Address":{"AddressLine1":"32 Aster Way","AddressLine2":"Unit 9B","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":true},
+        {"Id":1019,"PropertyId":103,"UnitNumber":"1B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 1B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1020,"PropertyId":103,"UnitNumber":"2B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 2B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1021,"PropertyId":103,"UnitNumber":"3B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 3B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1022,"PropertyId":103,"UnitNumber":"4B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 4B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1023,"PropertyId":103,"UnitNumber":"5B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 5B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1024,"PropertyId":103,"UnitNumber":"6B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 6B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1025,"PropertyId":103,"UnitNumber":"7B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 7B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1026,"PropertyId":103,"UnitNumber":"8B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 8B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1027,"PropertyId":103,"UnitNumber":"9B","Address":{"AddressLine1":"33 Aster Way","AddressLine2":"Unit 9B","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":true},
+        {"Id":1028,"PropertyId":104,"UnitNumber":"1B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 1B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1029,"PropertyId":104,"UnitNumber":"2B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 2B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1030,"PropertyId":104,"UnitNumber":"3B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 3B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1031,"PropertyId":104,"UnitNumber":"4B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 4B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1032,"PropertyId":104,"UnitNumber":"5B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 5B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1033,"PropertyId":104,"UnitNumber":"6B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 6B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1034,"PropertyId":104,"UnitNumber":"7B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 7B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1035,"PropertyId":104,"UnitNumber":"8B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 8B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false}
+      ],
+      [
+        {"Id":1036,"PropertyId":104,"UnitNumber":"9B","Address":{"AddressLine1":"34 Aster Way","AddressLine2":"Unit 9B","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":true},
+        {"Id":1037,"PropertyId":105,"UnitNumber":"1B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 1B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1038,"PropertyId":105,"UnitNumber":"2B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 2B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1039,"PropertyId":105,"UnitNumber":"3B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 3B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1040,"PropertyId":105,"UnitNumber":"4B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 4B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1041,"PropertyId":105,"UnitNumber":"5B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 5B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1042,"PropertyId":105,"UnitNumber":"6B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 6B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1043,"PropertyId":105,"UnitNumber":"7B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 7B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1044,"PropertyId":105,"UnitNumber":"8B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 8B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1045,"PropertyId":105,"UnitNumber":"9B","Address":{"AddressLine1":"35 Aster Way","AddressLine2":"Unit 9B","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":true},
+        {"Id":1046,"PropertyId":106,"UnitNumber":"1B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 1B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1047,"PropertyId":106,"UnitNumber":"2B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 2B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1048,"PropertyId":106,"UnitNumber":"3B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 3B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1049,"PropertyId":106,"UnitNumber":"4B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 4B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1050,"PropertyId":106,"UnitNumber":"5B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 5B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1051,"PropertyId":106,"UnitNumber":"6B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 6B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1052,"PropertyId":106,"UnitNumber":"7B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 7B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1053,"PropertyId":106,"UnitNumber":"8B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 8B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1054,"PropertyId":106,"UnitNumber":"9B","Address":{"AddressLine1":"36 Aster Way","AddressLine2":"Unit 9B","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":true},
+        {"Id":1055,"PropertyId":107,"UnitNumber":"1B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 1B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1056,"PropertyId":107,"UnitNumber":"2B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 2B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1057,"PropertyId":107,"UnitNumber":"3B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 3B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1058,"PropertyId":107,"UnitNumber":"4B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 4B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1059,"PropertyId":107,"UnitNumber":"5B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 5B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1060,"PropertyId":107,"UnitNumber":"6B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 6B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1061,"PropertyId":107,"UnitNumber":"7B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 7B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1062,"PropertyId":107,"UnitNumber":"8B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 8B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1063,"PropertyId":107,"UnitNumber":"9B","Address":{"AddressLine1":"37 Aster Way","AddressLine2":"Unit 9B","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":true},
+        {"Id":1064,"PropertyId":108,"UnitNumber":"1B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 1B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1065,"PropertyId":108,"UnitNumber":"2B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 2B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1066,"PropertyId":108,"UnitNumber":"3B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 3B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1067,"PropertyId":108,"UnitNumber":"4B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 4B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1068,"PropertyId":108,"UnitNumber":"5B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 5B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1069,"PropertyId":108,"UnitNumber":"6B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 6B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1070,"PropertyId":108,"UnitNumber":"7B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 7B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1071,"PropertyId":108,"UnitNumber":"8B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 8B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":true,"IsUnitListed":false},
+        {"Id":1072,"PropertyId":108,"UnitNumber":"9B","Address":{"AddressLine1":"38 Aster Way","AddressLine2":"Unit 9B","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"UnitBedrooms":"TwoBed","UnitBathrooms":"OnePointFiveBath","IsUnitOccupied":false,"IsUnitListed":true},
+        {"Id":1901,"PropertyId":109,"UnitNumber":"01","UnitBedrooms":"OneBed","UnitBathrooms":"OneBath"},
+        {"Id":1902,"PropertyId":110,"UnitNumber":"01","UnitBedrooms":"OneBed","UnitBathrooms":"OneBath"}
+      ]
+    ]},
+    "/v1/rentals/owners": {"total": 9, "pages": [
+      [
+        {"Id":201,"IsCompany":true,"IsActive":true,"CompanyName":"Aster Holdings 1 LLC","Email":"owner1@example.com","Address":{"AddressLine1":"431 Birch Ave","AddressLine2":"","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"},"PropertyIds":[101],"ManagementAgreementStartDate":"2022-03-01"},
+        {"Id":202,"IsCompany":true,"IsActive":true,"CompanyName":"Aster Holdings 2 LLC","Email":"owner2@example.com","Address":{"AddressLine1":"432 Birch Ave","AddressLine2":"","City":"Chicago","State":"IL","PostalCode":"60615","Country":"UnitedStates"},"PropertyIds":[102],"ManagementAgreementStartDate":"2022-03-01"},
+        {"Id":203,"IsCompany":true,"IsActive":true,"CompanyName":"Aster Holdings 3 LLC","Email":"owner3@example.com","Address":{"AddressLine1":"433 Birch Ave","AddressLine2":"","City":"Denver","State":"CO","PostalCode":"80202","Country":"UnitedStates"},"PropertyIds":[103],"ManagementAgreementStartDate":"2022-03-01"},
+        {"Id":204,"IsCompany":true,"IsActive":true,"CompanyName":"Aster Holdings 4 LLC","Email":"owner4@example.com","Address":{"AddressLine1":"434 Birch Ave","AddressLine2":"","City":"Oakland","State":"CA","PostalCode":"94607","Country":"UnitedStates"},"PropertyIds":[104],"ManagementAgreementStartDate":"2022-03-01"},
+        {"Id":205,"IsCompany":true,"IsActive":true,"CompanyName":"Aster Holdings 5 LLC","Email":"owner5@example.com","Address":{"AddressLine1":"435 Birch Ave","AddressLine2":"","City":"Phoenix","State":"AZ","PostalCode":"85004","Country":"UnitedStates"},"PropertyIds":[105],"ManagementAgreementStartDate":"2022-03-01"},
+        {"Id":206,"IsCompany":true,"IsActive":true,"CompanyName":"Aster Holdings 6 LLC","Email":"owner6@example.com","Address":{"AddressLine1":"436 Birch Ave","AddressLine2":"","City":"Anchorage","State":"AK","PostalCode":"99501","Country":"UnitedStates"},"PropertyIds":[106],"ManagementAgreementStartDate":"2022-03-01"},
+        {"Id":207,"IsCompany":true,"IsActive":true,"CompanyName":"Aster Holdings 7 LLC","Email":"owner7@example.com","Address":{"AddressLine1":"437 Birch Ave","AddressLine2":"","City":"Honolulu","State":"HI","PostalCode":"96813","Country":"UnitedStates"},"PropertyIds":[107],"ManagementAgreementStartDate":"2022-03-01"},
+        {"Id":208,"IsCompany":true,"IsActive":true,"CompanyName":"Aster Holdings 8 LLC","Email":"owner8@example.com","Address":{"AddressLine1":"438 Birch Ave","AddressLine2":"","City":"Cambridge","State":"MA","PostalCode":"02139","Country":"UnitedStates"},"PropertyIds":[108],"ManagementAgreementStartDate":"2022-03-01"},
+        {"Id":209,"IsActive":false,"IsCompany":true,"CompanyName":"Former Holdings LLC","Email":"former-owner@example.com","PropertyIds":[109],"Address":{"AddressLine1":"90 Archive Row","AddressLine2":"","City":"Boston","State":"MA","PostalCode":"02118","Country":"UnitedStates"}}
+      ]
+    ]},
+    "/v1/leases": {"total": 64, "pages": [
+      [
+        {"Id":2001,"PropertyId":101,"UnitId":1001,"UnitNumber":"1É","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3001,"Status":"Current","MoveInDate":"2026-09-01"},{"Id":3901,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2002,"PropertyId":101,"UnitId":1002,"UnitNumber":"2B","LeaseFromDate":"2027-01-01","LeaseToDate":"2027-12-31","LeaseType":"Fixed","LeaseStatus":"Future","TermType":"Standard","Tenants":[{"Id":3002,"Status":"Future","MoveInDate":"2027-01-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2003,"PropertyId":101,"UnitId":1003,"UnitNumber":"3B","LeaseFromDate":"2025-12-01","LeaseToDate":"2026-11-30","LeaseType":"Fixed","LeaseStatus":"Past","TermType":"Standard","Tenants":[{"Id":3003,"Status":"MovedOut","MoveInDate":"2025-12-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false,"MoveOutData":[{"TenantId":3003,"MoveOutDate":"2026-10-31","NoticeGivenDate":"2026-09-29"}]},
+        {"Id":2004,"PropertyId":101,"UnitId":1004,"UnitNumber":"4B","LeaseFromDate":"2026-09-01","LeaseToDate":null,"LeaseType":"AtWill","LeaseStatus":"Active","TermType":"MonthToMonth","Tenants":[{"Id":3004,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2005,"PropertyId":101,"UnitId":1005,"UnitNumber":"5B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3005,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2006,"PropertyId":101,"UnitId":1006,"UnitNumber":"6B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3006,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2007,"PropertyId":101,"UnitId":1007,"UnitNumber":"7B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3007,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2008,"PropertyId":101,"UnitId":1008,"UnitNumber":"8B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3008,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2010,"PropertyId":102,"UnitId":1010,"UnitNumber":"1B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3010,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2011,"PropertyId":102,"UnitId":1011,"UnitNumber":"2B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3011,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2012,"PropertyId":102,"UnitId":1012,"UnitNumber":"3B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3012,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2013,"PropertyId":102,"UnitId":1013,"UnitNumber":"4B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3013,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2014,"PropertyId":102,"UnitId":1014,"UnitNumber":"5B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3014,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2015,"PropertyId":102,"UnitId":1015,"UnitNumber":"6B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3015,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2016,"PropertyId":102,"UnitId":1016,"UnitNumber":"7B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3016,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2017,"PropertyId":102,"UnitId":1017,"UnitNumber":"8B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3017,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2019,"PropertyId":103,"UnitId":1019,"UnitNumber":"1B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3019,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2020,"PropertyId":103,"UnitId":1020,"UnitNumber":"2B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3020,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2021,"PropertyId":103,"UnitId":1021,"UnitNumber":"3B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3021,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2022,"PropertyId":103,"UnitId":1022,"UnitNumber":"4B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3022,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2023,"PropertyId":103,"UnitId":1023,"UnitNumber":"5B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3023,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2024,"PropertyId":103,"UnitId":1024,"UnitNumber":"6B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3024,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2025,"PropertyId":103,"UnitId":1025,"UnitNumber":"7B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3025,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2026,"PropertyId":103,"UnitId":1026,"UnitNumber":"8B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3026,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2028,"PropertyId":104,"UnitId":1028,"UnitNumber":"1B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3028,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2029,"PropertyId":104,"UnitId":1029,"UnitNumber":"2B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3029,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2030,"PropertyId":104,"UnitId":1030,"UnitNumber":"3B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3030,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2031,"PropertyId":104,"UnitId":1031,"UnitNumber":"4B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3031,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2032,"PropertyId":104,"UnitId":1032,"UnitNumber":"5B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3032,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2033,"PropertyId":104,"UnitId":1033,"UnitNumber":"6B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3033,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2034,"PropertyId":104,"UnitId":1034,"UnitNumber":"7B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3034,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2035,"PropertyId":104,"UnitId":1035,"UnitNumber":"8B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3035,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2037,"PropertyId":105,"UnitId":1037,"UnitNumber":"1B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3037,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2038,"PropertyId":105,"UnitId":1038,"UnitNumber":"2B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3038,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2039,"PropertyId":105,"UnitId":1039,"UnitNumber":"3B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3039,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false}
+      ],
+      [
+        {"Id":2040,"PropertyId":105,"UnitId":1040,"UnitNumber":"4B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3040,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2041,"PropertyId":105,"UnitId":1041,"UnitNumber":"5B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3041,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2042,"PropertyId":105,"UnitId":1042,"UnitNumber":"6B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3042,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2043,"PropertyId":105,"UnitId":1043,"UnitNumber":"7B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3043,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2044,"PropertyId":105,"UnitId":1044,"UnitNumber":"8B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3044,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2046,"PropertyId":106,"UnitId":1046,"UnitNumber":"1B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3046,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2047,"PropertyId":106,"UnitId":1047,"UnitNumber":"2B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3047,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2048,"PropertyId":106,"UnitId":1048,"UnitNumber":"3B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3048,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2049,"PropertyId":106,"UnitId":1049,"UnitNumber":"4B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3049,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2050,"PropertyId":106,"UnitId":1050,"UnitNumber":"5B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3050,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2051,"PropertyId":106,"UnitId":1051,"UnitNumber":"6B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3051,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2052,"PropertyId":106,"UnitId":1052,"UnitNumber":"7B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3052,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2053,"PropertyId":106,"UnitId":1053,"UnitNumber":"8B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3053,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2055,"PropertyId":107,"UnitId":1055,"UnitNumber":"1B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3055,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2056,"PropertyId":107,"UnitId":1056,"UnitNumber":"2B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3056,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2057,"PropertyId":107,"UnitId":1057,"UnitNumber":"3B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3057,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2058,"PropertyId":107,"UnitId":1058,"UnitNumber":"4B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3058,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2059,"PropertyId":107,"UnitId":1059,"UnitNumber":"5B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3059,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2060,"PropertyId":107,"UnitId":1060,"UnitNumber":"6B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3060,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2061,"PropertyId":107,"UnitId":1061,"UnitNumber":"7B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3061,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2062,"PropertyId":107,"UnitId":1062,"UnitNumber":"8B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3062,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2064,"PropertyId":108,"UnitId":1064,"UnitNumber":"1B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3064,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2065,"PropertyId":108,"UnitId":1065,"UnitNumber":"2B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3065,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2066,"PropertyId":108,"UnitId":1066,"UnitNumber":"3B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3066,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2067,"PropertyId":108,"UnitId":1067,"UnitNumber":"4B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3067,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2068,"PropertyId":108,"UnitId":1068,"UnitNumber":"5B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3068,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2069,"PropertyId":108,"UnitId":1069,"UnitNumber":"6B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3069,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2070,"PropertyId":108,"UnitId":1070,"UnitNumber":"7B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3070,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false},
+        {"Id":2071,"PropertyId":108,"UnitId":1071,"UnitNumber":"8B","LeaseFromDate":"2026-09-01","LeaseToDate":"2027-08-31","LeaseType":"Fixed","LeaseStatus":"Active","TermType":"Standard","Tenants":[{"Id":3071,"Status":"Current","MoveInDate":"2026-09-01"}],"PaymentDueDay":1,"AutomaticallyMoveOutTenants":false}
+      ]
+    ]},
+    "/v1/leases/tenants": {"total": 65, "pages": [
+      [
+        {"Id":3001,"UserLeaseId":13001,"UserLeases":[{"UserLeaseId":13001,"LeaseId":2001}],"FirstName":"Zoë","LastName":"Muñoz","Email":"zoe.munoz@example.com","PhoneNumbers":[{"Number":"617-555-0101","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3901,"UserLeaseId":13901,"UserLeases":[{"UserLeaseId":13901,"LeaseId":2001}],"FirstName":"Renée","LastName":"Nguyễn","Email":"renee.nguyen@example.com","PhoneNumbers":[{"Number":"617-555-0142","Type":"Cell"}],"SMSOptInStatus":"OptedOut"},
+        {"Id":3002,"UserLeaseId":13002,"UserLeases":[{"UserLeaseId":13002,"LeaseId":2002}],"FirstName":"Avery-2","LastName":"O’Neil","Email":"resident2@example.com","PhoneNumbers":[{"Number":"617-555-0102","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3003,"UserLeaseId":13003,"UserLeases":[{"UserLeaseId":13003,"LeaseId":2003}],"FirstName":"Avery-3","LastName":"O’Neil","Email":"resident3@example.com","PhoneNumbers":[{"Number":"617-555-0103","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3004,"UserLeaseId":13004,"UserLeases":[{"UserLeaseId":13004,"LeaseId":2004}],"FirstName":"Avery-4","LastName":"O’Neil","Email":"resident4@example.com","PhoneNumbers":[{"Number":"617-555-0104","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3005,"UserLeaseId":13005,"UserLeases":[{"UserLeaseId":13005,"LeaseId":2005}],"FirstName":"Avery-5","LastName":"O’Neil","Email":"resident5@example.com","PhoneNumbers":[{"Number":"617-555-0105","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3006,"UserLeaseId":13006,"UserLeases":[{"UserLeaseId":13006,"LeaseId":2006}],"FirstName":"Avery-6","LastName":"O’Neil","Email":"resident6@example.com","PhoneNumbers":[{"Number":"617-555-0106","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3007,"UserLeaseId":13007,"UserLeases":[{"UserLeaseId":13007,"LeaseId":2007}],"FirstName":"Avery-7","LastName":"O’Neil","Email":"resident7@example.com","PhoneNumbers":[{"Number":"617-555-0107","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3008,"UserLeaseId":13008,"UserLeases":[{"UserLeaseId":13008,"LeaseId":2008}],"FirstName":"Avery-8","LastName":"O’Neil","Email":"resident8@example.com","PhoneNumbers":[{"Number":"617-555-0108","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3010,"UserLeaseId":13010,"UserLeases":[{"UserLeaseId":13010,"LeaseId":2010}],"FirstName":"Avery-10","LastName":"O’Neil","Email":"resident10@example.com","PhoneNumbers":[{"Number":"617-555-0110","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3011,"UserLeaseId":13011,"UserLeases":[{"UserLeaseId":13011,"LeaseId":2011}],"FirstName":"Avery-11","LastName":"O’Neil","Email":"resident11@example.com","PhoneNumbers":[{"Number":"617-555-0111","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3012,"UserLeaseId":13012,"UserLeases":[{"UserLeaseId":13012,"LeaseId":2012}],"FirstName":"Avery-12","LastName":"O’Neil","Email":"resident12@example.com","PhoneNumbers":[{"Number":"617-555-0112","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3013,"UserLeaseId":13013,"UserLeases":[{"UserLeaseId":13013,"LeaseId":2013}],"FirstName":"Avery-13","LastName":"O’Neil","Email":"resident13@example.com","PhoneNumbers":[{"Number":"617-555-0113","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3014,"UserLeaseId":13014,"UserLeases":[{"UserLeaseId":13014,"LeaseId":2014}],"FirstName":"Avery-14","LastName":"O’Neil","Email":"resident14@example.com","PhoneNumbers":[{"Number":"617-555-0114","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3015,"UserLeaseId":13015,"UserLeases":[{"UserLeaseId":13015,"LeaseId":2015}],"FirstName":"Avery-15","LastName":"O’Neil","Email":"resident15@example.com","PhoneNumbers":[{"Number":"617-555-0115","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3016,"UserLeaseId":13016,"UserLeases":[{"UserLeaseId":13016,"LeaseId":2016}],"FirstName":"Avery-16","LastName":"O’Neil","Email":"resident16@example.com","PhoneNumbers":[{"Number":"617-555-0116","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3017,"UserLeaseId":13017,"UserLeases":[{"UserLeaseId":13017,"LeaseId":2017}],"FirstName":"Avery-17","LastName":"O’Neil","Email":"resident17@example.com","PhoneNumbers":[{"Number":"617-555-0117","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3019,"UserLeaseId":13019,"UserLeases":[{"UserLeaseId":13019,"LeaseId":2019}],"FirstName":"Avery-19","LastName":"O’Neil","Email":"resident19@example.com","PhoneNumbers":[{"Number":"617-555-0119","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3020,"UserLeaseId":13020,"UserLeases":[{"UserLeaseId":13020,"LeaseId":2020}],"FirstName":"Avery-20","LastName":"O’Neil","Email":"resident20@example.com","PhoneNumbers":[{"Number":"617-555-0120","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3021,"UserLeaseId":13021,"UserLeases":[{"UserLeaseId":13021,"LeaseId":2021}],"FirstName":"Avery-21","LastName":"O’Neil","Email":"resident21@example.com","PhoneNumbers":[{"Number":"617-555-0121","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3022,"UserLeaseId":13022,"UserLeases":[{"UserLeaseId":13022,"LeaseId":2022}],"FirstName":"Avery-22","LastName":"O’Neil","Email":"resident22@example.com","PhoneNumbers":[{"Number":"617-555-0122","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3023,"UserLeaseId":13023,"UserLeases":[{"UserLeaseId":13023,"LeaseId":2023}],"FirstName":"Avery-23","LastName":"O’Neil","Email":"resident23@example.com","PhoneNumbers":[{"Number":"617-555-0123","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3024,"UserLeaseId":13024,"UserLeases":[{"UserLeaseId":13024,"LeaseId":2024}],"FirstName":"Avery-24","LastName":"O’Neil","Email":"resident24@example.com","PhoneNumbers":[{"Number":"617-555-0124","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3025,"UserLeaseId":13025,"UserLeases":[{"UserLeaseId":13025,"LeaseId":2025}],"FirstName":"Avery-25","LastName":"O’Neil","Email":"resident25@example.com","PhoneNumbers":[{"Number":"617-555-0125","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3026,"UserLeaseId":13026,"UserLeases":[{"UserLeaseId":13026,"LeaseId":2026}],"FirstName":"Avery-26","LastName":"O’Neil","Email":"resident26@example.com","PhoneNumbers":[{"Number":"617-555-0126","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3028,"UserLeaseId":13028,"UserLeases":[{"UserLeaseId":13028,"LeaseId":2028}],"FirstName":"Avery-28","LastName":"O’Neil","Email":"resident28@example.com","PhoneNumbers":[{"Number":"617-555-0128","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3029,"UserLeaseId":13029,"UserLeases":[{"UserLeaseId":13029,"LeaseId":2029}],"FirstName":"Avery-29","LastName":"O’Neil","Email":"resident29@example.com","PhoneNumbers":[{"Number":"617-555-0129","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3030,"UserLeaseId":13030,"UserLeases":[{"UserLeaseId":13030,"LeaseId":2030}],"FirstName":"Avery-30","LastName":"O’Neil","Email":"resident30@example.com","PhoneNumbers":[{"Number":"617-555-0130","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3031,"UserLeaseId":13031,"UserLeases":[{"UserLeaseId":13031,"LeaseId":2031}],"FirstName":"Avery-31","LastName":"O’Neil","Email":"resident31@example.com","PhoneNumbers":[{"Number":"617-555-0131","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3032,"UserLeaseId":13032,"UserLeases":[{"UserLeaseId":13032,"LeaseId":2032}],"FirstName":"Avery-32","LastName":"O’Neil","Email":"resident32@example.com","PhoneNumbers":[{"Number":"617-555-0132","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3033,"UserLeaseId":13033,"UserLeases":[{"UserLeaseId":13033,"LeaseId":2033}],"FirstName":"Avery-33","LastName":"O’Neil","Email":"resident33@example.com","PhoneNumbers":[{"Number":"617-555-0133","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3034,"UserLeaseId":13034,"UserLeases":[{"UserLeaseId":13034,"LeaseId":2034}],"FirstName":"Avery-34","LastName":"O’Neil","Email":"resident34@example.com","PhoneNumbers":[{"Number":"617-555-0134","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3035,"UserLeaseId":13035,"UserLeases":[{"UserLeaseId":13035,"LeaseId":2035}],"FirstName":"Avery-35","LastName":"O’Neil","Email":"resident35@example.com","PhoneNumbers":[{"Number":"617-555-0135","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3037,"UserLeaseId":13037,"UserLeases":[{"UserLeaseId":13037,"LeaseId":2037}],"FirstName":"Avery-37","LastName":"O’Neil","Email":"resident37@example.com","PhoneNumbers":[{"Number":"617-555-0137","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3038,"UserLeaseId":13038,"UserLeases":[{"UserLeaseId":13038,"LeaseId":2038}],"FirstName":"Avery-38","LastName":"O’Neil","Email":"resident38@example.com","PhoneNumbers":[{"Number":"617-555-0138","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"}
+      ],
+      [
+        {"Id":3001,"UserLeaseId":13001,"UserLeases":[{"UserLeaseId":13001,"LeaseId":2001}],"FirstName":"Zoë","LastName":"Muñoz","Email":"zoe.munoz@example.com","PhoneNumbers":[{"Number":"617-555-0101","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3039,"UserLeaseId":13039,"UserLeases":[{"UserLeaseId":13039,"LeaseId":2039}],"FirstName":"Avery-39","LastName":"O’Neil","Email":"resident39@example.com","PhoneNumbers":[{"Number":"617-555-0139","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3040,"UserLeaseId":13040,"UserLeases":[{"UserLeaseId":13040,"LeaseId":2040}],"FirstName":"Avery-40","LastName":"O’Neil","Email":"resident40@example.com","PhoneNumbers":[{"Number":"617-555-0140","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3041,"UserLeaseId":13041,"UserLeases":[{"UserLeaseId":13041,"LeaseId":2041}],"FirstName":"Avery-41","LastName":"O’Neil","Email":"resident41@example.com","PhoneNumbers":[{"Number":"617-555-0141","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3042,"UserLeaseId":13042,"UserLeases":[{"UserLeaseId":13042,"LeaseId":2042}],"FirstName":"Avery-42","LastName":"O’Neil","Email":"resident42@example.com","PhoneNumbers":[{"Number":"617-555-0142","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3043,"UserLeaseId":13043,"UserLeases":[{"UserLeaseId":13043,"LeaseId":2043}],"FirstName":"Avery-43","LastName":"O’Neil","Email":"resident43@example.com","PhoneNumbers":[{"Number":"617-555-0143","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3044,"UserLeaseId":13044,"UserLeases":[{"UserLeaseId":13044,"LeaseId":2044}],"FirstName":"Avery-44","LastName":"O’Neil","Email":"resident44@example.com","PhoneNumbers":[{"Number":"617-555-0144","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3046,"UserLeaseId":13046,"UserLeases":[{"UserLeaseId":13046,"LeaseId":2046}],"FirstName":"Avery-46","LastName":"O’Neil","Email":"resident46@example.com","PhoneNumbers":[{"Number":"617-555-0146","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3047,"UserLeaseId":13047,"UserLeases":[{"UserLeaseId":13047,"LeaseId":2047}],"FirstName":"Avery-47","LastName":"O’Neil","Email":"resident47@example.com","PhoneNumbers":[{"Number":"617-555-0147","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3048,"UserLeaseId":13048,"UserLeases":[{"UserLeaseId":13048,"LeaseId":2048}],"FirstName":"Avery-48","LastName":"O’Neil","Email":"resident48@example.com","PhoneNumbers":[{"Number":"617-555-0148","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3049,"UserLeaseId":13049,"UserLeases":[{"UserLeaseId":13049,"LeaseId":2049}],"FirstName":"Avery-49","LastName":"O’Neil","Email":"resident49@example.com","PhoneNumbers":[{"Number":"617-555-0149","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3050,"UserLeaseId":13050,"UserLeases":[{"UserLeaseId":13050,"LeaseId":2050}],"FirstName":"Avery-50","LastName":"O’Neil","Email":"resident50@example.com","PhoneNumbers":[{"Number":"617-555-0150","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3051,"UserLeaseId":13051,"UserLeases":[{"UserLeaseId":13051,"LeaseId":2051}],"FirstName":"Avery-51","LastName":"O’Neil","Email":"resident51@example.com","PhoneNumbers":[{"Number":"617-555-0151","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3052,"UserLeaseId":13052,"UserLeases":[{"UserLeaseId":13052,"LeaseId":2052}],"FirstName":"Avery-52","LastName":"O’Neil","Email":"resident52@example.com","PhoneNumbers":[{"Number":"617-555-0152","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3053,"UserLeaseId":13053,"UserLeases":[{"UserLeaseId":13053,"LeaseId":2053}],"FirstName":"Avery-53","LastName":"O’Neil","Email":"resident53@example.com","PhoneNumbers":[{"Number":"617-555-0153","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3055,"UserLeaseId":13055,"UserLeases":[{"UserLeaseId":13055,"LeaseId":2055}],"FirstName":"Avery-55","LastName":"O’Neil","Email":"resident55@example.com","PhoneNumbers":[{"Number":"617-555-0155","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3056,"UserLeaseId":13056,"UserLeases":[{"UserLeaseId":13056,"LeaseId":2056}],"FirstName":"Avery-56","LastName":"O’Neil","Email":"resident56@example.com","PhoneNumbers":[{"Number":"617-555-0156","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3057,"UserLeaseId":13057,"UserLeases":[{"UserLeaseId":13057,"LeaseId":2057}],"FirstName":"Avery-57","LastName":"O’Neil","Email":"resident57@example.com","PhoneNumbers":[{"Number":"617-555-0157","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3058,"UserLeaseId":13058,"UserLeases":[{"UserLeaseId":13058,"LeaseId":2058}],"FirstName":"Avery-58","LastName":"O’Neil","Email":"resident58@example.com","PhoneNumbers":[{"Number":"617-555-0158","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3059,"UserLeaseId":13059,"UserLeases":[{"UserLeaseId":13059,"LeaseId":2059}],"FirstName":"Avery-59","LastName":"O’Neil","Email":"resident59@example.com","PhoneNumbers":[{"Number":"617-555-0159","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3060,"UserLeaseId":13060,"UserLeases":[{"UserLeaseId":13060,"LeaseId":2060}],"FirstName":"Avery-60","LastName":"O’Neil","Email":"resident60@example.com","PhoneNumbers":[{"Number":"617-555-0160","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3061,"UserLeaseId":13061,"UserLeases":[{"UserLeaseId":13061,"LeaseId":2061}],"FirstName":"Avery-61","LastName":"O’Neil","Email":"resident61@example.com","PhoneNumbers":[{"Number":"617-555-0161","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3062,"UserLeaseId":13062,"UserLeases":[{"UserLeaseId":13062,"LeaseId":2062}],"FirstName":"Avery-62","LastName":"O’Neil","Email":"resident62@example.com","PhoneNumbers":[{"Number":"617-555-0162","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3064,"UserLeaseId":13064,"UserLeases":[{"UserLeaseId":13064,"LeaseId":2064}],"FirstName":"Avery-64","LastName":"O’Neil","Email":"resident64@example.com","PhoneNumbers":[{"Number":"617-555-0164","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3065,"UserLeaseId":13065,"UserLeases":[{"UserLeaseId":13065,"LeaseId":2065}],"FirstName":"Avery-65","LastName":"O’Neil","Email":"resident65@example.com","PhoneNumbers":[{"Number":"617-555-0165","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3066,"UserLeaseId":13066,"UserLeases":[{"UserLeaseId":13066,"LeaseId":2066}],"FirstName":"Avery-66","LastName":"O’Neil","Email":"resident66@example.com","PhoneNumbers":[{"Number":"617-555-0166","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3067,"UserLeaseId":13067,"UserLeases":[{"UserLeaseId":13067,"LeaseId":2067}],"FirstName":"Avery-67","LastName":"O’Neil","Email":"resident67@example.com","PhoneNumbers":[{"Number":"617-555-0167","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3068,"UserLeaseId":13068,"UserLeases":[{"UserLeaseId":13068,"LeaseId":2068}],"FirstName":"Avery-68","LastName":"O’Neil","Email":"resident68@example.com","PhoneNumbers":[{"Number":"617-555-0168","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3069,"UserLeaseId":13069,"UserLeases":[{"UserLeaseId":13069,"LeaseId":2069}],"FirstName":"Avery-69","LastName":"O’Neil","Email":"resident69@example.com","PhoneNumbers":[{"Number":"617-555-0169","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3070,"UserLeaseId":13070,"UserLeases":[{"UserLeaseId":13070,"LeaseId":2070}],"FirstName":"Avery-70","LastName":"O’Neil","Email":"resident70@example.com","PhoneNumbers":[{"Number":"617-555-0170","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"},
+        {"Id":3071,"UserLeaseId":13071,"UserLeases":[{"UserLeaseId":13071,"LeaseId":2071}],"FirstName":"Avery-71","LastName":"O’Neil","Email":"resident71@example.com","PhoneNumbers":[{"Number":"617-555-0171","Type":"Cell"}],"CreatedDateTime":"2026-08-28T23:41:00-04:00","SMSOptInStatus":"OptedOut"}
+      ]
+    ]},
+    "/v1/leases/rent": {"total": 64, "pages": [
+      [
+        {"Id":4001,"LeaseId":2001,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1650.25,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14001,"GLAccountId":701,"Amount":1650.25,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4002,"LeaseId":2002,"StartDate":"2027-01-01","EndDate":"2027-12-31","TotalAmount":1436,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14002,"GLAccountId":701,"Amount":1436,"FirstChargeDate":"2027-01-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4003,"LeaseId":2003,"StartDate":"2025-12-01","EndDate":"2026-11-30","TotalAmount":1439,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14003,"GLAccountId":701,"Amount":1439,"FirstChargeDate":"2025-12-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4004,"LeaseId":2004,"StartDate":"2026-09-01","EndDate":null,"TotalAmount":1442,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14004,"GLAccountId":701,"Amount":1442,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4005,"LeaseId":2005,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1445,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14005,"GLAccountId":701,"Amount":1445,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4006,"LeaseId":2006,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1448,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14006,"GLAccountId":701,"Amount":1448,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4007,"LeaseId":2007,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1451,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14007,"GLAccountId":701,"Amount":1451,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4008,"LeaseId":2008,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1454,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14008,"GLAccountId":701,"Amount":1454,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4010,"LeaseId":2010,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1460,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14010,"GLAccountId":701,"Amount":1460,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4011,"LeaseId":2011,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1463,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14011,"GLAccountId":701,"Amount":1463,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4012,"LeaseId":2012,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1466,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14012,"GLAccountId":701,"Amount":1466,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4013,"LeaseId":2013,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1469,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14013,"GLAccountId":701,"Amount":1469,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4014,"LeaseId":2014,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1472,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14014,"GLAccountId":701,"Amount":1472,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4015,"LeaseId":2015,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1475,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14015,"GLAccountId":701,"Amount":1475,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4016,"LeaseId":2016,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1478,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14016,"GLAccountId":701,"Amount":1478,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4017,"LeaseId":2017,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1481,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14017,"GLAccountId":701,"Amount":1481,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4019,"LeaseId":2019,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1487,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14019,"GLAccountId":701,"Amount":1487,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4020,"LeaseId":2020,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1490,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14020,"GLAccountId":701,"Amount":1490,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4021,"LeaseId":2021,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1493,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14021,"GLAccountId":701,"Amount":1493,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4022,"LeaseId":2022,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1496,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14022,"GLAccountId":701,"Amount":1496,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4023,"LeaseId":2023,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1499,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14023,"GLAccountId":701,"Amount":1499,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4024,"LeaseId":2024,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1502,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14024,"GLAccountId":701,"Amount":1502,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4025,"LeaseId":2025,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1505,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14025,"GLAccountId":701,"Amount":1505,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4026,"LeaseId":2026,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1508,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14026,"GLAccountId":701,"Amount":1508,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4028,"LeaseId":2028,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1514,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14028,"GLAccountId":701,"Amount":1514,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4029,"LeaseId":2029,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1517,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14029,"GLAccountId":701,"Amount":1517,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4030,"LeaseId":2030,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1520,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14030,"GLAccountId":701,"Amount":1520,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4031,"LeaseId":2031,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1523,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14031,"GLAccountId":701,"Amount":1523,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4032,"LeaseId":2032,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1526,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14032,"GLAccountId":701,"Amount":1526,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4033,"LeaseId":2033,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1529,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14033,"GLAccountId":701,"Amount":1529,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4034,"LeaseId":2034,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1532,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14034,"GLAccountId":701,"Amount":1532,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4035,"LeaseId":2035,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1535,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14035,"GLAccountId":701,"Amount":1535,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4037,"LeaseId":2037,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1541,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14037,"GLAccountId":701,"Amount":1541,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4038,"LeaseId":2038,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1544,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14038,"GLAccountId":701,"Amount":1544,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4039,"LeaseId":2039,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1547,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14039,"GLAccountId":701,"Amount":1547,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]}
+      ],
+      [
+        {"Id":4040,"LeaseId":2040,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1550,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14040,"GLAccountId":701,"Amount":1550,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4041,"LeaseId":2041,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1553,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14041,"GLAccountId":701,"Amount":1553,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4042,"LeaseId":2042,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1556,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14042,"GLAccountId":701,"Amount":1556,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4043,"LeaseId":2043,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1559,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14043,"GLAccountId":701,"Amount":1559,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4044,"LeaseId":2044,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1562,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14044,"GLAccountId":701,"Amount":1562,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4046,"LeaseId":2046,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1568,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14046,"GLAccountId":701,"Amount":1568,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4047,"LeaseId":2047,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1571,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14047,"GLAccountId":701,"Amount":1571,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4048,"LeaseId":2048,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1574,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14048,"GLAccountId":701,"Amount":1574,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4049,"LeaseId":2049,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1577,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14049,"GLAccountId":701,"Amount":1577,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4050,"LeaseId":2050,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1580,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14050,"GLAccountId":701,"Amount":1580,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4051,"LeaseId":2051,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1583,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14051,"GLAccountId":701,"Amount":1583,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4052,"LeaseId":2052,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1586,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14052,"GLAccountId":701,"Amount":1586,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4053,"LeaseId":2053,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1589,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14053,"GLAccountId":701,"Amount":1589,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4055,"LeaseId":2055,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1595,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14055,"GLAccountId":701,"Amount":1595,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4056,"LeaseId":2056,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1598,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14056,"GLAccountId":701,"Amount":1598,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4057,"LeaseId":2057,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1601,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14057,"GLAccountId":701,"Amount":1601,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4058,"LeaseId":2058,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1604,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14058,"GLAccountId":701,"Amount":1604,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4059,"LeaseId":2059,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1607,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14059,"GLAccountId":701,"Amount":1607,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4060,"LeaseId":2060,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1610,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14060,"GLAccountId":701,"Amount":1610,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4061,"LeaseId":2061,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1613,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14061,"GLAccountId":701,"Amount":1613,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4062,"LeaseId":2062,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1616,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14062,"GLAccountId":701,"Amount":1616,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4064,"LeaseId":2064,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1622,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14064,"GLAccountId":701,"Amount":1622,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4065,"LeaseId":2065,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1625,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14065,"GLAccountId":701,"Amount":1625,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4066,"LeaseId":2066,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1628,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14066,"GLAccountId":701,"Amount":1628,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4067,"LeaseId":2067,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1631,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14067,"GLAccountId":701,"Amount":1631,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4068,"LeaseId":2068,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1634,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14068,"GLAccountId":701,"Amount":1634,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4069,"LeaseId":2069,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1637,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14069,"GLAccountId":701,"Amount":1637,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4070,"LeaseId":2070,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1640,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14070,"GLAccountId":701,"Amount":1640,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]},
+        {"Id":4071,"LeaseId":2071,"StartDate":"2026-09-01","EndDate":"2027-08-31","TotalAmount":1643,"RentCycle":"Monthly","BackdateCharges":false,"Charges":[{"Id":14071,"GLAccountId":701,"Amount":1643,"FirstChargeDate":"2026-09-01","DueOnDayOfTheMonth":1,"Memo":"Residential rent"}]}
+      ]
+    ]},
+    "/v1/leases/outstandingbalances": {"total": 1, "pages": [
+      [
+        {"LeaseId":2006,"PropertyId":101,"UnitId":1006,"Balance0To30Days":1448,"Balance31To60Days":0,"Balance61To90Days":0,"BalanceOver90Days":0,"TotalBalance":1448}
+      ]
+    ]},
+    "/v1/vendors": {"total": 2, "pages": [
+      [
+        {"Id":8001,"IsCompany":true,"IsActive":true,"CompanyName":"Lumen & Sons Repairs","PrimaryEmail":"vendor@example.com","PhoneNumbers":[{"Number":"617-555-0172","Type":"Office"}],"VendorInsurance":{"Provider":"Aster Example Assurance","ExpirationDate":"2027-12-31T00:00:00-05:00"}},
+        {"Id":8002,"IsCompany":true,"IsActive":false,"CompanyName":"Archived Repair Co","PrimaryEmail":"archived-vendor@example.com"}
+      ]
+    ]},
+    "/v1/workorders": {"total": 2, "pages": [
+      [
+        {"Id":9001,"Task":{"Id":9401,"Type":"ResidentRequest","UnitId":1001,"UnitAgreement":{"Id":2001,"Type":"Lease","Href":"/v1/leases/2001"}},"Title":"Kitchen valve – étage 1","DueDate":"2026-12-15","Priority":"High","Status":"New","WorkDetails":"Inspect the shut-off valve beneath the kitchen sink.\nProtect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap. Protect the original oak cabinet, capture before/after photographs and confirm pressure at the tap.","VendorId":8001,"Amount":284.25,"EntryAllowed":"No","EntryNotes":"Call before arranging access."},
+        {"Id":9002,"Title":"Closed boiler service","Status":"Closed","VendorId":8001,"Task":{"Id":9402,"Type":"Todo","UnitId":1001,"UnitAgreement":{"Id":2001,"Type":"Lease","Href":"/v1/leases/2001"}}}
+      ]
+    ]},
+    "/v1/files": {"total": 2, "pages": [
+      [
+        {"Id":9101,"FileEntity":{"Id":2001,"EntityType":"Lease","Href":"/v1/leases/2001"},"Title":"Kitchen inspection photograph – entrée","PhysicalFileName":"inspection-kitchen.png","Size":68,"ContentType":"image/png","Description":"HappyCo kitchen inspection evidence","UploadedDateTime":"2026-11-01T01:30:00-04:00"},
+        {"Id":9102,"FileEntity":{"Id":2001,"EntityType":"Lease","Href":"/v1/leases/2001"},"Title":"Final inspection report","PhysicalFileName":"report.pdf","Size":93004,"ContentType":"application/pdf","UploadedDateTime":"2026-11-01T01:30:00-05:00"}
+      ]
+    ]},
+    "/v1/users": {"total": 2, "pages": [
+      [
+        {"Id":9501,"UserTypes":["Staff"],"IsActive":true,"FirstName":"Lee","LastName":"Patel","Email":"staff@example.com","UserRole":{"Id":41,"Name":"Leasing agent"},"LastLogin":"2026-11-09T20:21:30Z"},
+        {"Id":9502,"UserTypes":["Staff"],"IsActive":false,"FirstName":"Sam","LastName":"Rios","Email":"former-staff@example.com"}
+      ]
+    ]},
+    "/v1/tasks": {"total": 1, "pages": [
+      [
+        {"Id":9401,"TaskType":"ResidentRequest","Title":"Kitchen valve – étage 1","UnitId":1001,"TaskStatus":"New","DueDate":"2026-12-15"}
+      ]
+    ]},
+    "/v1/leases/2001/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5011,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2001,"TotalAmount":1650.25,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1650.25,"IsCashPosting":false,"PropertyId":101,"UnitId":1001}]}},
+        {"Id":5012,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2001,"TotalAmount":1650.25,"PayeeTenantId":3001,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1650.25,"IsCashPosting":true,"PropertyId":101,"UnitId":1001}]}}
+      ]
+    ]},
+    "/v1/leases/2002/transactions": {"total": 0, "pages": [
+      []
+    ]},
+    "/v1/leases/2003/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5031,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2003,"TotalAmount":1439,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1439,"IsCashPosting":false,"PropertyId":101,"UnitId":1003}]}},
+        {"Id":5032,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2003,"TotalAmount":1439,"PayeeTenantId":3003,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1439,"IsCashPosting":true,"PropertyId":101,"UnitId":1003}]}}
+      ]
+    ]},
+    "/v1/leases/2004/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5041,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2004,"TotalAmount":1442,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1442,"IsCashPosting":false,"PropertyId":101,"UnitId":1004}]}},
+        {"Id":5042,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2004,"TotalAmount":1442,"PayeeTenantId":3004,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1442,"IsCashPosting":true,"PropertyId":101,"UnitId":1004}]}}
+      ]
+    ]},
+    "/v1/leases/2005/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5051,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2005,"TotalAmount":1445,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1445,"IsCashPosting":false,"PropertyId":101,"UnitId":1005}]}},
+        {"Id":5052,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2005,"TotalAmount":1445,"PayeeTenantId":3005,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1445,"IsCashPosting":true,"PropertyId":101,"UnitId":1005}]}}
+      ]
+    ]},
+    "/v1/leases/2006/transactions": {"total": 1, "pages": [
+      [
+        {"Id":5061,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2006,"TotalAmount":1448,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1448,"IsCashPosting":false,"PropertyId":101,"UnitId":1006}]}}
+      ]
+    ]},
+    "/v1/leases/2007/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5071,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2007,"TotalAmount":1451,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1451,"IsCashPosting":false,"PropertyId":101,"UnitId":1007}]}},
+        {"Id":5072,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2007,"TotalAmount":1451,"PayeeTenantId":3007,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1451,"IsCashPosting":true,"PropertyId":101,"UnitId":1007}]}}
+      ]
+    ]},
+    "/v1/leases/2008/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5081,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2008,"TotalAmount":1454,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1454,"IsCashPosting":false,"PropertyId":101,"UnitId":1008}]}},
+        {"Id":5082,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2008,"TotalAmount":1454,"PayeeTenantId":3008,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1454,"IsCashPosting":true,"PropertyId":101,"UnitId":1008}]}}
+      ]
+    ]},
+    "/v1/leases/2010/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5101,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2010,"TotalAmount":1460,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1460,"IsCashPosting":false,"PropertyId":102,"UnitId":1010}]}},
+        {"Id":5102,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2010,"TotalAmount":1460,"PayeeTenantId":3010,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1460,"IsCashPosting":true,"PropertyId":102,"UnitId":1010}]}}
+      ]
+    ]},
+    "/v1/leases/2011/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5111,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2011,"TotalAmount":1463,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1463,"IsCashPosting":false,"PropertyId":102,"UnitId":1011}]}},
+        {"Id":5112,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2011,"TotalAmount":1463,"PayeeTenantId":3011,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1463,"IsCashPosting":true,"PropertyId":102,"UnitId":1011}]}}
+      ]
+    ]},
+    "/v1/leases/2012/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5121,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2012,"TotalAmount":1466,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1466,"IsCashPosting":false,"PropertyId":102,"UnitId":1012}]}},
+        {"Id":5122,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2012,"TotalAmount":1466,"PayeeTenantId":3012,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1466,"IsCashPosting":true,"PropertyId":102,"UnitId":1012}]}}
+      ]
+    ]},
+    "/v1/leases/2013/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5131,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2013,"TotalAmount":1469,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1469,"IsCashPosting":false,"PropertyId":102,"UnitId":1013}]}},
+        {"Id":5132,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2013,"TotalAmount":1469,"PayeeTenantId":3013,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1469,"IsCashPosting":true,"PropertyId":102,"UnitId":1013}]}}
+      ]
+    ]},
+    "/v1/leases/2014/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5141,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2014,"TotalAmount":1472,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1472,"IsCashPosting":false,"PropertyId":102,"UnitId":1014}]}},
+        {"Id":5142,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2014,"TotalAmount":1472,"PayeeTenantId":3014,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1472,"IsCashPosting":true,"PropertyId":102,"UnitId":1014}]}}
+      ]
+    ]},
+    "/v1/leases/2015/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5151,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2015,"TotalAmount":1475,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1475,"IsCashPosting":false,"PropertyId":102,"UnitId":1015}]}},
+        {"Id":5152,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2015,"TotalAmount":1475,"PayeeTenantId":3015,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1475,"IsCashPosting":true,"PropertyId":102,"UnitId":1015}]}}
+      ]
+    ]},
+    "/v1/leases/2016/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5161,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2016,"TotalAmount":1478,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1478,"IsCashPosting":false,"PropertyId":102,"UnitId":1016}]}},
+        {"Id":5162,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2016,"TotalAmount":1478,"PayeeTenantId":3016,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1478,"IsCashPosting":true,"PropertyId":102,"UnitId":1016}]}}
+      ]
+    ]},
+    "/v1/leases/2017/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5171,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2017,"TotalAmount":1481,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1481,"IsCashPosting":false,"PropertyId":102,"UnitId":1017}]}},
+        {"Id":5172,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2017,"TotalAmount":1481,"PayeeTenantId":3017,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1481,"IsCashPosting":true,"PropertyId":102,"UnitId":1017}]}}
+      ]
+    ]},
+    "/v1/leases/2019/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5191,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2019,"TotalAmount":1487,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1487,"IsCashPosting":false,"PropertyId":103,"UnitId":1019}]}},
+        {"Id":5192,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2019,"TotalAmount":1487,"PayeeTenantId":3019,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1487,"IsCashPosting":true,"PropertyId":103,"UnitId":1019}]}}
+      ]
+    ]},
+    "/v1/leases/2020/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5201,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2020,"TotalAmount":1490,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1490,"IsCashPosting":false,"PropertyId":103,"UnitId":1020}]}},
+        {"Id":5202,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2020,"TotalAmount":1490,"PayeeTenantId":3020,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1490,"IsCashPosting":true,"PropertyId":103,"UnitId":1020}]}}
+      ]
+    ]},
+    "/v1/leases/2021/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5211,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2021,"TotalAmount":1493,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1493,"IsCashPosting":false,"PropertyId":103,"UnitId":1021}]}},
+        {"Id":5212,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2021,"TotalAmount":1493,"PayeeTenantId":3021,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1493,"IsCashPosting":true,"PropertyId":103,"UnitId":1021}]}}
+      ]
+    ]},
+    "/v1/leases/2022/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5221,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2022,"TotalAmount":1496,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1496,"IsCashPosting":false,"PropertyId":103,"UnitId":1022}]}},
+        {"Id":5222,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2022,"TotalAmount":1496,"PayeeTenantId":3022,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1496,"IsCashPosting":true,"PropertyId":103,"UnitId":1022}]}}
+      ]
+    ]},
+    "/v1/leases/2023/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5231,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2023,"TotalAmount":1499,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1499,"IsCashPosting":false,"PropertyId":103,"UnitId":1023}]}},
+        {"Id":5232,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2023,"TotalAmount":1499,"PayeeTenantId":3023,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1499,"IsCashPosting":true,"PropertyId":103,"UnitId":1023}]}}
+      ]
+    ]},
+    "/v1/leases/2024/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5241,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2024,"TotalAmount":1502,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1502,"IsCashPosting":false,"PropertyId":103,"UnitId":1024}]}},
+        {"Id":5242,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2024,"TotalAmount":1502,"PayeeTenantId":3024,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1502,"IsCashPosting":true,"PropertyId":103,"UnitId":1024}]}}
+      ]
+    ]},
+    "/v1/leases/2025/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5251,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2025,"TotalAmount":1505,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1505,"IsCashPosting":false,"PropertyId":103,"UnitId":1025}]}},
+        {"Id":5252,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2025,"TotalAmount":1505,"PayeeTenantId":3025,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1505,"IsCashPosting":true,"PropertyId":103,"UnitId":1025}]}}
+      ]
+    ]},
+    "/v1/leases/2026/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5261,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2026,"TotalAmount":1508,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1508,"IsCashPosting":false,"PropertyId":103,"UnitId":1026}]}},
+        {"Id":5262,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2026,"TotalAmount":1508,"PayeeTenantId":3026,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1508,"IsCashPosting":true,"PropertyId":103,"UnitId":1026}]}}
+      ]
+    ]},
+    "/v1/leases/2028/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5281,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2028,"TotalAmount":1514,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1514,"IsCashPosting":false,"PropertyId":104,"UnitId":1028}]}},
+        {"Id":5282,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2028,"TotalAmount":1514,"PayeeTenantId":3028,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1514,"IsCashPosting":true,"PropertyId":104,"UnitId":1028}]}}
+      ]
+    ]},
+    "/v1/leases/2029/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5291,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2029,"TotalAmount":1517,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1517,"IsCashPosting":false,"PropertyId":104,"UnitId":1029}]}},
+        {"Id":5292,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2029,"TotalAmount":1517,"PayeeTenantId":3029,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1517,"IsCashPosting":true,"PropertyId":104,"UnitId":1029}]}}
+      ]
+    ]},
+    "/v1/leases/2030/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5301,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2030,"TotalAmount":1520,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1520,"IsCashPosting":false,"PropertyId":104,"UnitId":1030}]}},
+        {"Id":5302,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2030,"TotalAmount":1520,"PayeeTenantId":3030,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1520,"IsCashPosting":true,"PropertyId":104,"UnitId":1030}]}}
+      ]
+    ]},
+    "/v1/leases/2031/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5311,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2031,"TotalAmount":1523,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1523,"IsCashPosting":false,"PropertyId":104,"UnitId":1031}]}},
+        {"Id":5312,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2031,"TotalAmount":1523,"PayeeTenantId":3031,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1523,"IsCashPosting":true,"PropertyId":104,"UnitId":1031}]}}
+      ]
+    ]},
+    "/v1/leases/2032/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5321,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2032,"TotalAmount":1526,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1526,"IsCashPosting":false,"PropertyId":104,"UnitId":1032}]}},
+        {"Id":5322,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2032,"TotalAmount":1526,"PayeeTenantId":3032,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1526,"IsCashPosting":true,"PropertyId":104,"UnitId":1032}]}}
+      ]
+    ]},
+    "/v1/leases/2033/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5331,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2033,"TotalAmount":1529,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1529,"IsCashPosting":false,"PropertyId":104,"UnitId":1033}]}},
+        {"Id":5332,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2033,"TotalAmount":1529,"PayeeTenantId":3033,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1529,"IsCashPosting":true,"PropertyId":104,"UnitId":1033}]}}
+      ]
+    ]},
+    "/v1/leases/2034/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5341,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2034,"TotalAmount":1532,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1532,"IsCashPosting":false,"PropertyId":104,"UnitId":1034}]}},
+        {"Id":5342,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2034,"TotalAmount":1532,"PayeeTenantId":3034,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1532,"IsCashPosting":true,"PropertyId":104,"UnitId":1034}]}}
+      ]
+    ]},
+    "/v1/leases/2035/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5351,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2035,"TotalAmount":1535,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1535,"IsCashPosting":false,"PropertyId":104,"UnitId":1035}]}},
+        {"Id":5352,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2035,"TotalAmount":1535,"PayeeTenantId":3035,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1535,"IsCashPosting":true,"PropertyId":104,"UnitId":1035}]}}
+      ]
+    ]},
+    "/v1/leases/2037/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5371,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2037,"TotalAmount":1541,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1541,"IsCashPosting":false,"PropertyId":105,"UnitId":1037}]}},
+        {"Id":5372,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2037,"TotalAmount":1541,"PayeeTenantId":3037,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1541,"IsCashPosting":true,"PropertyId":105,"UnitId":1037}]}}
+      ]
+    ]},
+    "/v1/leases/2038/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5381,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2038,"TotalAmount":1544,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1544,"IsCashPosting":false,"PropertyId":105,"UnitId":1038}]}},
+        {"Id":5382,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2038,"TotalAmount":1544,"PayeeTenantId":3038,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1544,"IsCashPosting":true,"PropertyId":105,"UnitId":1038}]}}
+      ]
+    ]},
+    "/v1/leases/2039/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5391,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2039,"TotalAmount":1547,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1547,"IsCashPosting":false,"PropertyId":105,"UnitId":1039}]}},
+        {"Id":5392,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2039,"TotalAmount":1547,"PayeeTenantId":3039,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1547,"IsCashPosting":true,"PropertyId":105,"UnitId":1039}]}}
+      ]
+    ]},
+    "/v1/leases/2040/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5401,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2040,"TotalAmount":1550,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1550,"IsCashPosting":false,"PropertyId":105,"UnitId":1040}]}},
+        {"Id":5402,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2040,"TotalAmount":1550,"PayeeTenantId":3040,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1550,"IsCashPosting":true,"PropertyId":105,"UnitId":1040}]}}
+      ]
+    ]},
+    "/v1/leases/2041/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5411,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2041,"TotalAmount":1553,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1553,"IsCashPosting":false,"PropertyId":105,"UnitId":1041}]}},
+        {"Id":5412,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2041,"TotalAmount":1553,"PayeeTenantId":3041,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1553,"IsCashPosting":true,"PropertyId":105,"UnitId":1041}]}}
+      ]
+    ]},
+    "/v1/leases/2042/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5421,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2042,"TotalAmount":1556,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1556,"IsCashPosting":false,"PropertyId":105,"UnitId":1042}]}},
+        {"Id":5422,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2042,"TotalAmount":1556,"PayeeTenantId":3042,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1556,"IsCashPosting":true,"PropertyId":105,"UnitId":1042}]}}
+      ]
+    ]},
+    "/v1/leases/2043/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5431,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2043,"TotalAmount":1559,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1559,"IsCashPosting":false,"PropertyId":105,"UnitId":1043}]}},
+        {"Id":5432,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2043,"TotalAmount":1559,"PayeeTenantId":3043,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1559,"IsCashPosting":true,"PropertyId":105,"UnitId":1043}]}}
+      ]
+    ]},
+    "/v1/leases/2044/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5441,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2044,"TotalAmount":1562,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1562,"IsCashPosting":false,"PropertyId":105,"UnitId":1044}]}},
+        {"Id":5442,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2044,"TotalAmount":1562,"PayeeTenantId":3044,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1562,"IsCashPosting":true,"PropertyId":105,"UnitId":1044}]}}
+      ]
+    ]},
+    "/v1/leases/2046/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5461,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2046,"TotalAmount":1568,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1568,"IsCashPosting":false,"PropertyId":106,"UnitId":1046}]}},
+        {"Id":5462,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2046,"TotalAmount":1568,"PayeeTenantId":3046,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1568,"IsCashPosting":true,"PropertyId":106,"UnitId":1046}]}}
+      ]
+    ]},
+    "/v1/leases/2047/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5471,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2047,"TotalAmount":1571,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1571,"IsCashPosting":false,"PropertyId":106,"UnitId":1047}]}},
+        {"Id":5472,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2047,"TotalAmount":1571,"PayeeTenantId":3047,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1571,"IsCashPosting":true,"PropertyId":106,"UnitId":1047}]}}
+      ]
+    ]},
+    "/v1/leases/2048/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5481,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2048,"TotalAmount":1574,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1574,"IsCashPosting":false,"PropertyId":106,"UnitId":1048}]}},
+        {"Id":5482,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2048,"TotalAmount":1574,"PayeeTenantId":3048,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1574,"IsCashPosting":true,"PropertyId":106,"UnitId":1048}]}}
+      ]
+    ]},
+    "/v1/leases/2049/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5491,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2049,"TotalAmount":1577,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1577,"IsCashPosting":false,"PropertyId":106,"UnitId":1049}]}},
+        {"Id":5492,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2049,"TotalAmount":1577,"PayeeTenantId":3049,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1577,"IsCashPosting":true,"PropertyId":106,"UnitId":1049}]}}
+      ]
+    ]},
+    "/v1/leases/2050/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5501,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2050,"TotalAmount":1580,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1580,"IsCashPosting":false,"PropertyId":106,"UnitId":1050}]}},
+        {"Id":5502,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2050,"TotalAmount":1580,"PayeeTenantId":3050,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1580,"IsCashPosting":true,"PropertyId":106,"UnitId":1050}]}}
+      ]
+    ]},
+    "/v1/leases/2051/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5511,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2051,"TotalAmount":1583,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1583,"IsCashPosting":false,"PropertyId":106,"UnitId":1051}]}},
+        {"Id":5512,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2051,"TotalAmount":1583,"PayeeTenantId":3051,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1583,"IsCashPosting":true,"PropertyId":106,"UnitId":1051}]}}
+      ]
+    ]},
+    "/v1/leases/2052/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5521,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2052,"TotalAmount":1586,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1586,"IsCashPosting":false,"PropertyId":106,"UnitId":1052}]}},
+        {"Id":5522,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2052,"TotalAmount":1586,"PayeeTenantId":3052,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1586,"IsCashPosting":true,"PropertyId":106,"UnitId":1052}]}}
+      ]
+    ]},
+    "/v1/leases/2053/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5531,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2053,"TotalAmount":1589,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1589,"IsCashPosting":false,"PropertyId":106,"UnitId":1053}]}},
+        {"Id":5532,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2053,"TotalAmount":1589,"PayeeTenantId":3053,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1589,"IsCashPosting":true,"PropertyId":106,"UnitId":1053}]}}
+      ]
+    ]},
+    "/v1/leases/2055/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5551,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2055,"TotalAmount":1595,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1595,"IsCashPosting":false,"PropertyId":107,"UnitId":1055}]}},
+        {"Id":5552,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2055,"TotalAmount":1595,"PayeeTenantId":3055,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1595,"IsCashPosting":true,"PropertyId":107,"UnitId":1055}]}}
+      ]
+    ]},
+    "/v1/leases/2056/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5561,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2056,"TotalAmount":1598,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1598,"IsCashPosting":false,"PropertyId":107,"UnitId":1056}]}},
+        {"Id":5562,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2056,"TotalAmount":1598,"PayeeTenantId":3056,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1598,"IsCashPosting":true,"PropertyId":107,"UnitId":1056}]}}
+      ]
+    ]},
+    "/v1/leases/2057/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5571,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2057,"TotalAmount":1601,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1601,"IsCashPosting":false,"PropertyId":107,"UnitId":1057}]}},
+        {"Id":5572,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2057,"TotalAmount":1601,"PayeeTenantId":3057,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1601,"IsCashPosting":true,"PropertyId":107,"UnitId":1057}]}}
+      ]
+    ]},
+    "/v1/leases/2058/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5581,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2058,"TotalAmount":1604,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1604,"IsCashPosting":false,"PropertyId":107,"UnitId":1058}]}},
+        {"Id":5582,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2058,"TotalAmount":1604,"PayeeTenantId":3058,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1604,"IsCashPosting":true,"PropertyId":107,"UnitId":1058}]}}
+      ]
+    ]},
+    "/v1/leases/2059/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5591,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2059,"TotalAmount":1607,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1607,"IsCashPosting":false,"PropertyId":107,"UnitId":1059}]}},
+        {"Id":5592,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2059,"TotalAmount":1607,"PayeeTenantId":3059,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1607,"IsCashPosting":true,"PropertyId":107,"UnitId":1059}]}}
+      ]
+    ]},
+    "/v1/leases/2060/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5601,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2060,"TotalAmount":1610,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1610,"IsCashPosting":false,"PropertyId":107,"UnitId":1060}]}},
+        {"Id":5602,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2060,"TotalAmount":1610,"PayeeTenantId":3060,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1610,"IsCashPosting":true,"PropertyId":107,"UnitId":1060}]}}
+      ]
+    ]},
+    "/v1/leases/2061/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5611,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2061,"TotalAmount":1613,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1613,"IsCashPosting":false,"PropertyId":107,"UnitId":1061}]}},
+        {"Id":5612,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2061,"TotalAmount":1613,"PayeeTenantId":3061,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1613,"IsCashPosting":true,"PropertyId":107,"UnitId":1061}]}}
+      ]
+    ]},
+    "/v1/leases/2062/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5621,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2062,"TotalAmount":1616,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1616,"IsCashPosting":false,"PropertyId":107,"UnitId":1062}]}},
+        {"Id":5622,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2062,"TotalAmount":1616,"PayeeTenantId":3062,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1616,"IsCashPosting":true,"PropertyId":107,"UnitId":1062}]}}
+      ]
+    ]},
+    "/v1/leases/2064/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5641,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2064,"TotalAmount":1622,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1622,"IsCashPosting":false,"PropertyId":108,"UnitId":1064}]}},
+        {"Id":5642,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2064,"TotalAmount":1622,"PayeeTenantId":3064,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1622,"IsCashPosting":true,"PropertyId":108,"UnitId":1064}]}}
+      ]
+    ]},
+    "/v1/leases/2065/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5651,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2065,"TotalAmount":1625,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1625,"IsCashPosting":false,"PropertyId":108,"UnitId":1065}]}},
+        {"Id":5652,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2065,"TotalAmount":1625,"PayeeTenantId":3065,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1625,"IsCashPosting":true,"PropertyId":108,"UnitId":1065}]}}
+      ]
+    ]},
+    "/v1/leases/2066/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5661,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2066,"TotalAmount":1628,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1628,"IsCashPosting":false,"PropertyId":108,"UnitId":1066}]}},
+        {"Id":5662,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2066,"TotalAmount":1628,"PayeeTenantId":3066,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1628,"IsCashPosting":true,"PropertyId":108,"UnitId":1066}]}}
+      ]
+    ]},
+    "/v1/leases/2067/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5671,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2067,"TotalAmount":1631,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1631,"IsCashPosting":false,"PropertyId":108,"UnitId":1067}]}},
+        {"Id":5672,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2067,"TotalAmount":1631,"PayeeTenantId":3067,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1631,"IsCashPosting":true,"PropertyId":108,"UnitId":1067}]}}
+      ]
+    ]},
+    "/v1/leases/2068/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5681,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2068,"TotalAmount":1634,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1634,"IsCashPosting":false,"PropertyId":108,"UnitId":1068}]}},
+        {"Id":5682,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2068,"TotalAmount":1634,"PayeeTenantId":3068,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1634,"IsCashPosting":true,"PropertyId":108,"UnitId":1068}]}}
+      ]
+    ]},
+    "/v1/leases/2069/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5691,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2069,"TotalAmount":1637,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1637,"IsCashPosting":false,"PropertyId":108,"UnitId":1069}]}},
+        {"Id":5692,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2069,"TotalAmount":1637,"PayeeTenantId":3069,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1637,"IsCashPosting":true,"PropertyId":108,"UnitId":1069}]}}
+      ]
+    ]},
+    "/v1/leases/2070/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5701,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2070,"TotalAmount":1640,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1640,"IsCashPosting":false,"PropertyId":108,"UnitId":1070}]}},
+        {"Id":5702,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2070,"TotalAmount":1640,"PayeeTenantId":3070,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1640,"IsCashPosting":true,"PropertyId":108,"UnitId":1070}]}}
+      ]
+    ]},
+    "/v1/leases/2071/transactions": {"total": 2, "pages": [
+      [
+        {"Id":5711,"Date":"2026-10-01","TransactionType":"Charge","TransactionTypeEnum":"Charge","LeaseId":2071,"TotalAmount":1643,"PayeeTenantId":null,"PaymentMethod":null,"Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1643,"IsCashPosting":false,"PropertyId":108,"UnitId":1071}]}},
+        {"Id":5712,"Date":"2026-10-03","TransactionType":"Payment","TransactionTypeEnum":"Payment","LeaseId":2071,"TotalAmount":1643,"PayeeTenantId":3071,"PaymentMethod":"Check","Journal":{"Memo":"Autumn rent","Lines":[{"GLAccount":{"Id":701,"Name":"Rent Income"},"Amount":1643,"IsCashPosting":true,"PropertyId":108,"UnitId":1071}]}}
+      ]
+    ]}
+  }
+}

@@ -318,6 +318,119 @@ new Terrace migration, preserving existing Terrace migration history. The
 native deletion integration uses Base erasure's `toD1Sql` conversion. No generic
 substitute, external provider mock, silent fallback or external call is used.
 
+## Buildium Open API capture
+
+Use this door for a company's supported US residential portfolio records. The
+owner's agent saves the JSON arrays returned by the Buildium Premium Open API.
+Keep all pages, including eligible past and future leases and inactive records,
+and record each request's independent `X-Total-Count`. The fixture was written
+against the documented response schemas and contains fictional records.
+[Buildium Open API](https://developer.buildium.com/) ·
+[Synthetic API capture](../fixtures/buildium-open-api.json)
+
+A capture file puts the unchanged response arrays under their actual resource
+paths. The outer object records the account namespace, capture date, pagination,
+and the source facts that require human review. Use a stable namespace for the
+Buildium account. This example shows the envelope around one empty response.
+
+```json
+{
+  "format": "buildium-open-api-v1",
+  "namespace": "aster-court",
+  "asOf": "2026-11-10",
+  "responses": {
+    "/v1/rentals": {"total": 0, "pages": [[]]}
+  },
+  "review": {
+    "properties": {},
+    "primaryResidents": {},
+    "rentAccountIds": [],
+    "activeResidents": {},
+    "staffRoles": {}
+  },
+  "downloadedFiles": {}
+}
+```
+
+Supply captures for `/v1/rentals`, `/v1/rentals/units`, `/v1/rentals/owners`,
+`/v1/leases`, `/v1/leases/tenants`, `/v1/leases/rent`,
+`/v1/leases/outstandingbalances`, `/v1/vendors`, `/v1/workorders`, `/v1/files`
+and `/v1/users`, plus `/v1/leases/{leaseId}/transactions` for each captured lease.
+Use a zero total and an empty page where the source returns no rows. Additional
+resource pages are inventoried and held with a reason when no mapping exists.
+A missing required resource or a distinct row count that differs from the
+source total blocks approval. Overlapping pages with exact repeated IDs produce
+a separate exception for each repeated row. Conflicting copies are held.
+
+- Set `review.properties[propertyId]` to the confirmed US `timeZone` and
+  `ownershipFrom` date. Give a reviewed `kind` of `condo` or `townhouse` for a
+  combined Buildium subtype. A sole owner must be unambiguous in the exported
+  associations. Joint and historical ownership need separately reviewed shares.
+- Set `review.primaryResidents[leaseId]` to the verified primary tenant ID for
+  a multi-resident lease. Memberships come from the lease response and names,
+  emails and available co-tenant phone numbers come from the tenant response.
+  Fixed standard leases with one supported rent schedule retain their dates,
+  exact USD rent and cadence. Reported vacancies stay independent of leases.
+- List the operator-verified rent GL account IDs in `review.rentAccountIds`.
+  Simple rent charges and receipts on a reconciled, zero-balance lease appear as
+  read-only source history. Arrears, credits, deposits and unsupported journal
+  shapes require independent opening and trust-account reconciliation. Terrace
+  holds resident access for a lease whose carried account would show an
+  unreconciled balance.
+- Record an already active Resident Center grant under
+  `review.activeResidents["leaseId:tenantId"]` with its exact `email` and a
+  `reference` to the reviewed access roster. Verify active access independently
+  of tenant status, SMS opt-in and pending invitations. Active grants on
+  carried current memberships can sign in through Terrace's normal login.
+  [Buildium Resident Center](https://help.buildium.com/hc/s/article/Resident-Center)
+- Add an owner-reviewed staff mapping under `review.staffRoles[userId]` with
+  `sourceRoleId`, `email`, a native `role` and
+  `scope: "all-captured-properties"`. Use this mapping only when the source
+  account is active, has logged in and its reviewed role applies to every
+  carried property. Terrace scopes it to the new portfolio. Unknown scope,
+  inactive staff, owner portal access and vendor logins stay in the exception
+  receipt. Keep existing authentication configuration for ordinary sign-in.
+- Save exact downloaded originals under `downloadedFiles[fileId]` with
+  `base64` and the reviewed `kind` of `lease`, `inspection` or `other`.
+  Metadata must identify the carried lease, match the original byte count and
+  state its media type. Files pass Terrace's native static content check.
+  Inspection images and reports appear in Documents as owner-held evidence.
+  Missing downloads, external links, structured HappyCo inspections and
+  resident file-sharing grants require separate review. Terrace never follows
+  source URLs. [Buildium inspection reports](https://help.buildium.com/hc/s/article/How-do-I-inspect-a-property-using-Buildium-s-Property-Inspections-1557492524098)
+- A new work order with a carried lease and vendor can be prepared for native
+  review. Its title, scope, estimate and due date carry. Source vendor
+  qualification, approvals and dispatch do not grant authority in Terrace.
+
+Take a restore point, then upload the capture on **Move in** or call the owner
+command door. Maximum capture size is 4 MB and 2,500 rows. In the app, select
+the same file again to approve the reviewed result.
+
+```json
+{"command":"migration.preview","format":"buildium-open-api-v1","manifest":"exact capture file text"}
+{"command":"migration.apply","format":"buildium-open-api-v1","manifest":"same exact capture file text","fingerprint":"reviewed fingerprint"}
+{"command":"migration.journal","migrationId":"retained migration ID"}
+```
+
+The agent can send the file with the included script. Keep the existing owner
+session cookie in a private file and use fresh owner proof for apply. The script
+prints counts, source IDs, differences, the fingerprint and elapsed time.
+
+```sh
+node scripts/buildium-move-in.mjs "$TERRACE_ORIGIN" buildium.json "$OWNER_COOKIE_FILE"
+node scripts/buildium-move-in.mjs "$TERRACE_ORIGIN" buildium.json "$OWNER_COOKIE_FILE" --approve "$REVIEWED_FINGERPRINT"
+```
+
+The receipt records counts per resource, each row's target IDs or reason,
+unmapped field names and each reviewed portal grant. The destination stores the
+capture hash and receipt. Keep the raw response files private with the company.
+Downloaded originals that were carried stay in native custody. No invitation,
+outbound message, payment instruction or session is created. Replaying the
+same approved file changes nothing. A changed capture under an already
+approved namespace needs separate review. This is a portfolio move-in door.
+Full cash, workflow and access cutover remains subject to the migration
+contract. Category Excel exports remain a separate source format.
+
 ## Move in from Buildium
 
 In Buildium, open **Settings → Export Data → Tenants** to download the Tenants

@@ -26,6 +26,7 @@
     "ACCT-010": "Partial: scoped review of dated shares, bills, reserves and holds with exact independent approval. Shared-bank scope applies to saved batches, and approvals keep amounts reserved after a later reconciliation. Verified by the joint-owner and migration journeys."
   },
   "contractChanges": {
+    "MOVE-003": "Partial. The Buildium Open API capture importer accepts saved JSON response pages, reports all source rows against independent totals, and moves supported records and reviewed active access without invitations. Run tests/buildium-open-api.mjs through pnpm run test:terrace. See docs/move-in.md for the exact preview, apply, replay and custody instructions.",
     "WORK-003": "Done retained. Portal vendors receive revision-scoped requests and submit competing quotes for staff comparison. The two-vendor public-door journey verifies isolation, duplicate submission handling and independent approval of the selected tax-inclusive terms.",
     "PORTAL-002": "Partial retained. Under Your properties, owners pick a property and a date to see unit occupancy, contracted rent and their share of recorded collections for the month through that date. The ROLE-002 portal journey in tests/portal.mjs covers effective signed rent, shared collections and reversals, the transfer boundary and unrelated-property 404s. PAY-013 and PAY-009 cover recorded beneficiary amounts for received housing authority collections and partial refunds."
   }

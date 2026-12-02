@@ -8,6 +8,7 @@ import { importReversal } from './imports-compensation'
 import { labelOutcome, unavailable } from './imports-review'
 import { officeZone } from './company'
 import { migrationCommand, migrationData } from './migration'
+import { buildiumMigration, BUILDIUM_CAPTURE } from './buildium-migration'
 import { BUILDIUM_BYTE_LIMIT, BUILDIUM_KIT, BUILDIUM_VERSION, buildiumMapping, buildiumOverlaps, buildiumOwner, buildiumSource } from './imports-buildium'
 export { importView } from './imports-view'
 export { IMPORT_KIT, CSV_HEADERS, LEASE_TYPE_HEADER, OPTIONAL_HEADERS, RESIDENTIAL_ONLY, tenancySource, tenancyMapping, tenancyImportId } from './imports-source'
@@ -60,7 +61,11 @@ async function jobContext(c: Context, jobId: string) {
  * Preview is read-only. Only import.apply accepts the owner's exact reviewed
  * fingerprint and creates/applies a durable job; it never approves a preview. */
 export async function importCommand(c: Context, command: string, p: Row): Promise<Row | undefined> {
-  if (['migration.preview','migration.apply','migration.journal'].includes(command)) { await importOwner(c); return migrationCommand(c,command,p) }
+  if (['migration.preview','migration.apply','migration.journal'].includes(command)) {
+    await importOwner(c)
+    if (p.format === BUILDIUM_CAPTURE && command !== 'migration.journal') return buildiumMigration(c, command, p)
+    return migrationCommand(c,command,p)
+  }
   if (!['import.preview','import.apply','import.undo','import.journal','import.compensation.preview','import.compensate'].includes(command)) return undefined
   await importOwner(c)
   try {
