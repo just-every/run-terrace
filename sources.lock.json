@@ -113,7 +113,7 @@
       "executable": false
     },
     "API.md": {
-      "sha256": "aadd646106aa72ee859f61a1f86cdc87644fdef645f69a49b52bc9b88089743d",
+      "sha256": "ab6920161e70736fb33c68d2272a92634d1e1568aa003293b5b6e156a2929615",
       "executable": false
     },
     "base-copies.json": {
@@ -4537,7 +4537,7 @@
       "executable": false
     },
     "src/terrace/deposits.ts": {
-      "sha256": "1858d63e0fde766da558735a5699ebf2640a1516d9f536c6dc647e5571176393",
+      "sha256": "15b565961165ba7a85bff1bb9ad87f599a3c6f238530106efee30767e57dd1b7",
       "executable": false
     },
     "src/terrace/dispatch-mail.ts": {
@@ -5093,7 +5093,7 @@
       "executable": false
     },
     "src/terrace/reconcile-data.ts": {
-      "sha256": "0bbd0add32662f158583c3092b63b37ebdf757e242bf531c5e6aca999536c9a3",
+      "sha256": "e001addd2aa16d45964530bb244ca1e4b2b0fb8ddb31e304aa656dbcc0fb69a2",
       "executable": false
     },
     "src/terrace/reconcile-exceptions.ts": {
@@ -5353,7 +5353,7 @@
       "executable": false
     },
     "src/terrace/trust-archive.mjs": {
-      "sha256": "5506949387738eee26cff9e6932de63d1004999f5d1875e719cac8464193949e",
+      "sha256": "387a63ff877dc7e28d68b17b7a69c95f34723dd7e46a6a26ba720b6246ab871a",
       "executable": false
     },
     "src/terrace/trust-view.ts": {
@@ -5653,7 +5653,7 @@
       "executable": false
     },
     "tests/deposits.mjs": {
-      "sha256": "b1dcb323f066463b75731c3643305451d258550f39b909942b7aef9b1695f717",
+      "sha256": "dd39a8815aeffdd186297e474668b7f601d2a588f8a6e3dac8c19b6ad493853d",
       "executable": false
     },
     "tests/dispatch-browser.mjs": {

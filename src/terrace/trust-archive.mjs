@@ -33,6 +33,7 @@ async function validateDepositReceipts(db,receipts,journal,allocations,tenancies
     <>(SELECT COUNT(*) FROM ${journal} v JOIN ${journal} o ON o.id=v.reversal_of AND o.source_kind='deposit_receipt' AND o.source_id=r.id
      WHERE v.source_kind='deposit_receipt_reversal' AND v.source_id=x.id AND v.day=x.day AND v.fund=o.fund
       AND v.property_id IS o.property_id AND v.owner_key=o.owner_key AND v.tenancy_id IS o.tenancy_id
+      AND (SELECT bank_id FROM ${allocations} WHERE journal_id=v.id) IS (SELECT bank_id FROM ${allocations} WHERE journal_id=o.id)
       AND v.lines=(SELECT json_group_array(json_object('account',json_extract(value,'$.account'),'debit',json_extract(value,'$.credit'),'credit',json_extract(value,'$.debit'))) FROM json_each(o.lines)))
   UNION ALL SELECT 1 FROM ${journal} v WHERE v.source_kind='deposit_receipt_reversal'
    AND NOT EXISTS(SELECT 1 FROM ${reversals} x JOIN ${journal} o ON o.id=v.reversal_of AND o.source_kind='deposit_receipt' AND o.source_id=x.receipt_id WHERE x.id=v.source_id)
@@ -60,13 +61,14 @@ async function validateDepositReceipts(db,receipts,journal,allocations,tenancies
    v.tenancy_id AS signed_tenancy,v.approved_at,v.signed_date,v.effective,
    MAX(r.received_on,t.start_date) AS term_day,
    json_extract(v.payload,'$.obligations['||r.obligation_index||']') AS term,
+   EXISTS(SELECT 1 FROM ${reversals} x WHERE x.receipt_id=r.id) AS reversed,
    SUM(CASE WHEN EXISTS(SELECT 1 FROM ${reversals} x WHERE x.receipt_id=r.id) THEN 0 ELSE r.amount_cents END)
     OVER (PARTITION BY r.tenancy_id ORDER BY r.received_on) AS received_cents
   FROM ${receipts} r LEFT JOIN ${tenancies} t ON t.id=r.tenancy_id
   LEFT JOIN ${versions} v ON v.id=r.lease_version_id LEFT JOIN ${banks} b ON b.id=r.bank_id
  )
  SELECT 1 FROM sources WHERE found_tenancy IS NULL OR currency IS NOT 'USD' OR currency_confirmed IS NOT 1
-  OR purpose IS NOT 'deposit' OR bank_currency IS NOT 'USD' OR received_cents>obligation_cents
+  OR purpose IS NOT 'deposit' OR bank_currency IS NOT 'USD' OR (reversed=0 AND received_cents>obligation_cents)
   OR json_extract(rule_snapshot,'$.propertyId') IS NOT property_id OR json_extract(rule_snapshot,'$.on') IS NOT received_on
   OR (erased_at IS NULL AND (signed_tenancy IS NOT tenancy_id OR approved_at IS NULL
    OR signed_date>received_on OR effective>term_day OR json_extract(term,'$.kind') IS NOT 'deposit'

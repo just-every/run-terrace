@@ -22,9 +22,9 @@ export async function reconciliation(c:Context,s:Row){
  for(const r of cash){const key=r.source_kind+':'+r.source_id,g=grouped.get(key)??{key,day:r.day,reference:r.reference,amountCents:0};g.amountCents+=r.amount_cents;grouped.set(key,g);const k=[r.property_id,r.owner_key,r.fund].join(':');const b=beneficiaries.get(k)??{propertyId:r.property_id,ownerId:r.owner_key,fund:r.fund,cents:0};b.cents+=r.amount_cents;beneficiaries.set(k,b)}
  const sources:LedgerSource[]=[...grouped.values()].map(x=>({key:x.key,day:x.day,reference:x.reference,amountCents:x.amountCents,matched:matches.some(m=>m.source_key===x.key),outstanding:outstanding.find(o=>o.source_key===x.key)??null}))
  const byKey=new Map(sources.map(source=>[source.key,source]))
- // An approved receipt reversal nets to zero with its original when neither was matched to the bank.
+ // A receipt or deposit receipt reversal nets to zero with its original when neither was matched to the bank.
  for(const row of cash){
-  if(row.journal_kind!=='receipt_reversal')continue
+  if(row.journal_kind!=='receipt_reversal'&&row.journal_kind!=='deposit_receipt_reversal')continue
   const reversal=byKey.get('journal:'+row.source_id),original=byKey.get('journal:'+row.reversal_of)
   if(!original||!reversal||original.matched||reversal.matched||original.amountCents!==-reversal.amountCents)continue
   original.offsetBy=reversal.key

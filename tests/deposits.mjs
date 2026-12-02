@@ -158,7 +158,9 @@ export async function journey(options){
    const reversed=await h.request('/app/command',{method:'POST',as:bookkeeper,form:new URLSearchParams({command:'deposit.reverse',tab:'tenancy',...reversal})})
    assert.equal(reversed.status,303,await reversed.clone().text())
   }
-  assert.equal((await h.command('deposit.reverse',reversal,{status:409})).error,'already_reversed')
+  const retried=await h.command('deposit.reverse',reversal)
+  assert.deepEqual([retried.replayed,retried.receiptId],[true,duplicate],'an identical retry returns the recorded reversal')
+  assert.equal((await h.command('deposit.reverse',{...reversal,reason:'Another reason'},{status:409})).error,'already_reversed')
   assert.equal((await h.command('deposit.record',{...real,receivedOn:'2026-10-20',amount:'200.00',reference:'Check #1001'},{status:409})).error,'deposit_reference_reversed')
   const corrected=await get(staffPath)
   assert.deepEqual([corrected.liabilityCents,corrected.remainingCents,corrected.unlinkedCents,corrected.mayRecord],[127513,32487,0,true])
@@ -182,6 +184,20 @@ export async function journey(options){
   assert.match(await (await h.request(settled.securityDeposit.receipts.find(r=>r.reversedOn).url,{as:resident})).text(),/Management reversed this recorded installment/)
   await options?.browserResident?.({h,t,resident})
 
+  // A receipt recorded under the original terms, then corrected after a larger amendment is approved, stays restorable.
+  const unitB=await h.command('unit.add',{propertyId:property.id,identifier:'B',bedrooms:1,bathrooms:1})
+  const amended=await h.command('tenancy.create',{...tenancyInput,unitId:unitB.id,tenantName:'Casey Moss',tenantEmail:'casey@example.test',startDate:'2026-08-01',endDate:'2027-07-31',cadence:'monthly'})
+  const amendedTerms=leaseFields(amended.id,'2026-08-01');amendedTerms.obligations.find(term=>term.kind==='deposit').amount='1000'
+  await approve((await h.command('lease.prepare',amendedTerms)).leaseId,'2026-08')
+  const mistyped=await h.command('deposit.record',{tenancyId:amended.id,bankId:deposit.id,receivedOn:'2026-10-10',amount:'1000',reference:'CHK 2001'})
+  const raised=leaseFields(amended.id,'2026-10-01','1800','150','25','Signed October amendment');raised.signedDate='2026-09-28'
+  raised.obligations.find(term=>term.kind==='deposit').amount='1600'
+  await approve((await h.command('lease.prepare',raised)).leaseId,'2026-10')
+  await h.command('deposit.reverse',{receiptId:mistyped.id,day:'2026-10-25',reference:'Mistyped CHK 2001',reason:'The check was for 1600'})
+  await h.command('deposit.record',{tenancyId:amended.id,bankId:deposit.id,receivedOn:'2026-10-10',amount:'1600',reference:'CHK 2001 corrected'})
+  const amendedPath='/api/deposits?tenancyId='+amended.id
+  assert.deepEqual([(await get(amendedPath)).liabilityCents,(await get(amendedPath)).remainingCents],[160000,0])
+
   const backup=await(await h.request('/api/backup')).text()
   const receiptRows=archive=>archive.trim().split('\n').flatMap(line=>JSON.parse(line).items??[])
    .filter(item=>item.kind==='row'&&item.table==='tt_deposit_receipts').map(item=>item.row)
@@ -200,6 +216,7 @@ export async function journey(options){
    const recovered=await(await restored.request(staffPath)).json()
    assert.deepEqual(recovered.receipts,after.receipts)
    assert.equal(recovered.liabilityCents,160000)
+   assert.equal((await(await restored.request(amendedPath)).json()).liabilityCents,160000)
    assert.equal((await restored.state(t.id)).ledger.balanceCents,90023)
    assert.deepEqual(receiptRows(await(await restored.request('/api/backup')).text()),receiptRows(backup))
   }finally{await restored.close()}

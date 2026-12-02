@@ -88,6 +88,11 @@ async function postDeposit(c:Context,t:Row,bankId:string,receivedOn:string,amoun
  return {id:receipt.id,tenancyId:t.id,replayed:false,notice:'Security deposit recorded. The receipt is available in the resident portal.'}
 }
 
+// No owner's recorded deposit liability for the tenancy may go below zero: a released deposit is corrected at its own source first.
+const released=`SELECT 1 FROM tt_journal j WHERE j.source_kind='deposit_receipt' AND j.source_id=?
+ AND (SELECT COALESCE(SUM(l.credit_cents-l.debit_cents),0) FROM tt_journal_lines l WHERE l.tenancy_id=j.tenancy_id AND l.owner_key=j.owner_key
+  AND l.fund='deposit' AND l.account='deposit_liability') < json_extract(j.lines,'$[1].credit')`
+
 export async function reverseDeposit(c:Context,p:Row) {
  allow(c,DEPOSIT_REVERSE)
  insist(!c.actor.credential&&!c.agentDoor,'forbidden','A signed-in staff member reverses a recorded receipt.',403)
@@ -97,27 +102,32 @@ export async function reverseDeposit(c:Context,p:Row) {
  const property=await journalProperty(c,r.property_id)
  const day=date(p.day,'Reversal date'),reference=text(p.reference,'Reversal reference',500),reason=text(p.reason,'Reason for the reversal',1000)
  insist(day>=r.received_on&&day<=localDate(c.now,property.time_zone),'invalid_date','Reverse on or after the date received and no later than today at the property.')
- insist(!await one(c,'SELECT 1 FROM tt_deposit_receipt_reversals WHERE receipt_id=?',r.id),'already_reversed','This deposit receipt was already reversed.',409)
- const held=await one(c,`SELECT COALESCE(SUM(credit_cents-debit_cents),0) AS cents FROM tt_journal_lines
-  WHERE tenancy_id=? AND fund='deposit' AND account='deposit_liability'`,t.id)
- insist(held!.cents>=r.amount_cents,'deposit_released','Part of this deposit was already released. Correct that release before reversing the receipt.',409)
+ const replay=async()=>{
+  const x=await one(c,'SELECT id,day,reference,reason FROM tt_deposit_receipt_reversals WHERE receipt_id=?',r.id)
+  if(!x)return
+  insist(x.day===day&&x.reference===reference&&x.reason===reason,'already_reversed','This deposit receipt was already reversed.',409)
+  return {id:x.id,receiptId:r.id,tenancyId:t.id,replayed:true,notice:'This deposit receipt was already reversed.'}
+ }
+ const previous=await replay()
+ if(previous)return previous
+ insist(!await one(c,released,r.id),'deposit_released','Part of this deposit was already released. Correct that release before reversing the receipt.',409)
  const reversal=id()
  try{
   await commit(c,[
    tenancyGuard(c,t),
-   // The tenancy's recorded deposit liability never goes below zero: a released deposit is corrected at its own source first.
-   guard(c,`(SELECT COALESCE(SUM(credit_cents-debit_cents),0) FROM tt_journal_lines
-    WHERE tenancy_id=? AND fund='deposit' AND account='deposit_liability')>=?`,t.id,r.amount_cents),
+   guard(c,`NOT EXISTS(${released})`,r.id),
    sql(c,'INSERT INTO tt_deposit_receipt_reversals(id,receipt_id,day,reference,reason,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?)',
     reversal,r.id,day,reference,reason,c.actor.id,c.now),
    guard(c,`(SELECT COUNT(*) FROM tt_journal WHERE source_kind='deposit_receipt_reversal' AND source_id=?)
     =(SELECT COUNT(*) FROM tt_journal WHERE source_kind='deposit_receipt' AND source_id=?)`,reversal,r.id),
   ],DEPOSIT_REVERSE,r.id)
  }catch(error){
-  insist(!await one(c,'SELECT 1 FROM tt_deposit_receipt_reversals WHERE receipt_id=?',r.id),'already_reversed','This deposit receipt was already reversed.',409)
+  // A concurrent identical retry may commit first.
+  const recorded=await replay()
+  if(recorded)return recorded
   throw error
  }
- return {id:reversal,receiptId:r.id,tenancyId:t.id,notice:'Deposit receipt reversed for each owner, the deposit account and the resident. The original receipt remains unchanged.'}
+ return {id:reversal,receiptId:r.id,tenancyId:t.id,replayed:false,notice:'Deposit receipt reversed for each owner, the deposit account and the resident. The original receipt remains unchanged.'}
 }
 
 function depositBalance(obligationCents:number|null,receipts:Row[]){
