@@ -197,8 +197,9 @@ website, description (`about`) and weekly `hours` in that object. Hours use
 published vacancy board. The setup contact email does not grant owner access.
 
 Terrace records the supplied name, office email, phone and address in
-**Data & access → Company** when that record is absent. The street address
-stays inside the office profile. The office uses USD and a supported US time
+**Data & access → Company** when that record is absent. The signed-in
+office profile shows the street address. Setup also stores it in the installation’s
+source configuration. The office uses USD and a supported US time
 zone. If the supplied zone is outside Terrace's office choices, the office
 uses America/New_York until staff set it. History attributes the initial
 record to the installer. Edit the office record in Data & access and update

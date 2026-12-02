@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "f10a2ce5e7cab756c18471447f8f5b928de70a8f0605fc6ae23d2de3b329abdb",
+      "sha256": "ad025438a531c6f40636ae8d26c47b16bb18ca189b8e4228a3f1e5a38392d00b",
       "executable": false
     },
     "agent-surface.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "197dda6ed50e7bdba5e4d66949c9645359a24269539c1682473007d338609034",
+      "sha256": "eba51ae54199b1fa55034439379864e28ff9e5517ab8e090179717596f937dc4",
       "executable": false
     },
     "DEMO.md": {
@@ -1421,7 +1421,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "dd499d27100a4b2e301d42a23ae98c73fdd556e3671d362ae491c6c068b27c43",
+      "sha256": "504f8b7b9d0d525185450a310d1ecb597c31e5114fb70a059c04cdc743aee650",
       "executable": false
     },
     "rer-project.json": {
@@ -1437,7 +1437,7 @@
       "executable": false
     },
     "RUN-LOCALLY.md": {
-      "sha256": "cd4d88bce9d773cea1ae0ec33fe450891ff2be45b65630d225e8fe769457badd",
+      "sha256": "3172d7d47e14290ebb604052e68998e0e68c8e640ad96eae47fc81ade554efb5",
       "executable": false
     },
     "scripts/build-deployment-spec.mjs": {
@@ -1445,7 +1445,7 @@
       "executable": false
     },
     "scripts/contract-docs.mjs": {
-      "sha256": "9a3784fe41e8a3da3f114823356c2bcf44809d25cf5f764d5efcd88a7a7e9ad1",
+      "sha256": "83e77fd1ea207af5f7cd6d793b20198730eda979c62f2788c3912d1f2a139a27",
       "executable": false
     },
     "scripts/delivery/base/artifact.mjs": {
@@ -5625,7 +5625,7 @@
       "executable": false
     },
     "tests/company-first-run.mjs": {
-      "sha256": "83e186e0e18b7bc60532ca0bbe57859d288d00c451e33acd777db7451d30eb10",
+      "sha256": "ccc1ddb4c9020b29e762efef2545cc2f2d0624ff69d3286f9dbc2ff2298c09d6",
       "executable": false
     },
     "tests/credentials-browser.mjs": {
@@ -6053,7 +6053,7 @@
       "executable": false
     },
     "tests/terrace.test.mjs": {
-      "sha256": "ebf37c7724d73de825ee1a44d299854cfac8e09d50f000af45e7dba2ba3a1601",
+      "sha256": "762f5ea3765aaf71856e7f5ec78f1462e49c34ee13c5e677fa2a1a380f5fe573",
       "executable": false
     },
     "tests/trust-browser.mjs": {

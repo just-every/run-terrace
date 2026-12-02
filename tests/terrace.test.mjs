@@ -55,7 +55,7 @@ const totp=(key,offset=0)=>{let bits=0,v=0;const bytes=[];for(const ch of key){v
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz1sAAAAASUVORK5CYII=','base64')
 before(async()=>{h=await installation();member=await h.invite('member','preparer@example.test');admin=await h.invite('admin','manager@example.test')})
 after(async()=>{await h?.close()})
-test('Company setup records one audited office profile and preserves a staff edit',companyFirstRunJourney)
+test('Company setup opens the public office page, audits the profile once and preserves a staff edit',companyFirstRunJourney)
 test('REPORT-007 and AGENT-002: compare, approve and reforecast board-linked vacancy plans',()=>scenarioJourney())
 test(operatingRiskName,operatingRiskJourney)
 test('MOVE-002: AppFolio Tenant Directory move-in reviews and imports once within its installation',appfolioImportJourney)

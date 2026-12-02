@@ -1,18 +1,48 @@
 import assert from 'node:assert/strict'
+import { basename } from 'node:path'
 import { build } from 'esbuild'
 import { installation } from './api/harness.mjs'
 
 export async function journey() {
+ const profile = {
+  name: 'Alder Quay Residential', timeZone: 'America/Denver', email: 'office@alderquay.example',
+  phone: '+1 720-555-0142', address: '22 Example Avenue, Denver, CO',
+  about: 'Residential rentals & repairs in Denver.',
+  hours: { mon: ['09:00-17:00'], sun: [] },
+ }
+ const companyFiles = {
+  'first-run.json': { content: profile },
+  'branding.json': { name: profile.name, primaryColor: '#12163A' },
+ }
  const { outputFiles } = await build({
-  entryPoints: ['src/terrace/first-run.ts'], bundle: true, write: false, format: 'esm',
+  stdin: {
+   contents: "export { applyFirstRun } from './src/terrace/first-run'; export { companyHomeResponse } from './src/terrace/company-home';",
+   resolveDir: process.cwd(),
+  },
+  bundle: true, write: false, format: 'esm',
+  plugins: [{
+   name: 'company-fixture',
+   setup(build) {
+    build.onLoad({ filter: /[/\\](branding|first-run)\.json$/ }, ({ path }) => ({
+     contents: JSON.stringify(companyFiles[basename(path)]), loader: 'json',
+    }))
+   },
+  }],
  })
- const { applyFirstRun } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'))
+ const { applyFirstRun, companyHomeResponse } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'))
+ const authOrigin = 'https://terrace.example'
+ const bindings = { AUTH_ORIGIN: authOrigin }
+ const publicPage = await companyHomeResponse(new Request(authOrigin), bindings)
+ assert.equal(publicPage.status, 200)
+ const body = await publicPage.text()
+ for (const part of [profile.name, 'Residential rentals &amp; repairs in Denver.', profile.email, '09:00-17:00', 'Closed', 'href="/portal/signin"', 'href="/vacancies"']) {
+  assert.ok(body.includes(part), part)
+ }
+ assert.ok(!body.includes(profile.address))
+ assert.equal(await companyHomeResponse(new Request(authOrigin), { ...bindings, RER_DEMO: '1' }), null)
+
  const h = await installation()
  try {
-  const profile = {
-   name: 'Alder Quay Residential', timeZone: 'America/Denver', email: 'office@alderquay.example',
-   phone: '+1 720-555-0142', address: '22 Example Avenue, Denver, CO',
-  }
   const env = { DB: h.db }
   const readProfile = () => h.db.prepare('SELECT * FROM tt_company').first()
   const readHistory = async () => {
