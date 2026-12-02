@@ -13,18 +13,23 @@ function sourceSubjects(capture: ReturnType<typeof readCapture>) {
 }
 
 function collisionChecks(plan: BuildiumPlan) {
- // Names and addresses are both native identifiers in a portfolio. Never guess a merge by them.
- const properties = [...plan.properties.values()].map(({ values: v }) => [v.name.toLowerCase(), v.address.toLowerCase()])
- const owners = [...plan.owners.values()].map(({ values: v }) => [v.name.toLowerCase(), v.email])
+ const addresses = [...plan.properties.values()].map(({ values: v }) => v.address)
+ const owners = [...plan.owners.values()].map(({ values: v }) => [v.name, v.email])
  const staffEmails = JSON.stringify([...plan.staff.values()].map(({ values: v }) => v.email))
  const originals = JSON.stringify(plan.files.map(file => file.digest))
+ const leasePeriods = JSON.stringify([...plan.leases.values()].map(({ values: v }) => [v.unit.values.address, v.main.email, v.starts, v.ended ?? v.ends]))
  const residentEmails = [...new Set(plan.grants.map(g => g.email))]
  return [
   ['SELECT 1 FROM oa_operators WHERE email IN (SELECT value FROM json_each(?)) LIMIT 1', staffEmails, 'A reviewed staff account matches an existing native operator.'],
-  ['SELECT 1 FROM tt_erased_document_files WHERE sha256 IN (SELECT value FROM json_each(?)) LIMIT 1', originals, 'A downloaded original matches a Terrace file erasure fence.'],
+  [`SELECT 1 FROM json_each(?) j WHERE value IN (SELECT sha256 FROM tt_erased_document_files UNION ALL SELECT sha256 FROM tt_erased_bill_files
+    UNION ALL SELECT sha256 FROM tt_erased_lease_files UNION ALL SELECT sha256 FROM tt_erased_media_files) LIMIT 1`, originals, 'A downloaded original matches a Terrace file erasure fence.'],
+  [`SELECT 1 FROM tt_tenancies t JOIN json_each(?) j ON lower(t.tenant_email)=json_extract(j.value,'$[1]')
+   AND t.start_date<=json_extract(j.value,'$[3]') AND COALESCE(t.ended_on,t.end_date)>=json_extract(j.value,'$[2]')
+   WHERE t.erased_at IS NULL AND replace(t.address,',','')=replace(json_extract(j.value,'$[0]'),',','') COLLATE NOCASE LIMIT 1`, leasePeriods,
+   'A native lease for the same resident overlaps the imported dates at this address. Review the existing tenancy.'],
   ["SELECT 1 FROM tt_portfolios WHERE name=?", 'Buildium ' + plan.namespace, 'A portfolio already uses the Buildium account namespace.'],
-  ['SELECT 1 FROM tt_properties WHERE lower(address) IN (SELECT value FROM json_each(?)) LIMIT 1', JSON.stringify(properties.map(p => p[1])), 'A carried property matches a native address.'],
-  ["SELECT 1 FROM tt_owners o JOIN json_each(?) j ON lower(o.legal_name)=json_extract(j.value,'$[0]') AND lower(o.email)=json_extract(j.value,'$[1]') LIMIT 1", JSON.stringify(owners), 'A carried property owner matches a native directory entry.'],
+  ['SELECT 1 FROM tt_properties WHERE address COLLATE NOCASE IN (SELECT value FROM json_each(?)) LIMIT 1', JSON.stringify(addresses), 'A carried property matches a native address.'],
+  ["SELECT 1 FROM tt_owners o JOIN json_each(?) j ON o.legal_name=json_extract(j.value,'$[0]') COLLATE NOCASE AND o.email=json_extract(j.value,'$[1]') COLLATE NOCASE LIMIT 1", JSON.stringify(owners), 'A carried property owner matches a native directory entry.'],
   ["SELECT 1 FROM tt_portal_identities WHERE kind='resident' AND email IN (SELECT value FROM json_each(?)) LIMIT 1", JSON.stringify(residentEmails), 'A reviewed resident grant matches an existing identity. Review its native active or revoked grants first.'],
  ] as const
 }
@@ -38,7 +43,7 @@ export async function buildiumMigration(c: Context, command: string, p: Row) {
  if (p.buildiumCapture !== undefined) {
   const file = p.buildiumCapture
   insist(file instanceof File && file.size > 0 && file.size <= CAPTURE_LIMIT, 'buildium_size', 'Choose a Buildium capture file of up to 4 MB.', 413)
-  try { manifest = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()) }
+  try { manifest = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer()) }
   catch { throw new Fault('buildium_shape', 'Choose a UTF-8 JSON capture file.') }
  }
  const capture = readCapture(manifest)
@@ -81,6 +86,7 @@ export async function buildiumMigration(c: Context, command: string, p: Row) {
   sourceMembership: key, targetId: granted.get(key) ?? null,
   reason: granted.has(key) ? null : plan.unreconciled.has(Number(key.split(':')[0]))
    ? 'Resident access held because the lease ledger has an unreconciled balance.'
+   : plan.deposits.has(Number(key.split(':')[0])) ? 'Resident access held pending reconciliation of the source security deposit.'
    : 'No carried current member with matching reviewed access evidence and an unambiguous login email.',
  }))
  counts['Reviewed Resident Center grants'] = { in: portalAccess.length, carried: granted.size, reportedNotCarried: portalAccess.length - granted.size }

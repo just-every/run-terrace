@@ -325,6 +325,8 @@ owner's agent saves the JSON arrays returned by the Buildium Premium Open API.
 Keep all pages, including eligible past and future leases and inactive records,
 and record each request's independent `X-Total-Count`. The fixture was written
 against the documented response schemas and contains fictional records.
+MOVE-003 still requires a rehearsal with a real redacted customer export, a
+permitted capture and independent accounting totals before customer cutover.
 [Buildium Open API](https://developer.buildium.com/) ·
 [Synthetic API capture](../fixtures/buildium-open-api.json)
 
@@ -343,6 +345,7 @@ Buildium account. This example shows the envelope around one empty response.
   },
   "review": {
     "properties": {},
+    "currency": "USD",
     "primaryResidents": {},
     "rentAccountIds": [],
     "activeResidents": {},
@@ -371,12 +374,15 @@ a separate exception for each repeated row. Conflicting copies are held.
   emails and available co-tenant phone numbers come from the tenant response.
   Fixed standard leases with one supported rent schedule retain their dates,
   exact USD rent and cadence. Reported vacancies stay independent of leases.
-- List the operator-verified rent GL account IDs in `review.rentAccountIds`.
+- Confirm the account currency in `review.currency` and list the verified rent
+  GL account IDs in `review.rentAccountIds`. Terrace accepts USD.
   Simple rent charges and receipts on a reconciled, zero-balance lease appear as
   read-only source history. Arrears, credits, deposits and unsupported journal
   shapes require independent opening and trust-account reconciliation. Terrace
   holds resident access for a lease whose carried account would show an
-  unreconciled balance.
+  unreconciled balance or a security deposit awaiting reconciliation. The
+  lease carries its rent amount and cadence. Recurring charge runs require
+  separately reviewed native terms.
 - Record an already active Resident Center grant under
   `review.activeResidents["leaseId:tenantId"]` with its exact `email` and a
   `reference` to the reviewed access roster. Verify active access independently
@@ -413,7 +419,8 @@ the same file again to approve the reviewed result.
 ```
 
 The agent can send the file with the included script. Keep the existing owner
-session cookie in a private file and use fresh owner proof for apply. The script
+session cookie in a private file and use fresh owner proof for apply. Use an
+HTTPS installation origin or HTTP on loopback. The script
 prints counts, source IDs, differences, the fingerprint and elapsed time.
 
 ```sh

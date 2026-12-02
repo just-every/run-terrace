@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
-import { createHash, randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { performance } from 'node:perf_hooks'
-import { installation } from './api/harness.mjs'
+import { installation, tenancyInput } from './api/harness.mjs'
 
 const format = 'buildium-open-api-v1'
 const tableCounts = {
  tt_properties: 8, tt_units: 72, tt_owners: 8, tt_tenancies: 63, tt_household_members: 1,
  tt_migration_history: 122, tt_vendors: 1, tt_maintenance_jobs: 1, tt_documents: 1,
- tt_portal_identities: 60, tt_portal_grants: 60, tt_portal_links: 0, tt_charges: 0,
+ tt_portal_identities: 60, tt_portal_grants: 60, tt_portal_links: 0, tt_charges: 0, tt_lease_terms: 0,
  oa_operators: 3, tt_role_portfolios: 1, tt_receipts: 0, tt_journal: 0, tt_maintenance_approvals: 0,
 }
 
@@ -75,6 +74,36 @@ export async function journey() {
   assert.equal(applied.replayed, false)
   assert.deepEqual(await snapshot(), tableCounts)
   assert.equal(company.messages.length, noMail)
+
+  // Compare every carried obligation, journal line and access grant with the input after commit.
+  const byId = async query => new Map((await company.db.prepare(query).all()).results.map(r => [r.id, r]))
+  const obligations = await byId('SELECT id, unit_id, tenant_email, start_date, end_date, rent_cents, currency FROM tt_tenancies')
+  const historyRows = await byId('SELECT id, tenancy_id, day, kind, amount_cents, delta_cents FROM tt_migration_history')
+  const grants = await byId('SELECT g.id,g.tenancy_id,i.email FROM tt_portal_grants g JOIN tt_portal_identities i ON i.id=g.identity_id')
+  for (const lease of sourceRows('/v1/leases')) {
+   const id = target('/v1/leases', lease.Id)
+   if (!id) continue
+   const residentId = source.review.primaryResidents[lease.Id] ?? lease.Tenants[0].Id
+   const person = sourceRows('/v1/leases/tenants').find(p => p.Id === residentId)
+   const terms = sourceRows('/v1/leases/rent').find(r => r.LeaseId === lease.Id)
+   const schedule = receipt('/v1/leases/rent', terms.Id)
+   assert.deepEqual(schedule.targetIds, [id])
+   assert.ok(schedule.omitted.some(field => field.includes('recurring charge term')), 'Receipt must disclose the uncreated billing term for ' + terms.Id)
+   assert.deepEqual(obligations.get(id), { id, unit_id: target('/v1/rentals/units', lease.UnitId), tenant_email: person.Email,
+    start_date: lease.LeaseFromDate, end_date: lease.LeaseToDate, rent_cents: Math.round(terms.TotalAmount * 100), currency: source.review.currency })
+   const path = '/v1/leases/' + lease.Id + '/transactions'
+   for (const detail of preview.records.filter(r => r.endpoint === path && r.targetIds.length)) {
+    const entry = sourceRows(path)[detail.row - 1], transactionId = detail.targetIds[0]
+    const charge = entry.TransactionTypeEnum === 'Charge', amount = Math.round(entry.TotalAmount * 100)
+    assert.deepEqual(historyRows.get(transactionId), {id: transactionId, tenancy_id: id, day: entry.Date,
+     kind: charge ? 'charge' : 'receipt', amount_cents: amount, delta_cents: charge ? amount : -amount})
+   }
+  }
+  for (const { sourceMembership, targetId } of preview.portalAccess) {
+   if (!targetId) continue
+   const [leaseId] = sourceMembership.split(':').map(Number)
+   assert.deepEqual(grants.get(targetId), {id: targetId, tenancy_id: target('/v1/leases', leaseId), email: source.review.activeResidents[sourceMembership].email})
+  }
   const staff = await company.db.prepare('SELECT o.status,r.role,r.all_portfolios FROM oa_operators o JOIN tt_staff_roles r ON r.operator_id=o.id WHERE o.email=?').bind('staff@example.com').first()
   assert.deepEqual(staff, { status:'active', role:'leasing', all_portfolios:0 })
   assert.equal((await company.db.prepare("SELECT count(*) AS n FROM tt_audit WHERE action='migration.apply'").first()).n, 1)
@@ -108,14 +137,13 @@ export async function journey() {
   const ownerStatement = await (await get('/api/statement?tenancyId=' + activeId + '&from=2026-10-01&to=2026-10-31')).text()
   assert.match(ownerStatement, /Migrated receipt.*Buildium 5012.*1650\.25/)
 
-  // Synthetic local sessions exercise the ordinary customer doors with no sign-in emails.
+  // Only these explicit sign-in requests may produce messages in the local test sink.
   async function customerSession(address, displayName) {
    const customer = await company.db.prepare("SELECT id,display_name,status FROM tt_portal_identities WHERE kind='resident' AND email=?").bind(address).first()
    assert.deepEqual([customer.display_name, customer.status], [displayName, 'active'])
-   const cookie = randomBytes(32).toString('hex')
-   await company.db.prepare('INSERT INTO tt_portal_sessions(hash,identity_id,created_at,expires_at) VALUES(?,?,?,?)')
-    .bind(createHash('sha256').update(cookie).digest('hex'), customer.id, '2026-12-02T00:00:00Z', '2027-12-02T00:00:00Z').run()
-   return 'tt_portal=' + cookie
+   const response = await company.request('/portal/signin', { method: 'POST', as: '', form: new URLSearchParams({ email: address }) })
+   assert.equal(response.status, 202)
+   return company.portalSignIn(address)
   }
   async function compareCustomer(leaseSourceId, person, ownerState) {
    const leaseId = target('/v1/leases', leaseSourceId)
@@ -149,7 +177,13 @@ export async function journey() {
   assert.equal((await company.request('/portal/api/resident?tenancyId=' + futureId, { as: asResident })).status, 404)
   assert.equal((await company.request('/portal/api/resident?tenancyId=' + otherId, { as: asResident })).status, 404)
   assert.equal((await company.request('/portal/api/resident?tenancyId=' + activeId, { as: '' })).status, 401)
-  assert.equal(company.messages.length, noMail)
+  const asStaff = await company.signIn('staff@example.com')
+  const staffState = await (await get('/api/state?tenancy=' + activeId, asStaff)).json()
+  assert.ok(staffState.tenancies.some(t => t.id === activeId))
+  assert.equal(staffState.ledger, undefined)
+  assert.equal((await company.request('/api/statement?tenancyId=' + activeId + '&from=2026-10-01&to=2026-10-31', { as: asStaff })).status, 403)
+  const afterSignIns = noMail + 4
+  assert.equal(company.messages.length, afterSignIns)
 
   await company.restart()
   const beforeReplay = await snapshot()
@@ -160,14 +194,18 @@ export async function journey() {
   assert.equal(replay.migration.id, applied.migration.id)
   assert.deepEqual(await snapshot(), beforeReplay)
   assert.equal((await company.db.prepare("SELECT count(*) AS n FROM tt_audit WHERE action='migration.apply'").first()).n, 1)
-  assert.equal(company.messages.length, noMail)
+  assert.equal(company.messages.length, afterSignIns)
   const journal = await command('migration.journal', { migrationId: replay.migration.id })
   assert.deepEqual(journal.migration.report, preview)
   const history = await company.request('/app/command', { method: 'POST', form: new URLSearchParams({ command: 'migration.journal', tab: 'import', migrationId: replay.migration.id }) })
   assert.equal(history.status, 200)
-  assert.match(await history.text(), /Buildium source reconciliation/)
+  const journalPage = await history.text()
+  assert.ok(journalPage.includes(preview.fingerprint))
+  assert.ok(journalPage.includes('<th>/v1/leases</th><td>64</td><td>63</td><td>1</td>'))
   const changedCapture = { ...source, asOf: '2026-11-11' }
   await command('migration.preview', { format, manifest: JSON.stringify(changedCapture) }, { status: 409 })
+  const outside = await command('tenancy.create', tenancyInput)
+  assert.equal((await company.request('/api/state?tenancy=' + outside.id, { as: asStaff })).status, 404)
   console.log('Buildium HTTP timings in ms', JSON.stringify({ preview: Math.round(previewMs), apply: Math.round(applyMs), replay: Math.round(replayMs) }))
  } finally {
   await company.close()
