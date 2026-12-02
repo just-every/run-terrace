@@ -5,6 +5,7 @@
 - The signed-in header, resident and applicant portals, browser titles and the installation's email subjects use the installation name from src/branding.json, not Terrace. Long names wrap.
 - Pins @runeditrun/rer 0.2.159, which binds the Business relay (MAIL_RELAY_URL and sender) on deploy.
 - Track approved rent payment plans, resident agreements and dated installment receipts in Delinquency. Migration `0119_rent_payment_plans.sql` preserves plan terms and covered charge baselines.
+- Reverse a duplicate or mistyped security deposit receipt (`deposit.reverse`, **Reverse this receipt** on the tenancy page): the receipt stays, each owner's inverse entry posts to the deposit account, the obligation frees for the real installment and the resident portal shows the receipt as reversed. Migration `0121_deposit_receipt_reversals.sql`.
 
 ## 0.1.7
 

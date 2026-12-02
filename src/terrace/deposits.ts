@@ -7,16 +7,19 @@ import {primaryDepositBank} from './trust'
 import {localDate} from './zones'
 
 export const DEPOSIT_RECORD = 'deposit.record'
+export const DEPOSIT_REVERSE = 'deposit.reverse'
+// A reversed receipt no longer counts towards the signed obligation; its row and journal stay as recorded.
+const live = (alias:string)=>`NOT EXISTS(SELECT 1 FROM tt_deposit_receipt_reversals x WHERE x.receipt_id=${alias}.id)`
 const datedOwners = 'SELECT id FROM tt_ownership_sets WHERE property_id=? AND effective_from<=? ORDER BY effective_from DESC LIMIT 1'
-const applied = 'SELECT COALESCE(SUM(amount_cents),0) FROM tt_deposit_receipts WHERE tenancy_id=? AND received_on<=?'
+const applied = `SELECT COALESCE(SUM(amount_cents),0) FROM tt_deposit_receipts r WHERE r.tenancy_id=? AND r.received_on<=? AND ${live('r')}`
 // A backdated receipt counts towards every later receipt's recorded obligation as well.
 const overLaterObligation = `SELECT 1 FROM tt_deposit_receipts later
- WHERE later.tenancy_id=? AND later.received_on>=? AND later.obligation_cents < ? + (
+ WHERE later.tenancy_id=? AND later.received_on>=? AND ${live('later')} AND later.obligation_cents < ? + (
   SELECT SUM(amount_cents) FROM tt_deposit_receipts earlier
-  WHERE earlier.tenancy_id=later.tenancy_id AND earlier.received_on<=later.received_on
+  WHERE earlier.tenancy_id=later.tenancy_id AND earlier.received_on<=later.received_on AND ${live('earlier')}
  )`
 const unlinked = `SELECT COALESCE(SUM(l.credit_cents-l.debit_cents),0) FROM tt_journal_lines l
- WHERE l.tenancy_id=? AND l.fund='deposit' AND l.account='deposit_liability' AND l.source_kind<>'deposit_receipt'`
+ WHERE l.tenancy_id=? AND l.fund='deposit' AND l.account='deposit_liability' AND l.source_kind NOT IN ('deposit_receipt','deposit_receipt_reversal')`
 
 export async function recordDeposit(c:Context,p:Row) {
  allow(c,DEPOSIT_RECORD)
@@ -26,9 +29,11 @@ export async function recordDeposit(c:Context,p:Row) {
  const receivedOn=date(p.receivedOn,'Date received'), amountCents=cents(p.amount)
  const referenceHash=await sha256(new TextEncoder().encode(reference))
  const replay=async()=>{
-  const r=await one(c,`SELECT id,received_on,amount_cents FROM tt_deposit_receipts
-   WHERE bank_id=? AND reference_hash=? AND tenancy_id=?`,bankId,referenceHash,t.id)
+  const r=await one(c,`SELECT r.id,r.received_on,r.amount_cents,x.day AS reversed_on FROM tt_deposit_receipts r
+   LEFT JOIN tt_deposit_receipt_reversals x ON x.receipt_id=r.id
+   WHERE r.bank_id=? AND r.reference_hash=? AND r.tenancy_id=?`,bankId,referenceHash,t.id)
   if(!r)return
+  insist(!r.reversed_on,'deposit_reference_reversed','That external reference was recorded and then reversed. Record the corrected receipt with its own reference.',409)
   insist(r.received_on===receivedOn&&r.amount_cents===amountCents,'deposit_reference_used','That deposit account already has this external reference.',409)
   return {id:r.id,tenancyId:t.id,replayed:true,notice:'This deposit receipt was already recorded.'}
  }
@@ -83,16 +88,49 @@ async function postDeposit(c:Context,t:Row,bankId:string,receivedOn:string,amoun
  return {id:receipt.id,tenancyId:t.id,replayed:false,notice:'Security deposit recorded. The receipt is available in the resident portal.'}
 }
 
+export async function reverseDeposit(c:Context,p:Row) {
+ allow(c,DEPOSIT_REVERSE)
+ insist(!c.actor.credential&&!c.agentDoor,'forbidden','A signed-in staff member reverses a recorded receipt.',403)
+ const r=await one(c,'SELECT * FROM tt_deposit_receipts WHERE id=?',text(p.receiptId,'Deposit receipt',100))
+ insist(r,'not_found','Deposit receipt not found.',404)
+ const t=await tenancy(c,r.tenancy_id)
+ const property=await journalProperty(c,r.property_id)
+ const day=date(p.day,'Reversal date'),reference=text(p.reference,'Reversal reference',500),reason=text(p.reason,'Reason for the reversal',1000)
+ insist(day>=r.received_on&&day<=localDate(c.now,property.time_zone),'invalid_date','Reverse on or after the date received and no later than today at the property.')
+ insist(!await one(c,'SELECT 1 FROM tt_deposit_receipt_reversals WHERE receipt_id=?',r.id),'already_reversed','This deposit receipt was already reversed.',409)
+ const held=await one(c,`SELECT COALESCE(SUM(credit_cents-debit_cents),0) AS cents FROM tt_journal_lines
+  WHERE tenancy_id=? AND fund='deposit' AND account='deposit_liability'`,t.id)
+ insist(held!.cents>=r.amount_cents,'deposit_released','Part of this deposit was already released. Correct that release before reversing the receipt.',409)
+ const reversal=id()
+ try{
+  await commit(c,[
+   tenancyGuard(c,t),
+   // The tenancy's recorded deposit liability never goes below zero: a released deposit is corrected at its own source first.
+   guard(c,`(SELECT COALESCE(SUM(credit_cents-debit_cents),0) FROM tt_journal_lines
+    WHERE tenancy_id=? AND fund='deposit' AND account='deposit_liability')>=?`,t.id,r.amount_cents),
+   sql(c,'INSERT INTO tt_deposit_receipt_reversals(id,receipt_id,day,reference,reason,recorded_by,recorded_at) VALUES(?,?,?,?,?,?,?)',
+    reversal,r.id,day,reference,reason,c.actor.id,c.now),
+   guard(c,`(SELECT COUNT(*) FROM tt_journal WHERE source_kind='deposit_receipt_reversal' AND source_id=?)
+    =(SELECT COUNT(*) FROM tt_journal WHERE source_kind='deposit_receipt' AND source_id=?)`,reversal,r.id),
+  ],DEPOSIT_REVERSE,r.id)
+ }catch(error){
+  insist(!await one(c,'SELECT 1 FROM tt_deposit_receipt_reversals WHERE receipt_id=?',r.id),'already_reversed','This deposit receipt was already reversed.',409)
+  throw error
+ }
+ return {id:reversal,receiptId:r.id,tenancyId:t.id,notice:'Deposit receipt reversed for each owner, the deposit account and the resident. The original receipt remains unchanged.'}
+}
+
 function depositBalance(obligationCents:number|null,receipts:Row[]){
- const appliedCents=receipts.reduce((sum,r)=>sum+r.amountCents,0)
+ const appliedCents=receipts.filter(r=>!r.reversedOn).reduce((sum,r)=>sum+r.amountCents,0)
  return {obligationCents,remainingCents:obligationCents===null?null:Math.max(0,obligationCents-appliedCents),appliedCents}
 }
 
 export async function residentDepositSummary(c:Context,tenancyId:string,today:string,starts:string,currency:string) {
  const [obligation,rows]=await Promise.all([
   currency==='USD'?signedDeposit(c,tenancyId,today,starts):null,
-  all(c,`SELECT id,received_on AS date,amount_cents AS amountCents FROM tt_deposit_receipts
-   WHERE tenancy_id=? ORDER BY received_on,recorded_at,id`,tenancyId)
+  all(c,`SELECT r.id,r.received_on AS date,r.amount_cents AS amountCents,x.day AS reversedOn FROM tt_deposit_receipts r
+   LEFT JOIN tt_deposit_receipt_reversals x ON x.receipt_id=r.id
+   WHERE r.tenancy_id=? ORDER BY r.received_on,r.recorded_at,r.id`,tenancyId)
  ])
  return {
   ...depositBalance(obligation?.amountCents??null,rows),
@@ -116,21 +154,24 @@ export async function depositData(c:Context,value:unknown) {
     WHERE tenancy_id=? AND fund='deposit' AND account='deposit_liability') AS held`,t.id,t.id),
   all(c,`SELECT r.id,r.received_on AS date,r.amount_cents AS amountCents,r.lease_version_id AS leaseVersionId,
    r.obligation_cents AS obligationCents,r.rule_snapshot AS ruleSnapshot,r.rule_revision AS ruleRevision,json_extract(v.payload,'$.obligations['||r.obligation_index||'].sourceClause') AS sourceClause,
-   a.name AS bankName,a.last4,(SELECT reference FROM tt_journal WHERE source_kind='deposit_receipt' AND source_id=r.id ORDER BY id LIMIT 1) AS reference
+   a.name AS bankName,a.last4,(SELECT reference FROM tt_journal WHERE source_kind='deposit_receipt' AND source_id=r.id ORDER BY id LIMIT 1) AS reference,
+   x.day AS reversedOn,x.reference AS reversalReference,x.reason AS reversalReason
    FROM tt_deposit_receipts r JOIN tt_operating_accounts a ON a.id=r.bank_id
+   LEFT JOIN tt_deposit_receipt_reversals x ON x.receipt_id=r.id
    LEFT JOIN tt_lease_versions v ON v.id=r.lease_version_id
    WHERE r.tenancy_id=? ORDER BY r.received_on,r.recorded_at,r.id`,t.id)
  ])
  return {...depositBalance(obligation?.amountCents??null,receipts),
   receipts:receipts.map(({ruleSnapshot,...r})=>({...r,ruleSource:JSON.parse(ruleSnapshot)})),
   bank,propertyId:property?.id??null,today,supported,liabilityCents:totals!.held,unlinkedCents:totals!.unlinked,
-  mayRecord:supported&&can(c,DEPOSIT_RECORD)&&totals!.unlinked===0}
+  mayRecord:supported&&can(c,DEPOSIT_RECORD)&&totals!.unlinked===0,mayReverse:supported&&can(c,DEPOSIT_REVERSE)}
 }
 
 export async function residentDepositReceipt(c:Context,grant:Row,value:unknown) {
  insist(grant.access==='resident','not_found','Deposit receipt not found.',404)
- const receipt=await one(c,`SELECT r.id,r.received_on AS date,r.amount_cents AS amountCents,t.address,t.tenant_name AS resident
+ const receipt=await one(c,`SELECT r.id,r.received_on AS date,r.amount_cents AS amountCents,x.day AS reversedOn,t.address,t.tenant_name AS resident
   FROM tt_deposit_receipts r JOIN tt_tenancies t ON t.id=r.tenancy_id
+  LEFT JOIN tt_deposit_receipt_reversals x ON x.receipt_id=r.id
   WHERE r.id=? AND r.tenancy_id=? AND t.erased_at IS NULL`,text(value,'Receipt',100),grant.tenancy_id)
  insist(receipt,'not_found','Deposit receipt not found.',404)
  c.tenancyId=grant.tenancy_id

@@ -8139,7 +8139,7 @@ Acceptance source SHA-256: `893e29feee775ab7a4943cf398731bc1cbfbca1758b856506e7d
 
 **Receive hold and accrue security deposits — partial.**
 
-**Evidence:** `tests/deposits.mjs` (through `tests/payer-accounting.test.mjs`): pre-move-in and backdated external installments against dated approved signed terms, concurrent replay, scoped account refusal, exact liability and designated custody, unchanged rent, scoped resident acknowledgments, and complete receipt row restore with signed source validation. `migrations/core/0119_deposit_receipts.sql`; `src/terrace/deposits.ts`
+**Evidence:** `tests/deposits.mjs` (through `tests/payer-accounting.test.mjs`): pre-move-in and backdated external installments against dated approved signed terms, concurrent replay, scoped account refusal, exact liability and designated custody, unchanged rent, scoped resident acknowledgments, and complete receipt row restore with signed source validation; a duplicate receipt reversed through `deposit.reverse` posts each owner's inverse entry, frees the obligation for the real installment, shows as reversed to the resident and refuses a restore whose reversal points elsewhere (`tests/deposits-browser.mjs` drives the staff door and resident view at 1440 and 390). `migrations/core/0119_deposit_receipts.sql`; `migrations/core/0121_deposit_receipt_reversals.sql`; `src/terrace/deposits.ts`
 
 **Remaining clause gap:** Counsel-reviewed collection, installment permissions, caps, statutory receipts, bank disclosures and interest await PORT-008. Owner-held custody, ownership transfer, ACCT-004 disposition and REPORT-007 deposit actuals remain open.
 

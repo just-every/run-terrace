@@ -21,10 +21,10 @@ export async function residentData(c: Context, grant: Row) {
  const t = await one(c, 'SELECT t.id,t.address,t.start_date,t.end_date,t.ended_on,u.identifier AS unit,p.name AS property,p.time_zone AS property_zone FROM tt_tenancies t LEFT JOIN tt_units u ON u.id=t.unit_id LEFT JOIN tt_properties p ON p.id=u.property_id WHERE t.id=? AND t.erased_at IS NULL', grant.tenancy_id)
  if (!t) return null
  const l = await ledgerData(c, t.id), delegate = grant.access === 'delegate'
- const deposits=delegate?[]:await all(c,`SELECT CASE WHEN source_kind='deposit_receipt' THEN source_id ELSE id END AS receipt_id,
+ const deposits=delegate?[]:await all(c,`SELECT CASE WHEN source_kind IN ('deposit_receipt','deposit_receipt_reversal') THEN source_id ELSE id END AS receipt_id,
   day,source_kind,SUM(credit_cents-debit_cents) AS amount_cents FROM tt_journal_lines
   WHERE tenancy_id=? AND fund='deposit' AND account='deposit_liability'
-  GROUP BY source_kind,receipt_id,day,CASE WHEN source_kind<>'deposit_receipt' THEN position END
+  GROUP BY source_kind,receipt_id,day,CASE WHEN source_kind NOT IN ('deposit_receipt','deposit_receipt_reversal') THEN position END
   ORDER BY day,receipt_id,MIN(position)`,t.id)
  const funds=delegate?null:await externalFundsAsOf(c,t.id,l.today)
  return {
@@ -37,7 +37,7 @@ export async function residentData(c: Context, grant: Row) {
    payerCorrections:l.hapEffects.map(x=>({id:x.id,kind:x.kind,residentDeltaCents:x.resident_delta,phaDeltaCents:x.pha_delta,postingDay:x.posting_day,effectiveFrom:x.effective_from,effectiveTo:x.effective_to})),
    pending:funds!.pending, pendingCents:funds!.pendingCents, creditCents:funds!.creditCents,
    securityDeposit:await residentDepositSummary(c,t.id,t.property_zone?localDate(c.now,t.property_zone):l.today,t.start_date,l.currency),
-   deposits:deposits.map(r=>({id:r.receipt_id,date:r.day,amountCents:r.amount_cents,...(r.source_kind==='deposit_receipt'?{issuedReceipt:true}:{})})),depositCents:deposits.reduce((n,r)=>n+r.amount_cents,0),
+   deposits:deposits.map(r=>({id:r.receipt_id,date:r.day,amountCents:r.amount_cents,...(r.source_kind==='deposit_receipt'?{issuedReceipt:true}:r.source_kind==='deposit_receipt_reversal'?{reversedReceipt:true}:{})})),depositCents:deposits.reduce((n,r)=>n+r.amount_cents,0),
    documents:await residentDocuments(c,grant),
    obligations:l.charges.map(q=>({chargeId:q.id,dueDate:q.due_date,description:q.description,amountCents:q.amount_cents,balanceCents:q.balance_cents})),
    receipts: l.receipts.map(r => ({ id:r.id,date: r.received_date, amountCents: r.amount_cents,url:'/portal/receipt?tenancyId='+encodeURIComponent(t.id)+'&id='+encodeURIComponent(r.id) })),

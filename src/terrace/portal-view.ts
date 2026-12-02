@@ -34,8 +34,8 @@ export function leasePage(person: Row, d: Row, revoked = false) {
  const deposit=d.securityDeposit
  const depositDue=deposit?.remainingCents==null?'':`<p>Remaining security deposit due <strong>${money(deposit.remainingCents,'USD')}</strong></p>`
  const depositReceipts=deposit?.receipts.length?`<h3>Security deposit receipts</h3><ul>${deposit.receipts.map((r:Row)=>
-  `<li>${usDate(r.date)} · ${money(r.amountCents,'USD')} · <a href="${e(r.url)}">View receipt</a></li>`).join('')}</ul>`:''
- const depositEntries=d.deposits?.filter((entry:Row)=>!entry.issuedReceipt)??[]
+  `<li>${usDate(r.date)} · ${money(r.amountCents,'USD')}${r.reversedOn?` · Reversed ${usDate(r.reversedOn)}, not counted`:''} · <a href="${e(r.url)}">View receipt</a></li>`).join('')}</ul>`:''
+ const depositEntries=d.deposits?.filter((entry:Row)=>!entry.issuedReceipt&&!entry.reversedReceipt)??[]
  const otherDeposits=depositEntries.length?`<ul>${depositEntries.map((p:Row)=>`<li>${usDate(p.date)} · ${money(p.amountCents,cur)}</li>`).join('')}</ul>`:''
  const account=d.access==='resident'?`<section><h2>Pending payments</h2><p>Pending ${money(d.pendingCents,cur)} · unapplied credit ${money(d.creditCents,cur)}. Pending funds do not reduce your balance.</p><ul>${d.pending.map((p:Row)=>`<li>${usDate(p.initiatedOn)} · ${e(p.method)} · ${money(p.amountCents,cur)} pending</li>`).join('')}</ul></section><section><h2>Deposits</h2><p>Recorded deposit balance: <strong>${money(d.depositCents,cur)}</strong>. This records external custody, not bank verification.</p>${depositDue}${depositReceipts}${otherDeposits}</section><section><h2>Lease documents</h2>${d.documents.length?`<ul>${d.documents.map((f:Row)=>`<li>${e(f.title)} · <a href="${e(f.url)}">Download ${e(f.name)}</a></li>`).join('')}</ul>`:'<p>No lease originals have been shared.</p>'}</section><section><h2>Household obligations</h2><p>The itemized lease charges above are the household account obligations. Private guarantor and screening records are not shared here.</p><a href="/portal/settings?tenancyId=${e(t.id)}">Contact Settings</a></section>`:''
  const receipts = (d.receipts ?? []).map((r: Row) => `<tr><td>${usDate(r.date)}</td><td>${money(r.amountCents, cur)}</td><td>${r.amountCents>0?`<a href="${e(r.url)}">Download receipt (PDF)</a>`:''}</td></tr>`).join('')
@@ -48,7 +48,8 @@ export function depositReceiptPage(person:Row,receipt:Row) {
   <dt>Rental address</dt><dd>${e(receipt.address)}</dd>
   <dt>Date received</dt><dd>${usDate(receipt.date)}</dd>
   <dt>Amount received</dt><dd>${money(receipt.amountCents,'USD')}</dd>
- </dl><p>This acknowledges the security deposit installment recorded by management as received outside Terrace.</p></section>`,person)
+  ${receipt.reversedOn?`<dt>Reversed</dt><dd>${usDate(receipt.reversedOn)}</dd>`:''}
+ </dl><p>${receipt.reversedOn?'Management reversed this recorded installment. It no longer counts toward your security deposit.':'This acknowledges the security deposit installment recorded by management as received outside Terrace.'}</p></section>`,person)
 }
 type OwnerOccupancy = Awaited<ReturnType<typeof ownerOccupancy>>
 

@@ -4,8 +4,10 @@ import {installation,tenancyInput} from './api/harness.mjs'
 import {editArchive} from './archive-edit.mjs'
 import {leaseFields} from './leases.mjs'
 
-export async function journey(){
- const h=await installation({now:'2026-10-25T16:00:00.000Z'})
+// options.browserReversal, when given, performs the staff reversal through a real browser instead of the native form post.
+export async function journey(options){
+ const browserReversal=typeof options?.browserReversal==='function'?options.browserReversal:null
+ const h=await installation({now:'2026-10-25T16:00:00.000Z',assets:!!browserReversal})
  try{
   const portfolio=await h.command('portfolio.add',{name:'North Portfolio'})
   const other=await h.command('portfolio.add',{name:'South Portfolio'})
@@ -91,12 +93,12 @@ export async function journey(){
    assert.equal(response.error,'deposit_bank','a foreign account reveals nothing about its references')
   }
 
-  const after=await get(staffPath)
-  assert.deepEqual([after.obligationCents,after.remainingCents,after.liabilityCents],[160000,52487,107513])
-  assert.deepEqual(after.receipts.map(r=>[r.amountCents,r.leaseVersionId,r.last4]),[[60001,signed.leaseId,'5530'],[47512,revised.leaseId,'5530']])
-  assert.equal(after.receipts[0].obligationCents,100000)
-  assert.equal(after.receipts[0].sourceClause,'Signed original deposit')
-  assert.equal(after.receipts[0].ruleSource.on,installment.receivedOn)
+  const before=await get(staffPath)
+  assert.deepEqual([before.obligationCents,before.remainingCents,before.liabilityCents],[160000,52487,107513])
+  assert.deepEqual(before.receipts.map(r=>[r.amountCents,r.leaseVersionId,r.last4]),[[60001,signed.leaseId,'5530'],[47512,revised.leaseId,'5530']])
+  assert.equal(before.receipts[0].obligationCents,100000)
+  assert.equal(before.receipts[0].sourceClause,'Signed original deposit')
+  assert.equal(before.receipts[0].ruleSource.on,installment.receivedOn)
   assert.deepEqual((await h.state(t.id)).ledger,rent,'no charge, rent receipt or rent balance changed')
   const ledger=await get('/api/journal?tenancyId='+t.id+'&fund=deposit')
   assert.equal(ledger.trialBalance.find(a=>a.code==='deposit_liability').creditCents,107513)
@@ -140,6 +142,46 @@ export async function journey(){
    assert.equal((await h.request(url,{as:''})).status,401)
   }
 
+  // The review's duplicate: one check recorded twice under two spellings of its reference (ACCT-001: a reversing entry corrects it).
+  const nextCheck=async(fields,as)=>(await h.command('deposit.record',{tenancyId:t.id,bankId:deposit.id,receivedOn:'2026-10-20',amount:'200.00',...fields},{as})).id
+  await nextCheck({reference:'CHK 1001'},bookkeeper)
+  const duplicate=await nextCheck({reference:'Check #1001'})
+  const real={tenancyId:t.id,bankId:deposit.id,receivedOn:'2026-10-24',amount:'324.87',reference:'CHK 1002'}
+  assert.equal((await h.command('deposit.record',real,{status:409})).error,'deposit_limit','the duplicate blocks the real installment')
+  assert.equal((await get(staffPath)).liabilityCents,147513)
+  const reversal={tenancyId:t.id,receiptId:duplicate,day:'2026-10-25',reference:'Duplicate of CHK 1001',reason:'Same check entered twice'}
+  assert.equal((await h.command('deposit.reverse',reversal,{as:outside,status:404})).error,'not_found')
+  assert.equal((await h.command('deposit.reverse',{...reversal,day:'2026-10-19'},{status:400})).error,'invalid_date')
+  assert.match(await (await h.request('/app?tab=tenancy&tenancy='+t.id,{as:bookkeeper})).text(),/Reverse deposit receipt/)
+  if(browserReversal)await browserReversal({h,t,bookkeeper,reversal})
+  else{
+   const reversed=await h.request('/app/command',{method:'POST',as:bookkeeper,form:new URLSearchParams({command:'deposit.reverse',tab:'tenancy',...reversal})})
+   assert.equal(reversed.status,303,await reversed.clone().text())
+  }
+  assert.equal((await h.command('deposit.reverse',reversal,{status:409})).error,'already_reversed')
+  assert.equal((await h.command('deposit.record',{...real,receivedOn:'2026-10-20',amount:'200.00',reference:'Check #1001'},{status:409})).error,'deposit_reference_reversed')
+  const corrected=await get(staffPath)
+  assert.deepEqual([corrected.liabilityCents,corrected.remainingCents,corrected.unlinkedCents,corrected.mayRecord],[127513,32487,0,true])
+  const listed=corrected.receipts.find(r=>r.id===duplicate)
+  assert.deepEqual([listed.amountCents,listed.reversedOn,listed.reversalReason],[20000,'2026-10-25','Same check entered twice'],'the original receipt stays, marked reversed')
+  const entries=(await get('/api/journal?tenancyId='+t.id+'&fund=deposit')).entries.filter(j=>j.source_kind==='deposit_receipt_reversal')
+  assert.deepEqual(entries.map(j=>j.lines.find(l=>l.account==='cash').credit).sort((x,y)=>x-y),[8000,12000],'each owner’s share is reversed')
+  assert.equal((await h.command('journal.reverse',{entryId:entries[0].id,day:'2026-10-25',reference:'Reverse the reversal'},{status:409})).error,'reversal')
+  const net=await get('/api/trust?propertyId='+property.id)
+  assert.equal(net.balances.find(x=>x.bank_id===deposit.id&&x.owner_key===a.id).balance_cents,64509+12000)
+  assert.ok(net.reconciliation.every(x=>x.complete&&x.ledgerCents===x.assignedCents))
+  await h.command('deposit.record',real)
+  const after=await get(staffPath)
+  assert.deepEqual([after.liabilityCents,after.remainingCents],[160000,0],'the real installment records after the reversal')
+  const settled=await get(portalPath,{as:resident})
+  assert.deepEqual([settled.depositCents,settled.securityDeposit.remainingCents],[160000,0])
+  assert.deepEqual(settled.securityDeposit.receipts.filter(r=>r.reversedOn).map(r=>r.id),[duplicate])
+  assert.deepEqual(settled.deposits.filter(r=>r.reversedReceipt).map(r=>r.amountCents),[-20000],'the resident sees one whole reversal, not owner shares')
+  const correctedPage=await (await h.request('/portal/lease?tenancy='+t.id,{as:resident})).text()
+  assert.match(correctedPage,/Reversed Oct(ober)? 25, 2026, not counted/)
+  assert.match(await (await h.request(settled.securityDeposit.receipts.find(r=>r.reversedOn).url,{as:resident})).text(),/Management reversed this recorded installment/)
+  await options?.browserResident?.({h,t,resident})
+
   const backup=await(await h.request('/api/backup')).text()
   const receiptRows=archive=>archive.trim().split('\n').flatMap(line=>JSON.parse(line).items??[])
    .filter(item=>item.kind==='row'&&item.table==='tt_deposit_receipts').map(item=>item.row)
@@ -151,11 +193,13 @@ export async function journey(){
     if(table==='tt_deposit_receipts'&&row.received_on===installment.receivedOn)row.lease_version_id=revised.leaseId
    })
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([wrongTerm],'wrong-term.rer')},{status:400})
+   const movedReversal=await editArchive(backup,(table,row)=>{if(table==='tt_deposit_receipt_reversals')row.receipt_id=before.receipts[0].id})
+   await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([movedReversal],'moved-reversal.rer')},{status:400})
    assert.equal((await restored.state()).tenancies.length,0)
    await restored.formCommand('data.restore',{confirm:'RESTORE',backup:new File([backup],'deposit.rer')})
    const recovered=await(await restored.request(staffPath)).json()
    assert.deepEqual(recovered.receipts,after.receipts)
-   assert.equal(recovered.liabilityCents,107513)
+   assert.equal(recovered.liabilityCents,160000)
    assert.equal((await restored.state(t.id)).ledger.balanceCents,90023)
    assert.deepEqual(receiptRows(await(await restored.request('/api/backup')).text()),receiptRows(backup))
   }finally{await restored.close()}
