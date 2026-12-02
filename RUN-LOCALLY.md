@@ -305,6 +305,15 @@ Any local user or process that can read the checkout can read the key and sign
 in as the owner. `rer deploy` refuses the key, and `rer build` refuses output
 that contains the dev layer.
 
+For a local resident-portal or email-link drill, add
+`TERRACE_LOCAL_MAIL_OUTBOX=1` to the checkout's private `.dev.vars` and restart
+`rer dev` at a loopback address or its `*.localhost` front-door address with
+the default development mail provider. Open
+`/__dev/outbox` in the browser that opened `RER_OPEN`. Its JSON shows captured
+messages without sending external mail. The development outbox may contain
+working sign-in links. Keep it private. It expires messages after seven days,
+keeps at most 100, and is excluded from installation archives.
+
 The first-party command profile is optional for independently authored
 projects. They may keep their own runtime, tools, installer, commands and
 provider choices. RER executes only their declared operations and does not

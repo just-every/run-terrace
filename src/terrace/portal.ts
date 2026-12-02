@@ -87,7 +87,9 @@ export async function sendPortalEmail(c: Context, env: Bindings, m: Row) {
  let outcome = mail ? 'uncertain' : 'unconfigured'
  if (mail) try { outcome = (await mail.send({ deliveryId: m.eventId, from: env.MAIL_FROM!, to: [m.to], subject: m.subject, text: m.body.replace('{link}', link), html: `<p>${escape(m.body).replace('{link}', `<a href="${escape(link)}">${escape(link)}</a>`).replace(/\n/g, '<br>')}</p>`, headers: {} } as Parameters<NonNullable<typeof mail>['send']>[0])).status } catch { outcome = 'failed' }
  await audit(c, 'portal.invite.email', m.eventId, outcome).run()
- return { outcome, label: outcome === 'accepted' ? 'invitation accepted by the mail provider; delivery is not confirmed' : 'invitation not delivered (' + outcome + '); revoke and invite again once mail works' }
+ if (outcome === 'accepted') return { outcome, label: 'invitation accepted by the mail provider; delivery is not confirmed' }
+ if (outcome === 'development' && env.developmentMailOutbox) return { outcome, label: 'invitation saved in the local outbox at /__dev/outbox' }
+ return { outcome, label: 'invitation not delivered (' + outcome + '); revoke and invite again once mail works' }
 }
 
 /** Inside the reviewed erasure transaction: a resident's portal grants on the erased lease go, and a resident left with none is removed with their links and sessions. */

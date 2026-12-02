@@ -34,6 +34,7 @@
         "pnpm run build",
         "pnpm run test:runtime",
         "pnpm run test:email-link",
+        "node --test --test-concurrency=1 tests/local-mail.test.mjs",
         "pnpm run test:app-journey",
         "node --test --test-concurrency=1 tests/field-capture.test.mjs",
         "pnpm run test:demo",

@@ -1,3 +1,4 @@
+import type { DevelopmentOutbox } from './modules/mail/src/development/index.mjs'
 import { rejectedResponse } from './base/rejected-response'
 import { createDependencies } from './modules/dependencies/index.mjs'
 import { createIdpOwnerClaimHandler, createOwnerClaimHandler } from './modules/owner-claim/index.mjs'
@@ -48,6 +49,9 @@ export interface Bindings {
  OWNER_EMAIL: string
  SESSION_SECRET: string
  SETUP_TOKEN?: string
+ TERRACE_LOCAL_MAIL_OUTBOX?: string
+ /** Supplied only by the local Worker entry when explicitly enabled. */
+ developmentMailOutbox?: DevelopmentOutbox
  MAIL_PROVIDER?: 'development' | 'rer' | 'resend' | 'sendgrid' | 'cloudflare' | 'none'
  MAIL_FROM?: string
  MAIL_API_KEY?: string
