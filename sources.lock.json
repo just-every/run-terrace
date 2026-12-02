@@ -101,7 +101,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "4cc5acb4cdea747ef4608a6f2171ab1e65e891bc36c5225071aac41e8ce9b42d",
+      "sha256": "f10a2ce5e7cab756c18471447f8f5b928de70a8f0605fc6ae23d2de3b329abdb",
       "executable": false
     },
     "agent-surface.json": {
@@ -133,7 +133,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "092bd2c394c29fdd1186c55869ddf6007bdaa8dca89639483189a459eab2721d",
+      "sha256": "197dda6ed50e7bdba5e4d66949c9645359a24269539c1682473007d338609034",
       "executable": false
     },
     "DEMO.md": {
@@ -473,7 +473,7 @@
       "executable": false
     },
     "docs/switch-checklists.md": {
-      "sha256": "9a513fc3996335fa61d400c7073283cf0773da3cd3852b22d437158586667773",
+      "sha256": "5f8fb8f2b5b0fe1b4750a799f0b138159ea92fbb8dd98fbecab1f0971fb2ed97",
       "executable": false
     },
     "docs/tenancies.md": {
