@@ -1,0 +1,7 @@
+{
+  "opens": "the company’s resident and leasing page at / and its office profile in Data & access",
+  "takes": {
+    "about": { "label": "public company description" },
+    "hours": { "label": "public office hours" }
+  }
+}

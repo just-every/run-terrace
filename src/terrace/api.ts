@@ -104,7 +104,7 @@ import { ledgerView } from './ledger-view'
 import { workView } from './work-view'
 import { settingsView } from './settings-view'
 import { peopleView,peopleCommand } from './people'
-import { companyCommand,companyData,officeZone } from './company'
+import { companyCommand,companyData,companyProfile,officeZone } from './company'
 import { assetCommand } from './assets'
 import { vendorCommand } from './vendors'
 import { scheduleCommand } from './schedules'
@@ -242,7 +242,7 @@ async function render(c:Context,url:URL,notice='',result:Row={},status=200,reque
    if(url.searchParams.get('tenancy')&&selected){title=selected.address;const ledger=ledgers?await ledgerData(c,selected.id):null;body=tenancyView(selected,await proposals(c,selected.id),{approve:can(c,'proposal.approve'),zone:can(c,'tenancy.timezone'),renew:can(c,'renewal.prepare'),arrearsHold:arrearsHoldLabels[(await arrearsCase(c,selected.id))?.state]},ledger,await workData(c,selected.id),today(c.now,selected.time_zone))+((can(c,'lease.read')||can(c,'lease.metadata'))?leaseSection(selected,await leaseData(c,selected.id),a=>can(c,a),result,(await renewalData(c,selected.id)).filter((r:Row)=>r.state==='accepted')):'')+(can(c,'reports.read')?depositSection(selected,await depositData(c,selected.id)):'')+(can(c,'reports.read')?await renderScenario(c,url,selected):'')+householdSection(selected,await householdData(c,selected,ledger?.balanceCents??null,ledger?.charges),can(c,'household.add'),rows)+moveChecklistSection(selected,await moveChecklistData(c,selected.id),can(c,'move.checklist'));head={eyebrow:selected.owner_name,back:backToTenancies}}
    else {
     const create=manage?createTenancy(!rows.length||url.searchParams.get('add')==='1',c.zone!,await unitChoices(c)):''
-    body=rows.length?(ledgers?homeView(await monthData(c,rows),can(c,'proposal.approve'),create):chooser(rows,undefined,'tenancy')+create):emptyView(create,c.now)
+    body=rows.length?(ledgers?homeView(await monthData(c,rows),can(c,'proposal.approve'),create):chooser(rows,undefined,'tenancy')+create):emptyView(create,c.now,(await companyProfile(c))?.name)
     if(manage&&rows.length)head={actions:addTenancyAction}
    }
   }

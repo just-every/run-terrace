@@ -3,6 +3,9 @@ import { isAgentDoorPath, terraceAgentDoor } from './terrace/agent-door/index.se
 import { businessSettings } from './terrace/agent-door/business.server'
 import { terraceScheduled } from './terrace/scheduled'
 import { withDemo } from './modules/demo/index.mjs'
+import { withFirstRun } from '@runeditrun/rer/modules/first-run'
+import { applyFirstRun, companyContent } from './terrace/first-run'
+import { companyHomeResponse } from './terrace/company-home'
 import { seedDemo } from './demo'
 import { rejectedResponse } from './base/rejected-response'
 import start from '@tanstack/react-start/server-entry'
@@ -52,10 +55,12 @@ const worker = {
     // Local dev serves the saved origin's data at its own port (RER_DEV_ORIGIN).
     const state = await setupStateResponse(request, runtimeBindings(env))
     if (state) return state
+    const companyHome = await companyHomeResponse(request, runtimeBindings(env))
+    if (companyHome) return companyHome
     const lobby = await lobbyResponse(request, runtimeBindings(env), identity)
     if (lobby) return lobby
     return rejectedResponse(request, await dispatch(request, () => api.fetch(request, env, execution), async () => noTransform(await start.fetch(request))))
   },
 } satisfies ExportedHandler<Bindings>
 
-export default withDemo(worker, { seed: seedDemo })
+export default withDemo(withFirstRun<Bindings, typeof worker>(worker, { content: companyContent, apply: applyFirstRun }), { seed: seedDemo })
