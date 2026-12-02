@@ -1076,6 +1076,10 @@
       "sha256": "0d9032f77f9c1693071cd0a9b0132391d90d7aabfc9837f320b6a0e1ed156e83",
       "executable": false
     },
+    "migrations/core/0121_deposit_receipt_reversals.sql": {
+      "sha256": "22f3c1d97606e4168ac8d048732f3a0bb3264bfe39ab05672c5ef757831773f9",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "d9ae36e9db2e9bd75e88a78688c3a94155aec155ce7213160ebfd101c93ff3c5",
       "executable": false
@@ -5642,6 +5646,10 @@
     },
     "tests/demo.test.mjs": {
       "sha256": "5ed38e3081fc18be57e7ade7922e63efcb63bd08e2fd68c30323f70c28c99de2",
+      "executable": false
+    },
+    "tests/deposits-browser.mjs": {
+      "sha256": "c599f5a7c6bbaeccfd74c89535e185dda4ee4133edaeeab8c148a7d13dc205ad",
       "executable": false
     },
     "tests/deposits.mjs": {
