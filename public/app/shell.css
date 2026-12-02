@@ -13,8 +13,9 @@ h3{font-size:16px;font-weight:650;letter-spacing:-.01em}
 p{margin:0 0 12px}p:last-child{margin-bottom:0}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip-link{position:absolute;top:8px;left:16px;z-index:5;transform:translateY(-160%);padding:12px;background:var(--card);border-radius:8px}.skip-link:focus{transform:none}
-.app-header{display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;gap:48px;height:72px;padding:0 40px;border-bottom:1px solid var(--rule);background:#FFFFFFB3}
-.app-brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);font:700 24px/1 var(--rer-font-heading);letter-spacing:-.04em}.app-brand img{width:36px;height:24px}
+.app-header{display:grid;grid-template-columns:fit-content(250px) minmax(0,1fr) auto;align-items:stretch;gap:48px;min-height:72px;padding:0 40px;border-bottom:1px solid var(--rule);background:#FFFFFFB3}
+.app-brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);font:700 24px/1 var(--rer-font-heading);letter-spacing:-.04em;min-width:0;padding-block:8px}.app-brand img{width:36px;height:24px;flex:none}
+.app-brand [data-rer-name]{min-width:0;overflow-wrap:break-word}
 .app-nav{display:flex;align-items:stretch;gap:36px;min-width:0}
 .app-nav a{display:flex;align-items:center;position:relative;color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap}
 .app-nav a:hover{color:var(--accent-ink)}
@@ -31,7 +32,7 @@ h1 .dot{color:var(--accent)}
 .app-footer a{color:var(--body)}
 @media(max-width:1180px){.app-header{gap:28px;padding:0 24px}.app-nav{gap:24px}.app-nav a{font-size:14px}.person-name{display:none}main{padding:24px 24px 32px}.app-footer{padding-inline:24px}}
 @media(max-width:860px){
- .app-header{grid-template-columns:1fr auto;grid-template-rows:64px auto;height:auto;gap:0;padding:0}
+ .app-header{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(64px,auto) auto;gap:0;padding:0}
  .app-brand{padding-left:16px;font-size:22px}.app-brand img{width:33px;height:22px}.person{padding-right:16px}
  .app-nav{grid-column:1 / -1;grid-row:2;gap:28px;padding:0 56px 0 16px;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--rule);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}.app-nav::-webkit-scrollbar{display:none}
  .app-nav a{min-height:46px;font-size:14px;flex:none}

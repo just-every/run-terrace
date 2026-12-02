@@ -1,3 +1,4 @@
+import branding from '../branding.json'
 import type {Bindings} from '../auth.server'
 import {integrationMail} from './integration-mail'
 import {audit,commit,escape,guard,insist,one,sha256,sql,tenancyGuard,type Context,type Row} from './core'
@@ -28,7 +29,7 @@ export async function sendMessage(c:Context,env:Bindings,p:Row){
  await commit(c,[tenancyGuard(c,t),recipientFence,terms,guard(c,'EXISTS(SELECT 1 FROM tt_message_contacts WHERE id=? AND version=?)',r.id,r.version),...(m.channel!=='email'?[guard(c,'NOT EXISTS(SELECT 1 FROM tt_message_suppressions WHERE phone_hash=?)',phoneHash)]:[]),guard(c,"EXISTS(SELECT 1 FROM tt_messages WHERE id=? AND version=? AND state='approved')",m.id,m.version),sql(c,"UPDATE tt_messages SET state='claimed',claimed_at=?,mail_provider=?,mail_recipient=?,version=version+1 WHERE id=?",c.now,m.channel==='email'?env.MAIL_PROVIDER??null:null,m.channel==='email'?r.email:null,m.id),messageEvent(c,m.id,'claimed','Single provider attempt; interruption requires manual reconciliation')],'message.send',m.id)
  let outcome='uncertain',providerId:string|null=null,errorCode:string|null=null
  if(m.channel==='email'){
-  try{const sent=await mail!.send({deliveryId:m.id,from:env.MAIL_FROM!,to:[r.email],subject:'Terrace repair update',text:m.body,html:`<p>${escape(m.body).replaceAll('\n','<br>')}</p>`,headers:{'Auto-Submitted':'auto-generated'}});outcome=sent.status;providerId=sent.providerMessageId??null}catch{outcome='uncertain'}
+  try{const sent=await mail!.send({deliveryId:m.id,from:env.MAIL_FROM!,to:[r.email],subject:`${branding.name} repair update`,text:m.body,html:`<p>${escape(m.body).replaceAll('\n','<br>')}</p>`,headers:{'Auto-Submitted':'auto-generated'}});outcome=sent.status;providerId=sent.providerMessageId??null}catch{outcome='uncertain'}
  }else{
   const result=await sendTwilio(config!,{to:r.phone,body:m.body,channel:m.channel,...(new URL(env.AUTH_ORIGIN).protocol==='https:'?{statusCallback:new URL('/api/twilio/status',env.AUTH_ORIGIN).href}:{})});outcome=result.outcome;providerId=result.providerId;errorCode=result.errorCode
  }

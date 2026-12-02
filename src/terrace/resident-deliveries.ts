@@ -1,3 +1,4 @@
+import branding from '../branding.json'
 import {statementRecipient,statementRecipientGuard,statementRecipients} from './resident-recipient'
 import {all,audit,authority,commit,guard,id,insist,one,sha256,sql,tenancy,text,type Context,type Row} from './core'
 import {residentMonthlyStatement,residentTransaction} from './resident-statements'
@@ -52,7 +53,7 @@ export async function sendResidentLink(c:Context,env:Bindings,d:Row){
  owner(c);const g=await recipient(c,d.grant_id);insist(await digest(await source(c,g,d.month,d.transaction_id))===d.fingerprint,'statement_changed','The statement changed after send review. Reconcile the open task; no email was sent.',409);await c.db.batch([authority(c,'resident.delivery.send'),await live(c,d),guard(c,"EXISTS(SELECT 1 FROM tt_resident_deliveries WHERE id=? AND version=? AND state='uncertain')",d.id,d.version)])
  const mail=operatorMail(env),link=env.AUTH_ORIGIN+'/portal/resident-document?id='+encodeURIComponent(d.id)
  let outcome='unconfigured',provider:string|null=null
- if(mail)try{const r=await mail.send({deliveryId:d.id,from:env.MAIL_FROM!,to:[d.recipient],subject:d.kind==='receipt'?'Your Terrace payment receipt is ready':'Your Terrace monthly statement is ready',text:'Sign in to your existing resident portal to read your document: '+link,html:'<p>Sign in to your existing resident portal to read your <a href="'+link+'">document</a>.</p>',headers:{}} as Parameters<NonNullable<typeof mail>['send']>[0]);outcome=r.status;provider=r.providerMessageId??null}catch{outcome='uncertain'}
+ if(mail)try{const r=await mail.send({deliveryId:d.id,from:env.MAIL_FROM!,to:[d.recipient],subject:d.kind==='receipt'?`Your ${branding.name} payment receipt is ready`:`Your ${branding.name} monthly statement is ready`,text:'Sign in to your existing resident portal to read your document: '+link,html:'<p>Sign in to your existing resident portal to read your <a href="'+link+'">document</a>.</p>',headers:{}} as Parameters<NonNullable<typeof mail>['send']>[0]);outcome=r.status;provider=r.providerMessageId??null}catch{outcome='uncertain'}
  const next=outcome==='accepted'?'Accepted by the mail provider; delivery is not yet confirmed':outcome==='development'?'Not sent: development email is suppressed':'Delivery follow-up: '+outcome+'. Contact the resident and reconcile the provider before preparing another send'
  await c.db.batch([sql(c,'UPDATE tt_resident_deliveries SET state=?,provider=?,provider_id=?,next_action=?,task_open=? WHERE id=? AND version=?',outcome,env.MAIL_PROVIDER??null,provider,next,outcome==='accepted'?0:1,d.id,d.version),deliveryEvent(c,d.id,outcome,provider??'No provider message reference'),audit(c,'resident.delivery.result',d.id,outcome)])
  return{outcome,notice:next}

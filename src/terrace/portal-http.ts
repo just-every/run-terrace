@@ -1,4 +1,5 @@
 import {residentDepositReceipt} from './deposits'
+import branding from '../branding.json'
 import {residentPreference,saveResidentPreference,residentOriginal,residentReceipt} from './resident-account'
 import {residentSettings} from './resident-settings-view'
 import {externalThreads,externalThreadPost,threadFile} from './portal-threads'
@@ -278,5 +279,5 @@ async function sendSignin(env: Bindings, to: string, token: string) {
  const { operatorMail } = await import('../mail.server.mjs'), mail = operatorMail(env)
  if (!mail) return
  const link = `${env.AUTH_ORIGIN}/portal/accept?token=${token}`
- try { await mail.send({ deliveryId: crypto.randomUUID(), from: env.MAIL_FROM!, to: [to], subject: 'Your Terrace sign-in link', text: `Open this link to sign in to your Terrace portal. It works once and expires in 7 days:\n${link}\n\nIf you did not ask for it, ignore this message.`, html: `<p>Open this link to sign in to your Terrace portal. It works once and expires in 7 days:<br><a href="${link}">${link}</a></p><p>If you did not ask for it, ignore this message.</p>`, headers: {} } as Parameters<NonNullable<typeof mail>['send']>[0]) } catch {}
+ try { await mail.send({ deliveryId: crypto.randomUUID(), from: env.MAIL_FROM!, to: [to], subject: `Your ${branding.name} sign-in link`, text: `Open this link to sign in to your Terrace portal. It works once and expires in 7 days:\n${link}\n\nIf you did not ask for it, ignore this message.`, html: `<p>Open this link to sign in to your Terrace portal. It works once and expires in 7 days:<br><a href="${link}">${link}</a></p><p>If you did not ask for it, ignore this message.</p>`, headers: {} } as Parameters<NonNullable<typeof mail>['send']>[0]) } catch {}
 }
