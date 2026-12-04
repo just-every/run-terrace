@@ -2743,6 +2743,7 @@
   ],
   "ignore": [
     "migrations/core/0113_agent_door.sql",
-    "migrations/core/0123_business_retired.sql"
+    "migrations/core/0123_business_retired.sql",
+    "migrations/core/0124_dependency_keys_sealed.sql"
   ]
 }

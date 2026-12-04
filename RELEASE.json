@@ -1,11 +1,12 @@
 {
   "version": "0.1.9",
-  "publicReleaseNotes": "Pins rer 0.2.191 and refreshes Base's agent-door and Business settings modules while preserving Terrace's existing policy and tool scopes. Deployment smoke checks the owner mail sender through the ordinary mail transport. Company setup can publish a resident and leasing page and record a first office profile. Terrace's agent instructions cover setup, changes, upgrades and data recovery.",
+  "publicReleaseNotes": "Pins rer 0.2.191 and refreshes Base's agent-door and Business settings modules while preserving Terrace's existing policy and tool scopes. Deployment smoke checks the owner mail sender through the ordinary mail transport. Company setup can publish a resident and leasing page and record a first office profile. Terrace's agent instructions cover setup, changes, upgrades and data recovery. Linked identity-provider sign-in uses the installation’s sealed dependency keys.",
   "migrations": [
     "0122_agent_door_custody.sql",
-    "0123_business_retired.sql"
+    "0123_business_retired.sql",
+    "0124_dependency_keys_sealed.sql"
   ],
   "breaking": false,
-  "agentUpdateInstructions": "Keep the installation's branding, private configuration and local source edits. Back up and rehearse the two additive migrations on a restored copy. Keep the installation's first-run content if it has any. The public resident and leasing page uses that content. The office profile and installer History travel in archives. Follow AGENTS.md and docs/backup-and-restore.md.",
+  "agentUpdateInstructions": "Keep the installation's branding, private configuration and local source edits. Back up and rehearse the three additive migrations on a restored copy. Keep the installation's first-run content if it has any. The public resident and leasing page uses that content. The office profile and installer History travel in archives. Follow AGENTS.md and docs/backup-and-restore.md.",
   "previousVersion": "0.1.8"
 }
