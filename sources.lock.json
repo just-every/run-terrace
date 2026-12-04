@@ -121,7 +121,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "dbebcacb0666b7f372ec892ed3bb1416fa587363d5f134e5cd8ebdf89495724d",
+      "sha256": "a438fc0117b2788ff3d0ddea6766f15666527c22baf52cb37e3972a0597ad0d3",
       "executable": false
     },
     "CLAUDE.md": {
@@ -1101,7 +1101,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "e45f661b91283f0be9d584033154284cafcbb7771d3a8947b66879e1526ae891",
+      "sha256": "73210b7855f91d77b085f01d270570b7823e67a6a255f102a5ede476054bdfa3",
       "executable": false
     },
     "packaging.json": {
@@ -1285,7 +1285,7 @@
       "executable": false
     },
     "public/site/docs.css": {
-      "sha256": "4ff76aec47301b0a2aeb688977af3081107329a985d90818a88c5e3ec26a2d8d",
+      "sha256": "da0a6bdc6dfcd5c67a763a5cb7105946f956166623061e0bcc09b62bc1bcce23",
       "executable": false
     },
     "public/site/hero-1152.avif": {
@@ -1428,12 +1428,16 @@
       "sha256": "29558cc022cd255b3656f1c597e159dc28bff8c3ed85b46bfae543a4b2821337",
       "executable": false
     },
+    "release-history/0.1.9.json": {
+      "sha256": "a792cd05ee75b4d6af955446699f3ec4851f61a54128fce3e4ff4e8cd3bc140e",
+      "executable": false
+    },
     "release-media/terrace-demo.png": {
       "sha256": "aeea58c2310607e15115e02df4c74f640c27d1ce3113c0b38a175f0ac36f0b8e",
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "a792cd05ee75b4d6af955446699f3ec4851f61a54128fce3e4ff4e8cd3bc140e",
+      "sha256": "58a26c7f4f6859c22b8ee3d1a0885f4ccea34b5ff0b28c313705480309776e22",
       "executable": false
     },
     "rer-project.json": {

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.10
+
+- Keep long backup and restore commands within the guide at desktop and phone widths.
+
 ## 0.1.9
 
 - Pin rer 0.2.192 and refresh the agent door and Business settings from Base. The two additive migrations provide replay custody and Business roster retirement storage.
