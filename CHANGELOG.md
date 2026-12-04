@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.9
+
+- Inherit Base’s instructions for setup, changes and upgrades. Terrace’s notes identify branding answers, MCP tool scopes, human approval and private backup and restore.
+
 ## 0.1.8
 
 - The signed-in header, resident and applicant portals, browser titles and the installation's email subjects use the installation name from src/branding.json, not Terrace. Long names wrap.

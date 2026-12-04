@@ -109,7 +109,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "cbc265a595dafdaa2011e2c90ac35fffd385872b918e8632291ede08a234fef9",
+      "sha256": "e49f2f1fd9a049cc75d8ee4315fbd6964f041c12cb2a59fa456a784cf7cd298f",
       "executable": false
     },
     "API.md": {
@@ -117,11 +117,11 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "8e8762d1acec4138f820df4e3d4434ae43f59d05b84b3427b7b075e82e07f2b2",
+      "sha256": "fb55ce0a842e47a690243191986f71629ee4b223fb005043a9c917f45c8fed01",
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "95a223853ea818df7b3d96e02f8306628d85961f13d36db21646175645fc9873",
+      "sha256": "845dee076af986712f595dc02f587cce591b06b40320155415c9f460e4e2fd3b",
       "executable": false
     },
     "CLAUDE.md": {
@@ -546,10 +546,6 @@
     },
     "fixtures/terrace-tenancies.csv": {
       "sha256": "6482d2fdd8d092d7de8bef63fa9e4f866e0d121757d3404cd5326b6626082f32",
-      "executable": false
-    },
-    "HANDOVER.md": {
-      "sha256": "da324afa5105c0e388a1847101b0e1fca215c7391e3aaa28333413f78c3a9558",
       "executable": false
     },
     "HOMEPAGE-VARIANTS.md": {
@@ -1093,7 +1089,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "407a84ce82d376333d0984751fbd67d48fdfab0f6c7d8b621cfa03336c93c982",
+      "sha256": "c8d472e5bbc59722d0cd4aedb19dd9be599e85ee427c8be5446659a05c97cc67",
       "executable": false
     },
     "packaging.json": {
@@ -1381,7 +1377,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "5ba725401865b94b12cc326c8e8326ce59576fcf54370ab75838239e8df4f513",
+      "sha256": "25385f507f58baa708d55102f05812c62e29374ddcdc946ff0e96b902aa53dcb",
       "executable": false
     },
     "release-history/0.1.0.json": {
@@ -1421,7 +1417,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "29558cc022cd255b3656f1c597e159dc28bff8c3ed85b46bfae543a4b2821337",
+      "sha256": "c2e48ac2b95fe0f3054175ff94b823898bb1a93d60b429e30d5d52c99ff4829c",
       "executable": false
     },
     "rer-project.json": {
@@ -1430,10 +1426,6 @@
     },
     "rer-setup.json": {
       "sha256": "00983cdde987fe86ab474f3a61f6cb0daa37713bb29ad73816d5bc5456fe8d3a",
-      "executable": false
-    },
-    "RULINGS.md": {
-      "sha256": "00553148cf5ed5e4a49510bac99ed5c6eabb89f2acc21b2ebcae3a2851e19768",
       "executable": false
     },
     "RUN-LOCALLY.md": {
@@ -6086,10 +6078,6 @@
     },
     "verification.json": {
       "sha256": "e3b421d70f5eccdab91c1bb3179a1eb6d6392a83d6a8a966aae03e9c54284139",
-      "executable": false
-    },
-    "VERIFY-WORKFLOW.md": {
-      "sha256": "a06b84fca68b01044429eb702dd992053cbc4dc55038a45d10ff36fbdfb69452",
       "executable": false
     },
     "vite.config.ts": {

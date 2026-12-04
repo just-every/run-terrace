@@ -93,7 +93,7 @@ The authenticated owner-only read endpoint is documented in [API.md](API.md).
 a custom field and filtered CSV, and a property-scoped workflow. The
 [Atlas Robotics example](examples/atlas-robotics/README.md) provides a concrete recipe.
 The [Harbour & Vine example](examples/harbour-and-vine/README.md) uses the [adaptation guide](docs/adapting.md) for a two-site Melbourne business with staff accommodation.
-[Handover](HANDOVER.md) points to local checks and the recovery procedure.
+See [Reviewed upgrades](docs/upgrades.md) for release integration and recovery rehearsals.
 
 ## Backup, restore and checks
 
@@ -112,7 +112,7 @@ rer verify
 
 Archives include all product tables, original import bytes, journals and photograph BLOBs. Auth sessions, credentials, development outbox and private configuration are excluded. Restore preserves the destination owner and refuses a nonempty product destination, corrupt archives and a supplied erasure fence. Keep backups private. An offline archive cannot know about a later erasure unless you supply the later journal. `rer reset --yes` removes local data and settings; export first if they matter.
 
-Verification builds the app, typechecks it and runs the public-door product journeys, run-site assertions within the emitted-app journey after its single site build, plus the emitted-Worker runtime and ordinary email-link checks at the mail provider boundary. Build and deploy do not run tests. The test cap is 200. Verify runs the push shards on branch pushes and manual dispatch, and the full plan on release-tag pushes (`v*`). Nightly journeys calls Verify with the full plan on its nightly schedule and on manual dispatch. That plan includes the SAFE-007 clean-install and reviewed-upgrade journey, the OPEN-001 published command journey and the REPORT-005 native custom-report journey. See [VERIFY-WORKFLOW.md](VERIFY-WORKFLOW.md) for how to declare and run shards. `rer describe`, `rer check --profile first-party` and `rer doctor` explain the declared operations and local setup.
+Verification builds the app, typechecks it and runs the public-door product journeys, run-site assertions within the emitted-app journey after its single site build, plus the emitted-Worker runtime and ordinary email-link checks at the mail provider boundary. Build and deploy do not run tests. The test cap is 200. Verify runs the push shards on branch pushes and manual dispatch, and the full plan on release-tag pushes (`v*`). Nightly journeys calls Verify with the full plan on its nightly schedule and on manual dispatch. That plan includes the SAFE-007 clean-install and reviewed-upgrade journey, the OPEN-001 published command journey and the REPORT-005 native custom-report journey. See [verification.json](verification.json) for shard commands. List them with `node scripts/verify-ci.mjs --matrix all` and run a named shard with `node scripts/verify-ci.mjs NAME`. `rer describe`, `rer check --profile first-party` and `rer doctor` explain the declared operations and local setup.
 
 ## Deploy to your Cloudflare account
 
