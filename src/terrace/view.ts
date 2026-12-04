@@ -6,7 +6,7 @@ import { readsDocuments } from './documents'
 import { eyebrowDate, initials, tint } from './format'
 import { DEFAULT_ZONE, localDate } from './zones'
 export const hidden=(name:string,value:unknown)=>`<input type="hidden" name="${e(name)}" value="${e(value)}">`
-export const input=(label:string,name:string,type='text',value:unknown='',extra='')=>`<label>${e(label)}<input name="${e(name)}" type="${type}" value="${e(value)}" required ${extra}></label>`
+export const input=(label:string,name:string,type='text',value:unknown='',extra='',required=true)=>`<label>${e(label)}<input name="${e(name)}" type="${type}" value="${e(value)}"${required?' required':''} ${extra}></label>`
 export const button=(label:string)=>`<button type="submit">${e(label)}</button>`
 export const form=(command:string,body:string,tenancyId='',tab='tenancy',extra='')=>`<form method="post" action="/app/command" ${extra}>${hidden('command',command)}${hidden('tenancyId',tenancyId)}${hidden('tab',tab)}${body}</form>`
 export const avatar=(name:string)=>`<span class="avatar t${tint(name)}" aria-hidden="true">${e(initials(name))}</span>`

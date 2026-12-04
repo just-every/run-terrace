@@ -18,6 +18,7 @@ export { defineTool } from './registry.ts'
 export { ToolRefusal } from './errors.ts'
 export { operatorAuthPeople } from './operator-people.ts'
 export type * from './types.ts'
+export type { AgentArtifactMap } from './erasure.ts'
 export type { ClassId, ClassFacts } from './policy/catalogue.ts'
 
 export function createAgentDoor(options: AgentDoorOptions): AgentDoor {

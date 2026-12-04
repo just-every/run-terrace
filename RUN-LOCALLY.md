@@ -59,8 +59,9 @@ with exit 3 and a message naming the field.
 - **The run site.** A seed that declares a run site also prints `RER_SITE URL`
   after the ready lines: its static marketing homepage, `/run` and docs, built
   from edition identity and served on the first free port above the app's. The
-  app itself (`RER_READY`) is the installed instance: its `/` is the Lobby, with
-  Sign in, or Finish setup until the owner confirms first-run setup.
+  app itself (`RER_READY`) is the installed instance. Its `/` shows the
+  company’s resident and leasing page after company setup. Other checkouts
+  show the Lobby with Sign in or Finish setup.
   `rer build --site` writes the same site to its declared folder and names it;
   `rer deploy --site --dry-run` prints the site Worker, custom domains and www
   redirect it would create, with no provider request.
@@ -185,6 +186,30 @@ owner and origin preserves existing owner/data and exact private settings.
 Conflicting saved identity or origin reports an actionable recovery path.
 Review reset's exact removal inventory before confirmation; export domain data
 first if it should be restored, and import only into an empty destination.
+
+### Set up for a residential management company
+
+Run `rer setup --answers PATH --non-interactive` with an explicit
+`OWNER_EMAIL` and a `company` object. Use the company's public email, phone,
+website, description (`about`) and weekly `hours` in that object. Hours use
+`mon` through `sun`, with values like `"09:00-17:00"`, split ranges, or
+`"closed"`. The installed homepage links to the private portal and the
+published vacancy board. The setup contact email does not grant owner access.
+
+Terrace records the supplied name, office email, phone and address in
+**Data & access → Company** when that record is absent. The signed-in
+office profile shows the street address. Setup also stores it in the installation’s
+source configuration. The office uses USD and a supported US time
+zone. If the supplied zone is outside Terrace's office choices, the office
+uses America/New_York until staff set it. History attributes the initial
+record to the installer. Edit the office record in Data & access and update
+public homepage content in `src/first-run.json` in the installation's checkout.
+The company's owner confirms the existing owner account on the first sign-in.
+The description and hours are optional. Setup without public company content
+keeps the installation Lobby.
+For recovery, see [Backup and restore](docs/backup-and-restore.md).
+Staff add or import real tenancies and control portal invitations and listing
+publication.
 
 Queue waits report their reason and live position while the command waits. Package mode has no queue status command.
 

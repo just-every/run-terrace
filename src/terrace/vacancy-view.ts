@@ -1,4 +1,5 @@
 import { fontHead } from '../base/font-head'
+import branding from '../branding.json'
 import { escape as e, money, type Row } from './core'
 import { usDate } from './format'
 import { vacancyPath, type Vacancy, type vacancyManagerData } from './vacancies'
@@ -18,9 +19,9 @@ export function vacancyDetails(v: Vacancy, today: string, photoUrl: (id: string)
 
 export function vacancyShell(title: string, body: string) {
  const styles = ['shell', 'controls', 'content', 'pages'].map(n => `<link rel="stylesheet" href="/app/${n}.css">`).join('')
- return `<!doctype html><html lang="en" class="terrace-app"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} · Terrace</title>${fontHead}<link rel="stylesheet" href="/rer-theme.css">${styles}</head><body>
+ return `<!doctype html><html lang="en" class="terrace-app"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} · ${e(branding.name)}</title>${fontHead}<link rel="stylesheet" href="/rer-theme.css">${styles}</head><body>
  <a class="skip-link" href="#content">Skip to content</a><header class="app-header">
- <a class="app-brand" href="/vacancies"><img src="/brand/mark.svg" alt="" width="36" height="24">Terrace vacancies</a></header>
+ <a class="app-brand" href="/vacancies"><img src="/brand/mark.svg" alt="" width="36" height="24">${e(branding.name)} vacancies</a></header>
  <main class="vacancy-public" id="content" tabindex="-1"><div class="title-row"><h1>${e(title)}</h1></div>${body}</main></body></html>`
 }
 

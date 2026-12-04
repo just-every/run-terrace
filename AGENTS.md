@@ -1,9 +1,9 @@
 # Terrace: agent instructions
 
 Terrace is a Run Edit Run seed at just-every/run-terrace with the run site run-terrace.com.
-Run commands from the seed root. Use the exact `@runeditrun/rer` version in
-`package.json` for package-mode seeds. For example, run
-`npx -y --cache .rer-home/npm @runeditrun/rer@PIN dev` with the recorded pin.
+Run commands from the seed root. In a package-pinned seed, `rer VERB` means
+`npx -y --cache .rer-home/npm @runeditrun/rer@PIN VERB`, where `PIN` is the
+exact `@runeditrun/rer` version in `package.json`.
 
 ## Launch for review
 
@@ -23,12 +23,18 @@ for handover and owner approvals.
 ## Change, deploy and prove
 
 Read `CONTRACT.md` and the seed notes below. Change the UI, rules, schema or
-infrastructure to meet the company’s requirements. Run typecheck, the affected
-journeys and `rer build`. Use the owner-approved account and settings for
+infrastructure to meet the company’s requirements. Run typecheck, the tests
+your change touches and `rer build`. Exercise the affected journeys. CI runs
+`rer verify`. Use the owner-approved account and settings for
 `rer deploy`. After an authorized deployment, run `rer smoke` against that
 environment and check the declared job and its cleanup. Use synthetic records
 and local mail sinks during development. The owner handles provider sign-in
 and payments.
+
+Every private route and server function checks the native session and role
+itself; a route guard is not enough. A lookup by a request-derived name uses
+`Object.hasOwn`. Deploy secrets and mail settings go in a private mode-0600
+`--env-file`, never in deploy.json or on a command line.
 
 ## Take an update
 
@@ -60,6 +66,8 @@ Lander-Regenerate: node scripts/contract-docs.mjs write
 Read [README.md](README.md), [CONTRACT.md](CONTRACT.md) and [ACCEPTANCE.md](ACCEPTANCE.md).
 Use the answers declared in `rer-setup.json`. `OWNER_EMAIL` identifies the owner.
 `APP_NAME` and `PRIMARY_COLOR` set the installation branding in `src/branding.json`.
+First content takes optional public description and hours via the answers file’s
+company object. See [company setup](RUN-LOCALLY.md#set-up-for-a-residential-management-company).
 Use the local mail sink for tests. Keep hosted mail settings in the private env
 file described in [OPERATIONS.md](OPERATIONS.md).
 

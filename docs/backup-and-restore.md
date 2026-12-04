@@ -25,12 +25,15 @@ Relative CLI outputs in the checkout's `exports/` directory are Git-ignored.
 
 ## Restore in the browser
 
-1. Start a separate empty installation from the source commit recorded with the backup. For a local rehearsal, clone your own checkout and replace `BACKUP_COMMIT` with the recorded SHA:
+1. Start a separate empty installation from the source commit recorded with the backup. Company content initializes an office profile and History on startup. Keep the `content` property out of the destination's `src/first-run.json` until the browser restore succeeds. Keep a copy of the original file and put it back after the restore. The restored office profile takes precedence when the Worker starts with company content again.
+
+   For a local rehearsal, clone your own checkout and replace `BACKUP_COMMIT` with the recorded SHA:
 
    ```sh
    git clone --no-hardlinks . ../terrace-restore
    cd ../terrace-restore
    git switch -c restore-review BACKUP_COMMIT
+   # If src/first-run.json has a content property, remove that property in this checkout before starting it.
    rer dev
    ```
 

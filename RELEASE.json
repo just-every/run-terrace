@@ -1,8 +1,11 @@
 {
   "version": "0.1.9",
-  "publicReleaseNotes": "Terrace's agent instructions now inherit Base's setup, adaptation and update guide. The Terrace notes describe branding answers, scoped MCP tools, human approval and archive recovery.",
-  "migrations": [],
+  "publicReleaseNotes": "Pins rer 0.2.190 and refreshes Base's agent-door and Business settings modules while preserving Terrace's existing policy and tool scopes. Company setup can publish a resident and leasing page and record a first office profile. Terrace's agent instructions cover setup, changes, upgrades and data recovery.",
+  "migrations": [
+    "0122_agent_door_custody.sql",
+    "0123_business_retired.sql"
+  ],
   "breaking": false,
-  "agentUpdateInstructions": "Keep the installation's branding, private configuration and local source edits. Follow AGENTS.md and docs/upgrades.md to integrate the release and rehearse archive recovery. The published runtime pin is 0.2.159.",
+  "agentUpdateInstructions": "Keep the installation's branding, private configuration and local source edits. Back up and rehearse the two additive migrations on a restored copy. Keep the installation's first-run content if it has any. The public resident and leasing page uses that content. The office profile and installer History travel in archives. Follow AGENTS.md and docs/backup-and-restore.md.",
   "previousVersion": "0.1.8"
 }

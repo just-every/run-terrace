@@ -2,6 +2,8 @@
 
 ## 0.1.9
 
+- Pin rer 0.2.190 and refresh the agent door and Business settings from Base. The two additive migrations provide replay custody and Business roster retirement storage.
+- Set up a company with a resident and leasing page and an editable office profile. Office description and hours are optional.
 - Inherit Base’s instructions for setup, changes and upgrades. Terrace’s notes identify branding answers, MCP tool scopes, human approval and private backup and restore.
 
 ## 0.1.8

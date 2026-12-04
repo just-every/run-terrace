@@ -8,11 +8,28 @@ import {randomBytes} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {bufferedHttp} from './buffered-http.mjs'
 /** legacy(db): writes rows as an older release would, before migration 0018 (PORT-001) runs. */
-export async function installation({legacy,beforeMigration,assets=false,demo=false,mailResponse,mailProvider='resend',mailKey='synthetic-terrace-1',mailFrom='auth@localhost.test',mailWebhookKey,repairMailWebhookKey,stripeKey,stripeRequest,twilio,twilioRequest,now,workspaceFile,bufferedTransport=false,asyncDatabase=process.env.TERRACE_ASYNC_SQL==='1'}={}){
+export async function installation({legacy,beforeMigration,assets=false,demo=false,mailResponse,mailProvider='resend',mailKey='synthetic-terrace-1',mailFrom='auth@localhost.test',mailWebhookKey,repairMailWebhookKey,stripeKey,stripeRequest,twilio,twilioRequest,now,workspaceFile,companyFiles,bufferedTransport=false,asyncDatabase=process.env.TERRACE_ASYNC_SQL==='1'}={}){
  const plugins=[]
  if(workspaceFile)plugins.push({name:'journey-workspace',setup(build){build.onLoad({filter:/[/\\]src[/\\]workspace\.json$/},async()=>({contents:await readFile(workspaceFile,'utf8'),loader:'json'}))}})
  if(now)plugins.push({name:'journey-clock',setup(build){build.onLoad({filter:/[/\\]terrace[/\\](?:api|portal-http|field-evidence-media-portal|card-http|resident-delivery-http|repair-mail-events|message-http|application-http|showing-http|renewals|stripe-provider)\.ts$/},async({path})=>({contents:(await readFile(path,'utf8')).replaceAll('new Date().toISOString()',`String((globalThis as any).__terraceJourneyNow ?? ${JSON.stringify(now)})`),loader:'ts'}))}})
- const root=await mkdtemp(join(tmpdir(),'terrace-api-')),bundle=await build({plugins,entryPoints:[demo?'tests/api/demo-worker.ts':'tests/api/worker.ts'],bundle:true,write:false,format:'esm',platform:'neutral',target:'es2022',external:['node:*','cloudflare:*'],loader:{'.css':'text','.svg':'text','.txt':'text'}})
+ if(companyFiles)plugins.push({
+  name:'configured-company-worker',
+  setup(build){
+   build.onLoad({filter:/[/\\]src[/\\](branding|first-run)\.json$/},({path})=>({
+    contents:JSON.stringify(companyFiles[path.endsWith('branding.json')?'branding':'firstRun']),loader:'json',
+   }))
+   // The routes under test dispatch in the production entry before TanStack Start.
+   build.onResolve({filter:/^@tanstack\/react-start\/server-entry$/},()=>({path:'start',namespace:'test-start'}))
+   build.onLoad({filter:/^start$/,namespace:'test-start'},()=>({contents:`export default { fetch() { throw Error('Unexpected Start dispatch') } }`}))
+  },
+ })
+ const entry=companyFiles?{stdin:{
+  contents:"import worker from './src/server'; import {withTestRoutes} from './tests/api/worker'; export default withTestRoutes(worker)",
+  resolveDir:process.cwd(),
+ }}:{entryPoints:[demo?'tests/api/demo-worker.ts':'tests/api/worker.ts']}
+ const buildWorker=()=>build({plugins,...entry,bundle:true,write:false,format:'esm',platform:'neutral',target:'es2022',external:['node:*','cloudflare:*'],loader:{'.css':'text','.svg':'text','.txt':'text'}})
+ let bundle=await buildWorker()
+ const root=await mkdtemp(join(tmpdir(),'terrace-api-'))
  const secret=()=>randomBytes(32).toString('hex'),setup=secret(),devKey=secret(),sessionSecret=secret()
  const messages=[]
  let origin='http://localhost'
@@ -60,7 +77,7 @@ export async function installation({legacy,beforeMigration,assets=false,demo=fal
    * concurrent requests can in a deployed Worker; sent one by one, each would finish before the next is read. */
   const atOnce=async requests=>{const busy=request('/app');await new Promise(ok=>setTimeout(ok,5));const answers=await Promise.all(requests.map(([path,opts])=>request(path,opts)));assert.equal((await busy).status,200);return answers}
   /** A new worker process over the same persisted D1: nothing in memory survives. */
-  const restart=async()=>{await mf.dispose();mf=new Miniflare(options(port));await mf.ready;if(!asyncDatabase)db=await mf.getD1Database('DB')}
+  const restart=async()=>{await mf.dispose();if(companyFiles)bundle=await buildWorker();mf=new Miniflare(options(port));await mf.ready;if(!asyncDatabase)db=await mf.getD1Database('DB')}
   return {async setTime(value){assert.match(value,/^\d{4}-\d{2}-\d{2}T/);now=value;await mf.setOptions(options(port));if(!asyncDatabase)db=await mf.getD1Database('DB')},get db(){return db},get mf(){return mf},scheduled:async scheduledTime=>{if(!asyncDatabase)return (await mf.getWorker()).scheduled({scheduledTime,cron:'0 * * * *'});const response=await fetch(origin+'/__test/scheduled',{method:'POST',headers:{'content-type':'application/json','x-terrace-harness-key':devKey},body:JSON.stringify({scheduledTime,cron:'0 * * * *'})});assert.equal(response.status,200,await response.text())},configureMail:async(provider,verificationKey=repairMailWebhookKey)=>{mailProvider=provider;repairMailWebhookKey=verificationKey;await mf.setOptions(options(port))},restart,async repairMailProjectionFailure(){await db.prepare("CREATE TRIGGER synthetic_terrace_mail_projection BEFORE INSERT ON tt_message_events WHEN NEW.id LIKE 'mail:%' BEGIN SELECT RAISE(ABORT,'synthetic_terrace_projection_failure'); END").run();return async()=>db.prepare('DROP TRIGGER synthetic_terrace_mail_projection').run()},async cardDatabaseFailure(kind){const table=kind==='acknowledgment'?'tt_card_payments':kind==='event'?'tt_card_events':kind==='settlement'?'tt_audit':null;assert.ok(table,'Known card failure boundary');const name='synthetic_terrace_card_failure';await db.prepare(`CREATE TRIGGER ${name} BEFORE ${kind==='acknowledgment'?'UPDATE OF checkout_id':'INSERT'} ON ${table} ${kind==='settlement'?"WHEN NEW.action='card.event'":''} BEGIN SELECT RAISE(ABORT,'synthetic_terrace_database_failure'); END`).run();return async()=>db.prepare(`DROP TRIGGER ${name}`).run()},origin,request,atOnce,portalToken,portalSignIn,messages,command,formCommand,state,invite,accept,signIn,stepUp,cookie,messages,async close(){await front?.close();await mf.dispose();await rm(root,{recursive:true,force:true})}}
  }catch(e){await front?.close();await mf.dispose();await rm(root,{recursive:true,force:true});throw e}
 }
