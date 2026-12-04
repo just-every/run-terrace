@@ -1,6 +1,6 @@
 {
   "version": "0.1.9",
-  "publicReleaseNotes": "Pins rer 0.2.190 and refreshes Base's agent-door and Business settings modules while preserving Terrace's existing policy and tool scopes. Company setup can publish a resident and leasing page and record a first office profile. Terrace's agent instructions cover setup, changes, upgrades and data recovery.",
+  "publicReleaseNotes": "Pins rer 0.2.191 and refreshes Base's agent-door and Business settings modules while preserving Terrace's existing policy and tool scopes. Deployment smoke checks the owner mail sender through the ordinary mail transport. Company setup can publish a resident and leasing page and record a first office profile. Terrace's agent instructions cover setup, changes, upgrades and data recovery.",
   "migrations": [
     "0122_agent_door_custody.sql",
     "0123_business_retired.sql"

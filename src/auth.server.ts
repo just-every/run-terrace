@@ -1,4 +1,5 @@
 import { rejectedResponse } from './base/rejected-response'
+import { createOwnerMailProofHandler } from '@runeditrun/rer/modules/operator-auth'
 import { createDependencies } from './modules/dependencies/index.mjs'
 import { createIdpOwnerClaimHandler, createOwnerClaimHandler } from './modules/owner-claim/index.mjs'
 import { firstRunResponse } from './base/setup'
@@ -33,6 +34,7 @@ export interface Bindings {
  ASSETS?: Fetcher
  RER_DEPLOY_SOURCE?: string
  RER_DEPLOY_FINGERPRINT?: string
+ RER_DEPLOY_VERSION?: string
  RER_VERSION?: { id: string }
  IDENTITY_PROVIDER?: string
  AUTH_ORIGIN: string
@@ -57,6 +59,9 @@ export interface Bindings {
 
 export const runtimeBindings = (env: Bindings): Bindings => env.RER_DEV_ORIGIN && env.AUTH_LOCAL === 'true' ? { ...env, AUTH_ORIGIN: env.RER_DEV_ORIGIN } : env
 export const authConfig = (env: Bindings): AuthConfig => ({ dependencies: true, origin: env.AUTH_ORIGIN, local: env.AUTH_LOCAL === 'true', OWNER_EMAIL: env.OWNER_EMAIL, SESSION_SECRET: env.SESSION_SECRET, SETUP_TOKEN: env.SETUP_TOKEN, MAIL_FROM: env.MAIL_FROM, branding: { productName: branding.name, accentColor: branding.primaryColor, signInPath: '/signin', theme: theme.href } })
+const ownerMailProof = createOwnerMailProofHandler((env: Bindings) => ({
+ db: env.DB, config: authConfig(env), mailSender: operatorMail(env), mailProofDeployment: env,
+}))
 // ROLE-001: only the owner invites, deactivates, reactivates or changes the role of an operator; anyone may list and revoke their own sessions.
 const ownerControlsAccess: typeof defaultRolePolicy = input => (input.actor?.role === 'owner' || ((input.action === 'sessions:list' || input.action === 'sessions:revoke') && input.target?.id === input.actor?.id)) && defaultRolePolicy(input)
 export function nativeOperatorAuth(env: Bindings) {
@@ -96,6 +101,8 @@ async function handleAuthResponse(request: Request, original: Bindings): Promise
   if (page) return fontDocumentResponse(page)
  }
  if (url.pathname.startsWith('/auth/')) {
+  const proof = await ownerMailProof(request, env)
+  if (proof) return proof
   return fontDocumentResponse(await createAuthHandler(operatorAuth(env))(request))
  }
  if (url.pathname === '/setup' || url.pathname === '/app' || url.pathname.startsWith('/app/')) {
