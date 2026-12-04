@@ -557,7 +557,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "34b3d34d31426771d8fa7dafe3957cc360f1271e077535c6d3466f8162dc5e6d",
+      "sha256": "81659f1144e656aa621c3bf87d2fc789cfd17a9e5cbdcf274ff84330ecc9ea38",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -1105,7 +1105,7 @@
       "executable": false
     },
     "packaging.json": {
-      "sha256": "b75be1a9d92ac6f8c2be96c353b5f42d66ab80bf8f2c16f93fce5c4f06809a09",
+      "sha256": "ca083294189210312266755148bb67ff19a253e070abf119bc27af8e770dd745",
       "executable": false
     },
     "pnpm-lock.yaml": {
