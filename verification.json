@@ -19,11 +19,27 @@
       ]
     },
     {
-      "name": "terrace",
+      "name": "terrace-setup",
       "browser": false,
       "hosted": false,
       "commands": [
-        "env TERRACE_ASYNC_SQL=1 node --test --test-concurrency=1 tests/terrace.test.mjs"
+        "env TERRACE_ASYNC_SQL=1 node scripts/test-terrace-shard.mjs setup"
+      ]
+    },
+    {
+      "name": "terrace-lifecycle",
+      "browser": false,
+      "hosted": false,
+      "commands": [
+        "env TERRACE_ASYNC_SQL=1 node scripts/test-terrace-shard.mjs lifecycle"
+      ]
+    },
+    {
+      "name": "terrace-operations",
+      "browser": false,
+      "hosted": false,
+      "commands": [
+        "env TERRACE_ASYNC_SQL=1 node scripts/test-terrace-shard.mjs operations"
       ]
     },
     {

@@ -89,7 +89,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "0001f5b64c8e7183e432b95dacf38c836bd09353e05631ef4835dc2761135248",
+      "sha256": "826e416a181e7f1172cec245e6841f041eb84c51a3c663102baf7a352ab2e2e7",
       "executable": false
     },
     ".gitignore": {
@@ -1654,6 +1654,10 @@
     },
     "scripts/switch-checklists.mjs": {
       "sha256": "891fee12a21bd54af1543c43705c10560aaeadb4b33a37621e41bc07b9aed8e5",
+      "executable": false
+    },
+    "scripts/test-terrace-shard.mjs": {
+      "sha256": "0450c5d3e909d74c3f550ea1cfc6d7c0542ad7982fdc9784b5755dcd7e8a9374",
       "executable": false
     },
     "scripts/twilio-sandbox.mjs": {
@@ -6169,7 +6173,7 @@
       "executable": false
     },
     "verification.json": {
-      "sha256": "e3b421d70f5eccdab91c1bb3179a1eb6d6392a83d6a8a966aae03e9c54284139",
+      "sha256": "0959ba056e3e42b01b1c378ec8b534a10d15b6656d0e11366ff7ddcd61348b24",
       "executable": false
     },
     "vite.config.ts": {
