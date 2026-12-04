@@ -2,7 +2,7 @@
 
 ## 0.1.9
 
-- Pin rer 0.2.191 and refresh the agent door and Business settings from Base. The two additive migrations provide replay custody and Business roster retirement storage.
+- Pin rer 0.2.192 and refresh the agent door and Business settings from Base. The two additive migrations provide replay custody and Business roster retirement storage.
 - Enable linked identity-provider sign-in with the installation key. Migration `0124_dependency_keys_sealed.sql` prepares storage for sealed dependency keys.
 - Check owner mail during deployment smoke through Terrace’s ordinary sender. Explicit mail-off reports the check as skipped.
 - Set up a company with a resident and leasing page and an editable office profile. Office description and hours are optional.
