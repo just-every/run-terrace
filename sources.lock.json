@@ -1412,6 +1412,10 @@
       "sha256": "84c258b161776acd85cce1b5686e04c1071a08fb5d8a951f75d0f55103dc20ad",
       "executable": false
     },
+    "release-history/0.1.8.json": {
+      "sha256": "29558cc022cd255b3656f1c597e159dc28bff8c3ed85b46bfae543a4b2821337",
+      "executable": false
+    },
     "release-media/terrace-demo.png": {
       "sha256": "aeea58c2310607e15115e02df4c74f640c27d1ce3113c0b38a175f0ac36f0b8e",
       "executable": false
