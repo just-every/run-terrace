@@ -246,7 +246,8 @@ export async function reviewIncome(h,{app,property,f,staff}){
  }
  // Observe all durable product state, including grants, custody, money and answers.
  const tables=(await h.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'tt_%' AND name NOT IN ('tt_audit','tt_application_decision_reviews') ORDER BY name").all()).results.map(r=>r.name)
- const snapshot=async()=>Object.fromEntries(await Promise.all(tables.map(async name=>[name,(await h.db.prepare('SELECT * FROM '+name+' ORDER BY rowid').all()).results])))
+ // One read at a time: concurrent reads through the local Worker's SQL door can reset the connection.
+ const snapshot=async()=>{const rows={};for(const name of tables)rows[name]=(await h.db.prepare('SELECT * FROM '+name+' ORDER BY rowid').all()).results;return rows}
  const before=await snapshot(),messages=h.messages.length
  let result=await review()
  assert.deepEqual(result.rows.map(r=>r.result),['meets_criterion','below_criterion'],'one disclosed criterion is applied consistently across separate applications')

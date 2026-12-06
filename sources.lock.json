@@ -5661,7 +5661,7 @@
       "executable": false
     },
     "tests/applications.mjs": {
-      "sha256": "a258fd5a177b378f09f5bdffe62ba616ead18e3f5c6b9b6e874181ce61a3fa67",
+      "sha256": "2cb0fd193f3d9d26c016d8b86fc574bfb6176e989f038020bd16e6c013689424",
       "executable": false
     },
     "tests/appointments.mjs": {
@@ -5941,7 +5941,7 @@
       "executable": false
     },
     "tests/operating-risks.mjs": {
-      "sha256": "7320227cb8ef91fbd8cace039f5c81c6a1272790cdef91dfa510f5c5e475b332",
+      "sha256": "eae432ca25a7449eb6422cad46b33fa24cc9ce3b33570d64bc8d5f269de9bd8b",
       "executable": false
     },
     "tests/owned-installation.mjs": {

@@ -78,7 +78,8 @@ export async function journey({inspect,assets=false}={}){
   // Reads and native rendering do not mutate any product table or use a provider.
   const snapshot=async()=>{
    const tables=(await h.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name GLOB 'tt_*' ORDER BY name").all()).results
-   return Promise.all(tables.map(async({name})=>[name,(await h.db.prepare('SELECT * FROM "'+name+'" ORDER BY rowid').all()).results]))
+   // One read at a time: concurrent reads through the local Worker's SQL door can reset the connection.
+   const rows=[];for(const {name} of tables)rows.push([name,(await h.db.prepare('SELECT * FROM "'+name+'" ORDER BY rowid').all()).results]);return rows
   }
   const before=await snapshot(),messages=h.messages.length
   await read(scenario)
