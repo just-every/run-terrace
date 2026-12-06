@@ -3,6 +3,7 @@
 ## 0.1.10
 
 - Keep long backup and restore commands within the guide at desktop and phone widths.
+- Pin rer 0.2.208. A Business-paired self-hosted deploy keeps the pairing settings, and `rer deploy` prints the deploy route this release can take.
 
 ## 0.1.9
 

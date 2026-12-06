@@ -1,6 +1,6 @@
 {
   "version": "0.1.10",
-  "publicReleaseNotes": "Keeps long backup and restore commands within the guide at desktop and phone widths.",
+  "publicReleaseNotes": "Keeps long backup and restore commands within the guide at desktop and phone widths. Pins rer 0.2.208, so a Business-paired self-hosted deploy keeps the pairing settings and `rer deploy` prints the deploy route this release can take.",
   "migrations": [],
   "breaking": false,
   "agentUpdateInstructions": "Back up the installation, preserve its branding, private configuration and local source edits, then follow AGENTS.md and docs/backup-and-restore.md to review the update.",
