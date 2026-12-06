@@ -40,7 +40,7 @@ jobs:
   shards:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ startsWith(matrix.name, 'terrace-') && 20 || inputs.timeout || (github.event_name == 'push' && github.ref_type == 'tag' && 45 || 12) }}
+    timeout-minutes: ${{ startsWith(matrix.name, 'terrace-') && 20 || inputs.timeout || (github.event_name == 'push' && github.ref_type == 'tag' && 45) || (matrix.name == 'hap-browser' && 20) || 12 }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
