@@ -10,8 +10,10 @@ async function refusesProduction(verb){
  try{
   // This subprocess is a CI assertion; the public queue bypass requires its
   // original environment to declare CI, before the CLI imports queue policy.
+  // Outside this repository's own CI a plain deploy stops at its route choice,
+  // so deploy takes Terrace's printed operator-trusted route.
   await exec(process.execPath,['node_modules/@runeditrun/rer/global/rer.mjs',verb,'--json','--non-interactive','--no-queue'],{
-   env:{...process.env,CI:'true',RER_DEMO:'1',RER_NODE_AUTO:'0'},timeout:30000,maxBuffer:1024*1024,
+   env:{...process.env,CI:'true',RER_DEMO:'1',RER_NODE_AUTO:'0',...(verb==='deploy'?{RER_DEPLOY_TRUST:'operator-trusted'}:{})},timeout:30000,maxBuffer:1024*1024,
   })
  }catch(error){failure=error}
  assert.ok(failure,`rer ${verb} must refuse demo mode`)

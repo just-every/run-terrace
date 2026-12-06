@@ -5737,7 +5737,7 @@
       "executable": false
     },
     "tests/demo.test.mjs": {
-      "sha256": "5ed38e3081fc18be57e7ade7922e63efcb63bd08e2fd68c30323f70c28c99de2",
+      "sha256": "87d9e1cf6c81994598f1b6726f7671b1ffbdd574b774edbcc2f53ab2999b7e62",
       "executable": false
     },
     "tests/deposits-browser.mjs": {
