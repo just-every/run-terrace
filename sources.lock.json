@@ -6105,7 +6105,7 @@
       "executable": false
     },
     "tests/site/provider-costs.mjs": {
-      "sha256": "7d30e0c3a50bfcddaac16141deb73d4e2d32ef8ee3e508dd3da9ec61abd2bf13",
+      "sha256": "34a78bda9ce07c17b44331fc6be190d0de6e4477c7971fc0de8a30b3e6d73045",
       "executable": false
     },
     "tests/site/switch-checklists.mjs": {

@@ -8,8 +8,11 @@ const root = new URL('../..', import.meta.url).pathname
 // The public command enters the real deployment hook with no credentials.
 // Real deployment must disclose providers before missing credentials refuse it.
 // This checkout uses the seed defaults. Opt in to them so the credentials
-// and pricing preflight runs under the current runner.
+// and pricing preflight runs under the current runner. A plain rer deploy
+// prints the route a release can take and stops; Terrace's printed route is
+// the operator-trusted one, so the probe takes it as a stranger would.
 const env = Object.fromEntries(['PATH','HOME','USER','TMPDIR','RER_LOCAL_OPERATION','RER_JOB_MEMBERSHIP','RER_JOB_POLICY'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
+env.RER_DEPLOY_TRUST = 'operator-trusted'
 const deploy = spawnSync(join(root,'node_modules/.bin/rer'), ['deploy', '--allow-seed-defaults'], {cwd:root,env,encoding:'utf8'})
 if (deploy.error) throw deploy.error
 assert.notEqual(deploy.status,0,'Credential-free deployment must refuse before provisioning')
