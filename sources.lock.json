@@ -5121,7 +5121,7 @@
       "executable": false
     },
     "src/terrace/portal-view.ts": {
-      "sha256": "fc6c68b824a4a5fc64b4443b2661a691508d5e02d40bdba669c1ddffe031890b",
+      "sha256": "119cafc7da07da11f17a324294b86a4f109ab9c81f32fbefed4b00110340a257",
       "executable": false
     },
     "src/terrace/portal.ts": {
