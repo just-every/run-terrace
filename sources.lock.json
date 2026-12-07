@@ -1400,6 +1400,10 @@
       "sha256": "72f49687add2e816c5794f15e395ee042c0799632dc60cb6eb0063f522dba686",
       "executable": false
     },
+    "release-history/0.1.10.json": {
+      "sha256": "4ad8afcfcb355ded44a55ff4d7273dc06d7b81c4e1cf7349fa75b59418189ecc",
+      "executable": false
+    },
     "release-history/0.1.2.json": {
       "sha256": "499f7ccb84b8cd56e874641e0a81e9f4617f88c1ef81206682c5ab0302e806ff",
       "executable": false
