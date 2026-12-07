@@ -1,7 +1,7 @@
 {
   "id": "terrace",
   "name": "Terrace",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "maturity": "first-release-build",
   "category": "property-management",
   "spine": {

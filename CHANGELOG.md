@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.11
+
+- Configured installations now pass the portal sign-in check during an update. The public sign-in form uses native browser validation.
+
 ## 0.1.10
 
 - Keep long backup and restore commands within the guide at desktop and phone widths.
