@@ -40,10 +40,10 @@ export default {
  // ROLE-002: portal people, their grants, links and sessions stay in the installation; after a restore the owner invites each person again.
  // SAFE-001: authenticator secrets, recovery codes, passed sessions and failed attempts never leave the installation.
  // Business and policy retirement tombstones travel with the archive to preserve erasure.
- includeTables:['bs_retired','agent_door_retired_refs'],
+ includeTables:['bs_retired','agent_door_retired_refs','agent_door_access_revocations'],
  // The first-run receipt and replay aliases belong to this installation. The company profile and audit travel.
  // Business relay sequence and membership belong to their originating installation.
- excludeTables:['rer_first_run','rer_first_run_rows','agent_door_replay_aliases','agent_door_relay','tt_resident_document_shares','tt_application_access','tt_application_decision_reviews','tt_application_links','tt_application_sessions','tt_application_fee_links','tt_card_checkout_links','tt_budget_clock','tt_action_links','tt_report_delivery_holds','tt_report_delivery_events','tt_report_deliveries','tt_reconcile_clock','tt_distribution_clock','tt_erasure_work','tt_role_actions','tt_totp','tt_recovery_codes','tt_factor_sessions','tt_factor_failures','tt_api_credentials','tt_api_credential_portfolios','tt_api_idempotency','tt_portal_identities','tt_portal_grants','tt_portal_links','tt_portal_sessions'],
+ excludeTables:['rer_first_run','rer_first_run_rows','agent_door_replay_aliases','agent_door_relay','agent_door_installer_grants','tt_resident_document_shares','tt_application_access','tt_application_decision_reviews','tt_application_links','tt_application_sessions','tt_application_fee_links','tt_card_checkout_links','tt_budget_clock','tt_action_links','tt_report_delivery_holds','tt_report_delivery_events','tt_report_deliveries','tt_reconcile_clock','tt_distribution_clock','tt_erasure_work','tt_role_actions','tt_totp','tt_recovery_codes','tt_factor_sessions','tt_factor_failures','tt_api_credentials','tt_api_credential_portfolios','tt_api_idempotency','tt_portal_identities','tt_portal_grants','tt_portal_links','tt_portal_sessions'],
  requiredConfiguration: ['OWNER_EMAIL','SESSION_SECRET','SETUP_TOKEN','AUTH_ORIGIN','MAIL_PROVIDER','MAIL_FROM','REPAIR_MAIL_WEBHOOK_KEY'],
  async validateStaged({db,tables}) {
   await validateShadowArchive(db,tables);

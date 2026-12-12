@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.11 — 2026-12-12
+
+A paired Business can verify the active Terrace owner with a signed request and retire an individual agent access token. Installation backups retain token denials and omit installer grants. Installer grant issuance remains closed. Two new tables support owner mailbox verification and local mail authority.
+
+Before updating from 0.1.10, use `rer export` and rehearse restore on a separate copy. Keep settings, private configuration and local edits. Use rer 0.2.241 and apply migrations 0125 through 0128 in order. Sign in and verify the owner and portfolio.
+
 ## 0.1.10
 
 - Keep long backup and restore commands within the guide at desktop and phone widths.

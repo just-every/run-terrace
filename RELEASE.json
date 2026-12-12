@@ -1,8 +1,14 @@
 {
-  "version": "0.1.10",
-  "publicReleaseNotes": "Keeps long backup and restore commands within the guide at desktop and phone widths. Pins rer 0.2.208, so a Business-paired self-hosted deploy keeps the pairing settings and `rer deploy` prints the deploy route this release can take.",
-  "migrations": [],
+  "version": "0.1.11",
+  "publicReleaseNotes": "A paired Business can verify the active Terrace owner with a signed request and retire an individual agent access token. Installation backups retain token denials and omit installer grants. Installer grant issuance remains closed. Two new tables support owner mailbox verification and local mail authority.\n\nBefore updating from 0.1.10, use `rer export` and rehearse restore on a separate copy. Keep settings, private configuration and local edits. Use rer 0.2.241 and apply migrations 0125 through 0128 in order. Sign in and verify the owner and portfolio.",
+  "migrations": [
+    "0125_agent_installer_grants.sql",
+    "0126_agent_access_revocations.sql",
+    "0127_owner_mailboxes.sql",
+    "0128_local_mail_authority.sql"
+  ],
   "breaking": false,
-  "agentUpdateInstructions": "Back up the installation, preserve its branding, private configuration and local source edits, then follow AGENTS.md and docs/backup-and-restore.md to review the update.",
-  "previousVersion": "0.1.9"
+  "agentUpdateInstructions": "Before updating from 0.1.10, use `rer export` and rehearse restore on a separate copy. Keep settings, private configuration and local edits. Use rer 0.2.241 and apply migrations 0125 through 0128 in order. Sign in and verify the owner and portfolio.",
+  "previousVersion": "0.1.10",
+  "date": "2026-12-12"
 }

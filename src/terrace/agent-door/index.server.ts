@@ -1,4 +1,5 @@
 import { createAgentDoor, operatorAuthPeople, type Trust } from '../../modules/agent-door/index.ts'
+import { ACCESS_REVOCATION_PATH } from '../../modules/agent-access-revocation/index.ts'
 import { authConfig, operatorAuth, type Bindings } from '../../auth.server'
 import { owesSecondFactor } from '../second-factor'
 import { credentialActor } from '../credentials'
@@ -39,6 +40,6 @@ export function terraceAgentDoor(env: Bindings) {
 // Match the shared door before constructing its native auth adapters. Health,
 // assets and unrelated routes do not require an initialized installation.
 export function isAgentDoorPath(path: string): boolean {
- return ['/mcp','/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp','/api/rer/agent-policy','/api/rer/agent-decisions','/agents'].includes(path)
+ return ['/mcp','/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp','/api/rer/agent-policy','/api/rer/agent-decisions',ACCESS_REVOCATION_PATH,'/agents'].includes(path)
   || path.startsWith('/agents/api/') || /^\/agents\/approvals\/[^/]+$/.test(path)
 }

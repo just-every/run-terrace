@@ -35,7 +35,7 @@ export async function repairMailWebhook(request:Request,env:Bindings){
    const fences=[...owned.values()].map(m=>fence(c,m)).concat([...notices.values()].map(n=>noticeFence(c,n)))
    return (await env.DB.batch<T>([...fences,...statements])).slice(fences.length)
   }}})
-  const intake=createDeliveryEventIntake({provider:env.MAIL_PROVIDER,key:env.REPAIR_MAIL_WEBHOOK_KEY,tenantId:env.AUTH_ORIGIN,eventNamespace:namespace,clock:()=>Date.parse(now),store,authorize:async event=>{
+  const intake=createDeliveryEventIntake({provider:env.MAIL_PROVIDER,key:env.REPAIR_MAIL_WEBHOOK_KEY,tenantId:env.AUTH_ORIGIN,eventNamespace:namespace,clock:()=>Date.parse(now),store,authorize:async (event:{provider:string;providerMessageId:string;recipients:string[];deliveryId:string|null})=>{
    const m=await env.DB.prepare("SELECT m.* FROM tt_messages m JOIN tt_tenancies t ON t.id=m.tenancy_id WHERE m.provider_id=? AND m.channel='email' AND t.erased_at IS NULL AND t.custody_retired_at IS NULL").bind(event.providerMessageId).first<Row>()
    if(m&&m.installation===installation&&m.mail_provider===event.provider&&m.claimed_at&&m.approved_at&&m.mail_recipient&&event.recipients.length===1&&event.recipients[0]===m.mail_recipient&&(event.deliveryId===null||event.deliveryId===m.id)){
     owned.set(m.id,m);return true

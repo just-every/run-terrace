@@ -14,7 +14,10 @@ export const HEALTH:Record<Health,string> = {
  uncertain:'An operation began but its result is uncertain. Reconcile it before any further action.',
  suppressed:'Development or demo operation suppressed; no provider exchange was made.',
 }
-export const providerFromMail=(env:Bindings):Provider|null=>PROVIDERS.includes(env.MAIL_PROVIDER as Provider)?env.MAIL_PROVIDER as Provider:null
+export function providerFromMail(env:Bindings):Exclude<Provider,'stripe'>|null {
+ const provider=env.MAIL_PROVIDER
+ return provider==='resend'||provider==='sendgrid'||provider==='cloudflare'||provider==='rer'?provider:null
+}
 export function configured(env:Bindings,provider:Provider){
  if(env.RER_DEMO)return false
  if(provider==='stripe')return !!env.STRIPE_SECRET_KEY?.trim()&&!/^(sk|rk)_live_/i.test(env.STRIPE_SECRET_KEY.trim())
