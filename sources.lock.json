@@ -5857,7 +5857,7 @@
       "executable": false
     },
     "tests/demo.test.mjs": {
-      "sha256": "87d9e1cf6c81994598f1b6726f7671b1ffbdd574b774edbcc2f53ab2999b7e62",
+      "sha256": "baa65e3a8de4a0caf778e20202a2a54d0890b4f7a8f2537fe7bf5d5fbfeaa879",
       "executable": false
     },
     "tests/deposits-browser.mjs": {
@@ -6225,7 +6225,7 @@
       "executable": false
     },
     "tests/site/provider-costs.mjs": {
-      "sha256": "34a78bda9ce07c17b44331fc6be190d0de6e4477c7971fc0de8a30b3e6d73045",
+      "sha256": "7d65e30e9db9f967f396c0b394f8ae670ce402de933930c9b483d31ee81fd721",
       "executable": false
     },
     "tests/site/switch-checklists.mjs": {
