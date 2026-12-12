@@ -13,6 +13,8 @@ const root = new URL('../..', import.meta.url).pathname
 // the operator-trusted one, so the probe takes it as a stranger would.
 const env = Object.fromEntries(['PATH','HOME','USER','TMPDIR','RER_LOCAL_OPERATION','RER_JOB_MEMBERSHIP','RER_JOB_POLICY'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
 env.RER_DEPLOY_TRUST = 'operator-trusted'
+// Answer first-deploy setup without supplying any provider credentials.
+env.OWNER_EMAIL = 'owner@example.test'
 const deploy = spawnSync(join(root,'node_modules/.bin/rer'), ['deploy', '--allow-seed-defaults'], {cwd:root,env,encoding:'utf8'})
 if (deploy.error) throw deploy.error
 assert.notEqual(deploy.status,0,'Credential-free deployment must refuse before provisioning')

@@ -13,7 +13,7 @@ async function refusesProduction(verb){
   // Outside this repository's own CI a plain deploy stops at its route choice,
   // so deploy takes Terrace's printed operator-trusted route.
   await exec(process.execPath,['node_modules/@runeditrun/rer/global/rer.mjs',verb,'--json','--non-interactive','--no-queue'],{
-   env:{...process.env,CI:'true',RER_DEMO:'1',RER_NODE_AUTO:'0',...(verb==='deploy'?{RER_DEPLOY_TRUST:'operator-trusted'}:{})},timeout:30000,maxBuffer:1024*1024,
+   env:{...process.env,CI:'true',RER_DEMO:'1',RER_NODE_AUTO:'0',...(verb==='deploy'?{RER_DEPLOY_TRUST:'operator-trusted',OWNER_EMAIL:'owner@example.test'}:{})},timeout:30000,maxBuffer:1024*1024,
   })
  }catch(error){failure=error}
  assert.ok(failure,`rer ${verb} must refuse demo mode`)
