@@ -15,6 +15,23 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import { unstable_splitSqlQuery } from 'wrangler'
 import { chromium } from '@playwright/test'
 
+async function checkRentActions(page){
+ const actions=page.locator('.rent-actions')
+ const summaries=actions.locator('summary')
+ assert.equal(await summaries.count(),5)
+ assert.equal(await actions.locator('form:visible').count(),0)
+ for(const summary of await summaries.all()){
+  await summary.press('Enter')
+  assert.equal(await actions.locator('form:visible').count(),1)
+  assert.ok(await summary.evaluate(el=>el===document.activeElement&&el.parentElement.open))
+  await page.keyboard.press('Tab')
+  assert.ok(await page.evaluate(()=>document.activeElement.closest('.rent-actions form')!==null))
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ await summaries.last().press('Space')
+ assert.equal(await actions.locator('details[open]').count(),0)
+}
+
 assertRunSite()
 
 const { SITE_ASSETS_CONFIG, SITE_WORKER } = await import(pathToFileURL(resolve('node_modules/@runeditrun/rer/modules/deploy-kit/site.mjs')).href)
@@ -83,11 +100,16 @@ try {
  await page.waitForURL(url=>url.searchParams.get('tab')==='ledger'&&url.searchParams.get('tenancy')===tenancyId)
  const charge=page.locator('form:has(input[name="command"][value="rent.charge"])')
  assert.equal(await charge.locator('input[name="tenancyId"]').inputValue(),tenancyId)
+ assert.equal(await charge.isVisible(),false)
+ await page.locator('.rent-actions summary',{hasText:'Add rent charge'}).press('Enter')
  await charge.getByLabel('Due date').fill('2026-10-01')
  await charge.getByLabel('Unique charge reference').fill('RENT-OCT-2B')
  await charge.getByRole('button',{name:'Record charge'}).click()
  await page.waitForURL(url=>url.searchParams.get('tab')==='ledger')
  const receipt=page.locator('form:has(input[name="command"][value="rent.receipt"])')
+ await receipt.waitFor({state:'attached'})
+ assert.equal(await receipt.isVisible(),false)
+ await page.locator('.rent-actions summary',{hasText:'Record external receipt'}).press('Space')
  await receipt.getByLabel('Amount (USD)').fill('600.00')
  await receipt.getByLabel('Received date').fill('2026-10-02')
  await receipt.getByLabel('Unique external receipt reference').fill('BANK-2B-001')
@@ -109,6 +131,8 @@ try {
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'the phone ledger fits 390 pixels without sideways scrolling')
  await row.getByText('$1,250.00').waitFor()
  if(process.env.BRAND_SCREENSHOTS)await page.screenshot({path:join(process.env.BRAND_SCREENSHOTS,'terrace-390.png')})
+
+ await checkRentActions(page)
 
  // The existing work, move-in and data/access forms remain on their tabs.
  for(const [tab,command,count] of [['work','inspection.create',1],['import','import.preview',3],['settings','data.restore',1]]){

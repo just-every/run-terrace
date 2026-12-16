@@ -20,9 +20,22 @@
 .work-list li a{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--rule);color:var(--body);text-decoration:none;font-size:14px}
 .work-list li a>span:nth-child(2){flex:1;min-width:0}.work-list li a>.icon{color:var(--muted);width:16px;height:16px}.work-list li a:hover{color:var(--accent-ink)}
 .tenancy-chooser{display:grid;grid-template-columns:minmax(0,560px) auto;align-items:end;justify-content:start;gap:12px;margin:0 0 20px}.tenancy-chooser button{margin:0}
-.selected-address{font-size:26px;font-weight:800;letter-spacing:-.035em;margin:0 0 20px}
-.ledger-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:20px;align-items:start}
+.ledger-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:20px}
+.selected-address{font-size:26px;font-weight:800;letter-spacing:-.035em;margin:0;overflow-wrap:anywhere}
+.ledger-heading a{font-size:14px}
+.ledger-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);column-gap:20px;align-items:start}
 .ledger-layout>div{min-width:0}
+.ledger-layout .in-arrears{color:var(--red-ink)}
+.ledger-table h2{display:flex;align-items:center;gap:12px;padding:20px 24px 0}
+.rent-actions{padding-bottom:10px}
+.rent-actions details{margin:0;border-top:1px solid var(--rule)}
+.rent-actions summary{min-height:52px;gap:12px;color:var(--ink)}
+.rent-actions summary::before{order:1;margin-left:auto;color:var(--muted)}
+.rent-actions summary .icon,.rent-actions summary:hover,.rent-actions details[open]>summary{color:var(--accent-ink)}
+.rent-actions details[open]{padding-bottom:16px}
+.rent-actions p{font-size:14px}
+.rent-actions form{grid-template-columns:minmax(0,1fr)}
+@media(min-width:1181px){.rent-actions{grid-column:2;grid-row:1/3}.ledger-layout{grid-template-rows:auto 1fr}}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
 .metrics>div{padding:18px 22px;border:1px solid var(--rule);border-radius:16px;background:var(--card);box-shadow:var(--card-shadow)}
 .metrics p{font-size:14px;color:var(--body);margin:0 0 6px}.metrics strong{font:800 28px/1.2 var(--rer-font-heading);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -85,7 +98,7 @@
 [data-view="ledger"] .ledger-table td:nth-child(3),[data-view="ledger"] .ledger-table td::before{font-size:13px}
 
 .migration-review table{min-width:480px;overflow-wrap:normal}.migration-review .migration-account-table{min-width:1080px}.migration-account-table td:last-child{min-width:220px;max-width:300px}
-[data-view="ledger"] .ledger-layout .scroll table{min-width:640px;overflow-wrap:normal}
+[data-view="ledger"] .ledger-layout section:not(.ledger-table) .scroll table{min-width:640px;overflow-wrap:normal}
 
 .terrace-portal th{font-size:13px}
 @media(max-width:650px){.resident-charges,.resident-charges tbody{display:block}.resident-charges thead{display:none}.resident-charges tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid var(--rule);border-radius:10px;margin-top:12px}.resident-charges td{display:block;padding:0;border:0;min-width:0;overflow-wrap:anywhere}.resident-charges td::before{content:attr(data-label);display:block;font-size:13px;color:var(--muted);margin-bottom:4px}}
