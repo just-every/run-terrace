@@ -10,7 +10,8 @@ import { US_ZONES } from './zones'
 export const zoneSelect=(label:string,current:string,zones:readonly (readonly [string,string])[]=US_ZONES)=>`<label>${e(label)}<select name="timeZone">${zones.map(([z,name])=>`<option value="${e(z)}"${z===current?' selected':''}>${e(name)} · ${e(z)}</option>`).join('')}</select></label>`
 export function chooser(rows:Row[],selected:Row|undefined,tab:string) {
  if(!rows.length) return `<section class="empty-state">${emptyMark}<h2 class="empty-title">No tenancies yet<span class="dot" aria-hidden="true">.</span></h2><p>Add your first tenancy or use the Move in kit.</p><p><a href="/app">Add a tenancy</a> · <a href="/app?tab=import">Move in</a></p></section>`
- return `<form class="tenancy-chooser" method="get" action="/app"><input type="hidden" name="tab" value="${e(tab)}"><label>Choose tenancy<select name="tenancy">${rows.map(t=>`<option value="${e(t.id)}" ${t.id===selected?.id?'selected':''}>${e(t.address)} · ${e(t.tenant_name)}</option>`).join('')}</select></label><button class="secondary" type="submit">Open tenancy</button></form>`
+ const optionLabel=(t:Row)=>tab==='ledger'?`${e(t.tenant_name)} · ${e(t.address)}`:`${e(t.address)} · ${e(t.tenant_name)}`
+ return `<form class="tenancy-chooser" method="get" action="/app"><input type="hidden" name="tab" value="${e(tab)}"><label>Choose tenancy<select name="tenancy">${rows.map(t=>`<option value="${e(t.id)}" ${t.id===selected?.id?'selected':''}>${optionLabel(t)}</option>`).join('')}</select></label><button class="secondary" type="submit">Open tenancy</button></form>`
 }
 const emptyMark='<img class="empty-mark" src="/brand/mark.svg" alt="" width="72" height="48">'
 const example=(text:string)=>`placeholder="e.g. ${e(text)}"`

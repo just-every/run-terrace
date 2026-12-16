@@ -17,19 +17,23 @@ import { chromium } from '@playwright/test'
 
 async function checkRentActions(page){
  const actions=page.locator('.rent-actions')
- const summaries=actions.locator('summary')
- assert.equal(await summaries.count(),5)
+ assert.equal(await actions.locator('summary').count(),5)
  assert.equal(await actions.locator('form:visible').count(),0)
+ const disclosures=page.locator('details[name="rent-action"]')
+ const summaries=disclosures.locator('summary')
+ assert.equal(await summaries.count(),9)
+ assert.equal(await disclosures.locator('form:visible').count(),0)
  for(const summary of await summaries.all()){
   await summary.press('Enter')
-  assert.equal(await actions.locator('form:visible').count(),1)
+  assert.equal(await disclosures.locator('form:visible').count(),1)
   assert.ok(await summary.evaluate(el=>el===document.activeElement&&el.parentElement.open))
   await page.keyboard.press('Tab')
-  assert.ok(await page.evaluate(()=>document.activeElement.closest('.rent-actions form')!==null))
+  assert.ok(await summary.evaluate(el=>el.parentElement.querySelector('form').contains(document.activeElement)))
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  }
  await summaries.last().press('Space')
- assert.equal(await actions.locator('details[open]').count(),0)
+ assert.equal(await disclosures.locator('form:visible').count(),0)
+ assert.equal(await page.locator('details[name="rent-action"][open]').count(),0)
 }
 
 assertRunSite()

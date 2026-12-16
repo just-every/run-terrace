@@ -28,13 +28,28 @@
 .ledger-layout .in-arrears{color:var(--red-ink)}
 .ledger-table h2{display:flex;align-items:center;gap:12px;padding:20px 24px 0}
 .rent-actions{padding-bottom:10px}
-.rent-actions details{margin:0;border-top:1px solid var(--rule)}
-.rent-actions summary{min-height:52px;gap:12px;color:var(--ink)}
-.rent-actions summary::before{order:1;margin-left:auto;color:var(--muted)}
-.rent-actions summary .icon,.rent-actions summary:hover,.rent-actions details[open]>summary{color:var(--accent-ink)}
-.rent-actions details[open]{padding-bottom:16px}
-.rent-actions p{font-size:14px}
-.rent-actions form{grid-template-columns:minmax(0,1fr)}
+.rent-action{margin:0;border-top:1px solid var(--rule)}
+.rent-action>summary{min-height:52px;gap:12px;color:var(--ink)}
+.rent-action>summary::before{order:1;margin-left:auto;color:var(--muted)}
+.rent-action>summary .icon,.rent-action>summary:hover,.rent-action[open]>summary{color:var(--accent-ink)}
+.rent-action[open]{margin-inline:-8px;padding:0 16px 20px;border-radius:12px;border-color:transparent;background:var(--page);box-shadow:inset 3px 0 var(--accent)}
+.rent-action[open]>summary{margin-bottom:4px}
+.rent-action[open]+.rent-action{margin-top:8px;border-top-color:transparent}
+.rent-action[open]:last-child{margin-bottom:8px}
+.rent-action+p,.rent-action+article,.rent-action+h3{margin-top:16px}
+.rent-action+h3{margin-bottom:8px}
+.rent-action>p{font-size:14px}
+.rent-action>form{grid-template-columns:minmax(0,1fr)}
+.rent-action>summary+form,.rent-action form>p{margin:0}
+article+.rent-action{margin-top:16px}
+.rent-action label,.rent-action fieldset{min-width:0}
+.rent-action fieldset{display:grid;gap:14px;margin:0;padding:14px 16px 16px;background:var(--card);border:1px solid var(--rule);border-radius:12px}
+.rent-action legend{padding:0 6px;font-weight:650}
+@media(min-width:861px){
+ section:not(.rent-actions)>.rent-action>form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:16px 20px}
+ .rent-action form>:is(fieldset,h3,p,button){grid-column:1/-1}
+ .rent-action fieldset{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+}
 @media(min-width:1181px){.rent-actions{grid-column:2;grid-row:1/3}.ledger-layout{grid-template-rows:auto 1fr}}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
 .metrics>div{padding:18px 22px;border:1px solid var(--rule);border-radius:16px;background:var(--card);box-shadow:var(--card-shadow)}
@@ -69,6 +84,7 @@
  .charge-list li{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px}.charge-list li>span:nth-child(3){display:none}.charge-list li>.pill{grid-column:2 / -1;justify-self:end}
  .side-metrics dd{font-size:22px}.side-metrics>div+div{padding-left:16px}
  .tenancy-chooser{grid-template-columns:minmax(0,1fr)}.selected-address{font-size:22px}.metrics{gap:12px}.metrics>div{padding:14px 16px}.metrics strong{font-size:22px}
+ .ledger-table h2{padding-inline:18px}
  .ledger-table .scroll{overflow:visible}.ledger-table table,.ledger-table tbody{display:block}.ledger-table thead{display:none}
  .ledger-table tr{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;padding:14px 16px;border-bottom:1px solid var(--rule)}.ledger-table tr:last-child{border-bottom:0}
  .ledger-table td{display:block;padding:0;border:0;font-size:13px;text-align:left}.ledger-table td:nth-child(2){text-align:right}.ledger-table td:nth-child(3){grid-column:1/-1;color:var(--muted);font-size:12px}
