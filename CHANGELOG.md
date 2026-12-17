@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.12 — 2026-12-17
+
+Rent & arrears opens with nine forms folded away so you can see charges and receipts. Open one form at a time and switch between them without losing entries on the page. On phones, the tenancy picker shows the name first and the charge picker shows the amount first.
+
+Before updating from 0.1.11, back up with `rer export` and rehearse restore on a separate copy. Preserve settings, private configuration and local edits. Rebuild with rer 0.2.241. No database migrations are required. Check Tenancies and switch between forms in Rent & arrears. For rollback, rebuild v0.1.11 with the same settings and data.
+
 ## 0.1.11 — 2026-12-12
 
 A paired Business can verify the active Terrace owner with a signed request and retire an individual agent access token. Installation backups retain token denials and omit installer grants. Installer grant issuance remains closed. Two new tables support owner mailbox verification and local mail authority.
