@@ -1,9 +1,11 @@
 {
-  "version": "0.1.12",
-  "publicReleaseNotes": "Rent & arrears opens with nine forms folded away so you can see charges and receipts. Open one form at a time and switch between them without losing entries on the page. On phones, the tenancy picker shows the name first and the charge picker shows the amount first.\n\nBefore updating from 0.1.11, back up with `rer export` and rehearse restore on a separate copy. Preserve settings, private configuration and local edits. Rebuild with rer 0.2.241. No database migrations are required. Check Tenancies and switch between forms in Rent & arrears. For rollback, rebuild v0.1.11 with the same settings and data.",
+  "version": "0.1.13",
+  "previousVersion": "0.1.12",
+  "date": "2026-12-27",
+  "publicReleaseNotes": "Compare entry and exit originals side by side, distinguish changed conditions from incomplete or contradictory evidence, and save selected observations as a single draft checklist.",
+  "contractChanges": {},
+  "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Before updating from 0.1.11, back up with `rer export` and rehearse restore on a separate copy. Preserve settings, private configuration and local edits. Rebuild with rer 0.2.241. No database migrations are required. Check Tenancies and switch between forms in Rent & arrears. For rollback, rebuild v0.1.11 with the same settings and data.",
-  "previousVersion": "0.1.11",
-  "date": "2026-12-17"
+  "agentUpdateInstructions": "Retain a recoverable v0.1.12 snapshot, local settings and installation changes. Keep rer 0.2.241 and the existing migration ledger. Reopen a saved inspection and check the original downloads, a conflicting count, an unmatched asset and an identical checklist retry. The checklist stays a draft. Preserve originals and the existing inspection records. To go back, serve v0.1.12 again on the same data and settings. Inspections, originals and saved checklists stay in the database, but v0.1.12 does not show a saved checklist or the side-by-side comparison. They appear again when you return."
 }

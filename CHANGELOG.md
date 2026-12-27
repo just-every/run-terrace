@@ -1,5 +1,13 @@
 # Changes
 
+## 0.1.13 — 2026-12-27
+
+Compare entry and exit originals side by side, distinguish changed conditions from incomplete or contradictory evidence, and save selected observations as a single draft checklist.
+
+Keep rer 0.2.241 and existing installation settings. No new migrations.
+
+To go back, serve v0.1.12 again on the same data and settings. Inspections, originals and saved checklists stay in the database, but v0.1.12 does not show a saved checklist or the side-by-side comparison. They appear again when you return.
+
 ## 0.1.12 — 2026-12-17
 
 Rent & arrears opens with nine forms folded away so you can see charges and receipts. Open one form at a time and switch between them without losing entries on the page. On phones, the tenancy picker shows the name first and the charge picker shows the amount first.
