@@ -1,11 +1,11 @@
 {
-  "version": "0.1.13",
-  "previousVersion": "0.1.12",
+  "version": "0.1.14",
+  "previousVersion": "0.1.13",
   "date": "2026-12-27",
-  "publicReleaseNotes": "Compare entry and exit originals side by side, distinguish changed conditions from incomplete or contradictory evidence, and save selected observations as a single draft checklist.",
+  "publicReleaseNotes": "Compare rooms counts items flagged for a visit separately from comparisons nobody has reviewed yet, and counts each item once in the open total. The counts, the visit flags and an unsaved changes notice are right again when you return to the page with choices still filled in. The maintenance draft links back to all reviews and visit flags. Terrace does not judge the pictures. A person decides whether two originals show the same side and area. A condition recorded as unknown still needs a visit after a review.",
   "contractChanges": {},
   "extensionPointChanges": [],
   "migrations": [],
   "breaking": false,
-  "agentUpdateInstructions": "Retain a recoverable v0.1.12 snapshot, local settings and installation changes. Keep rer 0.2.241 and the existing migration ledger. Reopen a saved inspection and check the original downloads, a conflicting count, an unmatched asset and an identical checklist retry. The checklist stays a draft. Preserve originals and the existing inspection records. To go back, serve v0.1.12 again on the same data and settings. Inspections, originals and saved checklists stay in the database, but v0.1.12 does not show a saved checklist or the side-by-side comparison. They appear again when you return."
+  "agentUpdateInstructions": "Retain a recoverable v0.1.13 snapshot, local settings and installation changes. Keep rer 0.2.241 and the existing migration ledger. Open a comparison with an unknown condition and an unreviewed item, check that each is counted once, change a review, leave the page and come back, and check the counts and the unsaved changes notice. Saving creates no job and contacts nobody. To go back, serve v0.1.13 again on the same data and settings. Inspections, originals, saved reviews and draft checklists stay and still show. The separate counts, the Not reviewed label and the unsaved changes notice go away until you update again, and v0.1.13 can show an old visit count after you return to a page with unsaved choices."
 }

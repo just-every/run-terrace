@@ -1,5 +1,15 @@
 # Changes
 
+## 0.1.14 — 2026-12-27
+
+Compare rooms counts items flagged for a visit separately from comparisons nobody has reviewed yet, and counts each item once in the open total. The counts, the visit flags and an unsaved changes notice are right again when you return to the page with choices still filled in. The maintenance draft links back to all reviews and visit flags.
+
+Terrace does not judge the pictures. A person decides whether two originals show the same side and area. A condition recorded as unknown still needs a visit after a review.
+
+Keep rer 0.2.241 and existing installation settings. No new migrations.
+
+To go back, serve v0.1.13 again on the same data and settings. Inspections, originals, saved reviews and draft checklists stay and still show. The separate counts, the Not reviewed label and the unsaved changes notice go away until you update again, and v0.1.13 can show an old visit count after you return to a page with unsaved choices.
+
 ## 0.1.13 — 2026-12-27
 
 Compare entry and exit originals side by side, distinguish changed conditions from incomplete or contradictory evidence, and save selected observations as a single draft checklist.
