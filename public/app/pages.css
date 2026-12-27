@@ -103,8 +103,10 @@ article+.rent-action{margin-top:16px}
 
 /* Dated inspection sources stay beside each other while the review fits below on phones. */
 .inspection-review{grid-template-columns:minmax(0,1fr)}
-.inspection-sources{display:flex;gap:8px 24px;flex-wrap:wrap}
+.inspection-sources{display:flex;gap:8px 24px;flex-wrap:wrap;scroll-margin-top:16px}
 .inspection-sources p{margin:0}
+.inspection-progress{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;font-size:14px;font-variant-numeric:tabular-nums}
+.inspection-progress small{flex-basis:100%}
 .inspection-comparison{table-layout:fixed}
 .inspection-comparison th:first-child{width:18%}
 .inspection-comparison th:last-child{width:30%}
@@ -112,10 +114,13 @@ article+.rent-action{margin-top:16px}
 .inspection-comparison th[scope=row]{color:var(--ink)}
 .inspection-comparison tr,.inspection-review{scroll-margin-top:16px}
 .inspection-comparison tr:target{background:var(--accent-tint)}
+/* A draft link can land far below the column headings. */
+.inspection-comparison td::before{display:block;font-size:13px;font-weight:650;color:var(--muted);margin-bottom:8px}
+.inspection-comparison td:not(:last-child)::before{content:attr(data-label)}
 .inspection-comparison :is(p,small,details,label),.inspection-draft p,.inspection-original details{margin:6px 0}
 .inspection-comparison .include-note{display:flex;align-items:center;gap:8px;min-height:40px}
 .inspection-comparison .include-note input{flex:none}
-.inspection-comparison [data-visit-flag][hidden]{display:none}
+.inspection-comparison th .pill{max-width:100%;white-space:normal;margin-bottom:4px}
 .inspection-comparison textarea{min-height:74px}
 .inspection-original time{white-space:nowrap}
 .inspection-original :is(img,video){display:block;max-width:100%;max-height:28rem;object-fit:contain;margin:8px 0}
@@ -124,11 +129,12 @@ article+.rent-action{margin-top:16px}
 .inspection-draft ol{padding-left:20px}
 .inspection-draft li{margin:14px 0}
 @media(max-width:860px){
+ .inspection-progress{display:grid;grid-template-columns:minmax(0,1fr)}
  .inspection-comparison,.inspection-comparison tbody{display:block}.inspection-comparison thead{display:none}
  .inspection-comparison tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--rule);padding:12px 0}
  .inspection-comparison th,.inspection-comparison td{display:block;min-width:0;padding:6px;border:0}
  .inspection-comparison th:first-child,.inspection-comparison td:last-child{grid-column:1/-1;width:auto}
- .inspection-comparison td::before{content:attr(data-label);display:block;font-size:12px;font-weight:650;color:var(--muted);margin-bottom:8px}
+ .inspection-comparison td:last-child::before{content:attr(data-label)}
  .inspection-comparison code{font-size:11px}
 }
 

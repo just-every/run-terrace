@@ -71,15 +71,51 @@ for (const box of document.querySelectorAll('.inspection-review input[name^="inc
   ? 'Write the observation to include, or clear its checkbox.' : '')
  box.addEventListener('change', validate)
  note.addEventListener('input', validate)
+ window.addEventListener('pageshow', validate)
  validate()
 }
 
 for (const form of document.querySelectorAll('.inspection-review')) {
+ const reviews = form.querySelectorAll('select[name^="review:"]')
+ const fields = [...form.querySelectorAll('select,textarea,input[type="checkbox"]')]
+ const showEdits = () => {
+  form.querySelector('[data-unsaved-review]').hidden = !fields.some(field => {
+   if (field.type === 'select-one') return !field.selectedOptions[0].defaultSelected
+   if (field.type === 'checkbox') return field.checked !== field.defaultChecked
+   return field.value !== field.defaultValue
+  })
+ }
+ const updateCounts = () => {
+  let visits = 0, unreviewed = 0, pending = 0
+  for (const select of reviews) {
+   const row = select.closest('tr')
+   const visit = select.selectedOptions[0].hasAttribute('data-visit')
+   const waiting = select.value === 'unreviewed'
+   row.querySelector('[data-visit-flag]').hidden = !visit
+   row.querySelector('[data-unreviewed-flag]').hidden = !waiting
+   row.querySelector('[data-reviewed-flag]').hidden = visit || waiting
+   const hint = row.querySelector('[data-view-check]')
+   if (hint) hint.hidden = !waiting
+   if (visit) visits++
+   if (waiting) {
+    unreviewed++
+    if (!visit) pending++
+   }
+  }
+  const open = visits + pending
+  const counts = { open, visit: visits, pending, reviewed: reviews.length - open, unreviewed, overlap: unreviewed - pending }
+  for (const [name, count] of Object.entries(counts)) {
+   form.querySelector('[data-' + name + '-count]').textContent = count
+  }
+  form.querySelector('[data-overlap]').hidden = !counts.overlap
+ }
+ form.addEventListener('input', showEdits)
  form.addEventListener('change', event => {
-  const select = event.target
-  if (!select.matches('select')) return
-  select.closest('td').querySelector('[data-visit-flag]').hidden = !select.selectedOptions[0].hasAttribute('data-visit')
-  const count = form.querySelectorAll('[data-visit-flag]:not([hidden])').length
-  form.querySelector('[data-visit-count]').textContent = count + ' needing a visit'
+  if (event.target.matches('select[name^="review:"]')) updateCounts()
+ })
+ // Back and Forward may restore form choices without firing change.
+ window.addEventListener('pageshow', () => {
+  updateCounts()
+  showEdits()
  })
 }

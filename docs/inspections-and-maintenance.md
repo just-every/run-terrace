@@ -8,11 +8,23 @@ For two inspections with room findings, open **Compare rooms and review maintena
 
 1. In **Configure room & asset checklist**, choose **move in**. Enter one line per item, such as `study-shelf | Study | Shelf`. Save the checklist. Record the notes, reading (or `none`), original, capture date and source. Choose **Sync findings for review**.
 2. On the later inspection, choose **move out** and select the earlier inspection by date, source and rooms. Reuse the same keys, rooms and asset names. Sync this checklist too. A simple photo inspection without room findings keeps its originals but cannot supply a room comparison.
-3. Compare the inspection dates with the checklist capture dates. Each file shows its own original date. **View original** opens the saved view alongside the notes. The filename downloads the exact file. A later upload leaves that link on the captured version.
-4. Choose **Visible difference** or **No difference seen** only after looking at both views. Terrace does not interpret the images. A missing side, a reused key for a different item, the same originals or reversed dates leave a gap. For inconsistent notes, choose **Conflicting notes**. Record what needs checking on the next visit.
-5. Check **Include entry note**, **Include exit note** or **Include my observation** for the text you want in the draft. **Save review and checklist** keeps the other observations with the comparison. Open the draft in **Maintenance** and follow any item back to its sources.
+3. Follow the item key even if the rows changed order. The inspection date identifies the record. The notes carry the checklist capture date. Each file shows its own original date. **View original** opens a preview alongside the notes. Previews can use different scales. To check fine details, download each original using its filename and compare at the same scale. A later upload leaves that link on the captured version.
 
-Edit and save again to revise the same checklist. Clear all the checkboxes and save to remove it from Maintenance while keeping your observations. If another edit intervenes, reopen the current review. A newer capture keeps the earlier review available as read-only history. The checklist is for review only. Saving it creates no job and contacts nobody.
+### Read the open count
+
+An inspection can be complete while its comparison is still open. The count follows the review choices on screen. Your browser may bring back unsaved changes when you return. Save the review to keep them in the record.
+
+- **Needs a visit** includes missing findings or views, a key reused for a different room or asset, identical sets of originals and reversed checklist or original dates. A condition recorded as **unknown** on either side still needs a visit, even after a visual review. Choosing **Needs a visit** or **Conflicting notes** also flags the item.
+- **Not reviewed** means there is no review choice yet. Some of these items already need a visit. The open count adds only the remaining unreviewed items to the visit count, so each item counts once.
+- **Reviewed** means someone chose **Visible difference** or **No difference seen** and no visit is flagged. Opening files or selecting notes alone leaves the review choice unchanged.
+
+Open both originals and check that they show the same side and area clearly enough to compare. Terrace does not interpret the drawings or notes. For example, a front drawing with two tabs and a reverse drawing with one cannot tell you whether a tab disappeared. Choose **Needs a visit** and record which view would let you compare them. If the accounts disagree, choose **Conflicting notes** and say what needs checking. Different wording alone may describe the same thing.
+
+### Hand over selected notes
+
+Check **Include entry note**, **Include exit note** or **Include my observation** for the text you want in the draft. **Save review and checklist** keeps all review choices and observations with the comparison. In **Maintenance**, follow a selected item back to its sources or choose **Check all reviews and visit flags** to see every item, including those left out of the draft.
+
+Edit and save again to revise the same checklist. Clear all the checkboxes and save to remove it from Maintenance. Reopen the comparison on the move-out inspection to see the saved revision and observations. If another edit intervenes, reopen the current review before making changes. A newer capture keeps the earlier review available as read-only history. The checklist is for review only. Saving it creates no job and contacts nobody.
 
 ## Complete a photographed inspection
 

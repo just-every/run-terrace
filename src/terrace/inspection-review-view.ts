@@ -7,9 +7,37 @@ const findingLabel = (row: Comparison) => row.mismatch
   ? `Entry · ${location(row.before!)} / Exit · ${location(row.after!)}`
   : location(row.after ?? row.before!)
 const fieldUrl = (t: Row) => '/app?tab=field&amp;tenancy=' + e(t.id)
-const needsVisit = (row: Comparison, status: string | undefined = row.observation?.status) =>
-  !!row.gap || status === 'visit' || status === 'conflict'
-  || row.before?.condition === 'unknown' || row.after?.condition === 'unknown'
+const reviewChoice = (row: Comparison) => row.observation?.status ?? 'unreviewed'
+const unknownCondition = (row: Comparison) => row.before?.condition === 'unknown' || row.after?.condition === 'unknown'
+const needsVisit = (row: Comparison, status: string = reviewChoice(row)) =>
+  !!row.gap || status === 'visit' || status === 'conflict' || unknownCondition(row)
+
+// A gap or unknown condition can flag an item before anyone reviews it.
+function reviewProgress(rows: Comparison[], edit: boolean) {
+  const visits = rows.filter(row => needsVisit(row)).length
+  const unreviewed = rows.filter(row => reviewChoice(row) === 'unreviewed')
+  const pending = unreviewed.filter(row => !needsVisit(row)).length
+  const open = visits + pending
+  return `<div class="inspection-progress" role="status" aria-atomic="true">
+    <strong><span data-open-count>${open}</span> of ${rows.length} ${rows.length === 1 ? 'item' : 'items'} open</strong>
+    <span><b data-visit-count>${visits}</b> flagged for a visit</span>
+    <span><b data-pending-count>${pending}</b> more to review</span>
+    <span><b data-reviewed-count>${rows.length - open}</b> reviewed with no visit flagged</span>
+    <small data-overlap${unreviewed.length === pending ? ' hidden' : ''}>
+      <span data-unreviewed-count>${unreviewed.length}</span> not reviewed in total, including
+      <span data-overlap-count>${unreviewed.length - pending}</span> already flagged for a visit.
+    </small>
+    ${edit ? '<small data-unsaved-review hidden><strong>Unsaved changes.</strong> Save the review to keep your choices and notes.</small>' : ''}
+  </div>`
+}
+
+function reviewFlags(row: Comparison) {
+  const unreviewed = reviewChoice(row) === 'unreviewed'
+  const visit = needsVisit(row)
+  return `<span class="pill pending" data-visit-flag${visit ? '' : ' hidden'}>Needs a visit</span>
+    <span class="pill" data-unreviewed-flag${unreviewed ? '' : ' hidden'}>Not reviewed</span>
+    <span class="pill closed" data-reviewed-flag${visit || unreviewed ? ' hidden' : ''}>Reviewed</span>`
+}
 
 function pair(data: Row, inspection: Row, exit: Row, entry?: Row) {
   const review = (data.inspectionReviews as InspectionReview[]).find(r =>
@@ -22,14 +50,15 @@ type Pair = ReturnType<typeof pair>
 const lastCapture = (data: Row, id: string) => (data.captures as Row[]).filter(f => f.inspection_id === id).at(-1)
 export const latestComparison = (data: Row, inspection: Row, exit: Row) =>
   pair(data, inspection, exit, lastCapture(data, inspection.entry_id))
-const rowId = ({ exit, entry }: Pair, index: number) => `finding-${e(exit.id)}-${e(entry?.id ?? 'none')}-${index}`
+const pairId = ({ exit, entry }: Pair) => `${e(exit.id)}-${e(entry?.id ?? 'none')}`
+const rowId = (comparison: Pair, index: number) => `finding-${pairId(comparison)}-${index}`
 
 function originals(item: Row, data: Row) {
   return item.media.map((m: Row) => {
     const source = data.inspectionMedia.find((v: Row) => v.id === m.id)
     const url = '/api/record-media/file?id=' + e(encodeURIComponent(m.id))
     const preview = m.media_type.startsWith('image/')
-      ? `<img loading="lazy" alt="${location(item)} · ${e(m.name)}" src="${url}"><small>Full image scaled to fit. Use the filename to download the original.</small>`
+      ? `<img loading="lazy" alt="${location(item)} · ${e(m.name)}" src="${url}"><small>Scaled to fit. Use the filename to download the original and check fine details at the same scale.</small>`
       : m.media_type.startsWith('video/') ? `<video controls preload="none" src="${url}"></video>` : ''
     return `<div class="inspection-original">
       <small>Original · <time>${e(m.captured_at)}</time></small>
@@ -42,10 +71,11 @@ function originals(item: Row, data: Row) {
   }).join('') || '<small>No original attached to this finding.</small>'
 }
 
-function finding(data: Row, capture: Row, item: Row) {
+function finding(data: Row, capture: Row, item: Row, originalsFirst = false) {
   const responses = (data.acknowledgements as Row[]).filter(r => r.capture_id === capture.id && r.item_key === item.key)
-  return `<strong>${e(item.condition)}</strong><p class="preserve-lines">${e(item.notes)}</p>
-    <small>Reading: ${e(item.reading)}</small>${originals(item, data)}
+  const notes = `<p class="preserve-lines">${e(item.notes)}</p><small>Reading: ${e(item.reading)}</small>`
+  const media = originals(item, data)
+  return `<strong>${e(item.condition)}</strong>${originalsFirst ? media + notes : notes + media}
     ${responses.map(a => `<p><strong>Resident’s record · ${e(a.outcome)}</strong><br>${e(a.note)}<br>Source: ${e(a.source)}</p>`).join('')}`
 }
 
@@ -56,17 +86,19 @@ function check(name: string, label: string, checked?: boolean) {
 function sourceCell(data: Row, row: Comparison, side: 'entry' | 'exit', capture: Row | undefined, edit: boolean) {
   const item = side === 'entry' ? row.before : row.after
   if (!item || !capture) return `No ${side} finding recorded`
-  return (row.mismatch ? `<p><strong>${location(item)}</strong></p>` : '') + finding(data, capture, item)
+  // Put originals above variable-length notes so both views can stay on screen together.
+  return (row.mismatch ? `<p><strong>${location(item)}</strong></p>` : '') + finding(data, capture, item, true)
     + (edit ? check(side + ':' + row.key, 'Include ' + side + ' note', row.observation?.include.includes(side)) : '')
 }
 
 function reviewCell(row: Comparison, edit: boolean) {
   const { key, gap, observation } = row
-  const state = observation?.status ?? 'unreviewed'
+  const state = reviewChoice(row)
   const options = Object.entries(observations)
     .filter(([value]) => !gap || (value !== 'difference' && value !== 'unchanged'))
     .map(([value, label]) => `<option value="${value}"${needsVisit(row, value) ? ' data-visit' : ''}${value === state ? ' selected' : ''}>${label}</option>`).join('')
-  return `<span class="pill pending" data-visit-flag${needsVisit(row) ? '' : ' hidden'}>Needs a visit</span>
+  return `${unknownCondition(row) ? '<small>An unknown condition still needs a visit after review.</small>' : ''}
+    ${edit && !gap && !unknownCondition(row) ? `<small data-view-check${state === 'unreviewed' ? '' : ' hidden'}>Different sides or unclear views? Choose <strong>Needs a visit</strong>.</small>` : ''}
     ${edit ? `<label>Your review<select name="review:${e(key)}">${options}</select></label>
     <label>Observation or next check<textarea name="note:${e(key)}" maxlength="500" rows="2">${e(observation?.note)}</textarea></label>
     ${check('include:' + key, 'Include my observation', observation?.include.includes('note'))}`
@@ -85,11 +117,14 @@ function draft(t: Row, comparison: Pair, earlier = false) {
     }).join('')
     return [`<li><a href="${fieldUrl(t)}#${rowId(comparison, index)}">${findingLabel(row)}</a>
       · ${observations[observation.status]}${needsVisit(row) && observation.status !== 'visit' ? ' · Needs a visit' : ''}
-      ${row.gap ? `<small>${e(row.gap)}</small>` : ''}${notes}</li>`]
+      ${row.gap ? `<small>${e(row.gap)}</small>` : ''}
+      ${unknownCondition(row) ? '<small>Condition recorded as unknown</small>' : ''}${notes}</li>`]
   })
   if (!selected.length) return ''
   return `<aside class="inspection-draft"><h4>${earlier ? 'Earlier checklist · read only' : 'Maintenance checklist draft'}</h4>
-    <p>${entry ? 'Entry captured ' + e(entry.captured_at) + ' · ' : ''}Exit captured ${e(exit.captured_at)} · Revision ${review?.revision} · ${selected.length} ${selected.length === 1 ? 'item' : 'items'}</p>
+    <p>${entry ? 'Entry captured ' + e(entry.captured_at) + ' · ' : ''}Exit captured ${e(exit.captured_at)} · Saved revision ${review?.revision}</p>
+    <p>Selected notes from ${selected.length} of ${rows.length} ${rows.length === 1 ? 'item' : 'items'}.
+      <a href="${fieldUrl(t)}#comparison-${pairId(comparison)}">Check all reviews and visit flags</a></p>
     <ol>${selected.join('')}</ol><small>For review only. Open an item to check its sources. No work has been created.</small></aside>`
 }
 
@@ -104,26 +139,31 @@ export function maintenanceChecklists(t: Row, data: Row) {
 }
 
 function comparisonTable(data: Row, comparison: Pair, edit: boolean) {
-  const { entry, exit, rows } = comparison
-  const visits = rows.filter(row => needsVisit(row)).length, gaps = rows.filter(row => row.gap).length
+  const { entry, exit, rows, review } = comparison
+  const gaps = rows.filter(row => row.gap).length
   const source = (label: string, capture?: Row) => {
     if (!capture) return '<p>No entry inspection selected</p>'
     const inspection = data.inspections.find((i: Row) => i.id === capture.inspection_id)
     return `<p><strong>${label} inspection · ${e(inspection.inspection_date)}</strong>
       <small>Checklist captured ${e(capture.captured_at)} · ${e(capture.source)}</small></p>`
   }
-  return `<div class="inspection-sources">${source('Entry', entry)}${source('Exit', exit)}</div>
-    <p>${rows.length} ${rows.length === 1 ? 'item' : 'items'} · ${rows.length - gaps} with paired views · ${gaps} without a comparison · <span data-visit-count aria-live="polite">${visits} needing a visit</span></p>
+  return `<div class="inspection-sources" id="comparison-${pairId(comparison)}">${source('Entry', entry)}${source('Exit', exit)}</div>
+    <small>Item, file and date checks · ${rows.length - gaps} without gaps · ${gaps} with gaps</small>
+    <p>Two dated files can show different sides. Open both originals and check that the same side and area are clear before recording a difference or no difference.
+      ${edit ? 'Choose <strong>Needs a visit</strong> for different sides or unclear views and <strong>Conflicting notes</strong> for accounts that disagree.' : ''}</p>
+    ${review && !rows.some(row => row.observation?.include.length) ? `<p>Saved revision ${review.revision} · No notes selected for the maintenance checklist.</p>` : ''}
+    ${reviewProgress(rows, edit)}
     <div class="table-scroll"><table class="inspection-comparison"><thead><tr>
       <th scope="col">Room / asset</th><th scope="col">Entry</th>
       <th scope="col">Exit</th><th scope="col">Review</th>
     </tr></thead><tbody>${rows.map((row, index) => {
       return `<tr id="${rowId(comparison, index)}">
         <th scope="row">${findingLabel(row)}<small>${e(row.key)}</small>
-          <p>${e(row.gap || 'Paired views')}</p>
+          ${reviewFlags(row)}
+          ${row.gap ? `<p>${e(row.gap)}</p>` : ''}
           ${!row.mismatch && row.before && row.after && row.before.notes !== row.after.notes ? '<small>Notes differ</small>' : ''}</th>
-        <td data-label="Entry${entry ? ' · ' + e(entry.captured_at) : ''}">${sourceCell(data, row, 'entry', entry, edit)}</td>
-        <td data-label="Exit · ${e(exit.captured_at)}">${sourceCell(data, row, 'exit', exit, edit)}</td>
+        <td data-label="Entry${entry ? ' · ' + e(entry.captured_at) + ' (checklist)' : ''}">${sourceCell(data, row, 'entry', entry, edit)}</td>
+        <td data-label="Exit · ${e(exit.captured_at)} (checklist)">${sourceCell(data, row, 'exit', exit, edit)}</td>
         <td data-label="Review">${reviewCell(row, edit)}</td></tr>`
     }).join('')}</tbody></table></div>`
 }
@@ -150,7 +190,7 @@ export function inspectionComparison(t: Row, data: Row, inspection: Row, current
     ${stale}${draft(t, current, !current.current)}
     ${edit ? form('inspection.propose', hidden('kind', 'work') + hidden('review', 'checklist') + hidden('captureId', last.id)
       + hidden('entryCaptureId', entry?.id ?? '') + hidden('reviewRevision', current.review?.revision ?? 0)
-      + `<p>Open the originals and record what you see. Mark conflicting notes for a visit. Only checked notes go into the draft in Maintenance. Save again to update the same checklist.</p>
-      ${table}<button type="submit">Save review and checklist</button>`, t.id, 'field', 'class="inspection-review"') : table}
+      + `${table}<p>Counts follow your choices. Save to keep your review and observations. Only checked notes go to the draft in Maintenance.</p>
+      <button type="submit">Save review and checklist</button>`, t.id, 'field', 'class="inspection-review"') : table}
     ${earlier}`
 }
