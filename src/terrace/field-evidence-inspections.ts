@@ -1,3 +1,4 @@
+import { reviewGuards, saveInspectionReview, splitInspectionProposals } from './inspection-review'
 import {independence} from './dual-control'
 import {all,allow,cents,commit,date,guard,id,insist,one,sha256,sql,tenancy,text,type Context,type Row} from './core'
 export const INSPECTION_COMMANDS=['inspection.configure','inspection.capture','inspection.acknowledge','inspection.propose','inspection.decide']
@@ -9,7 +10,7 @@ export async function inspectionCaptures(c:Context,tenancyId:string) {
  const captures=await all(c,'SELECT f.* FROM tt_inspection_captures f JOIN tt_inspections i ON i.id=f.inspection_id WHERE i.tenancy_id=? ORDER BY f.inspection_version,f.id',tenancyId)
  const acknowledgements=await all(c,'SELECT a.* FROM tt_inspection_acknowledgements a JOIN tt_inspection_captures f ON f.id=a.capture_id JOIN tt_inspections i ON i.id=f.inspection_id WHERE i.tenancy_id=? ORDER BY a.recorded_at,a.id',tenancyId)
  const proposals=await all(c,'SELECT p.* FROM tt_inspection_proposals p JOIN tt_inspection_captures f ON f.id=p.capture_id JOIN tt_inspections i ON i.id=f.inspection_id WHERE i.tenancy_id=? ORDER BY p.prepared_at,p.id',tenancyId)
- return {captures,acknowledgements,inspectionProposals:proposals}
+ return {captures,acknowledgements,...splitInspectionProposals(proposals)}
 }
 const list=(v:unknown,label:string)=>{let a=v;try{if(typeof v==='string')a=JSON.parse(v)}catch{}insist(Array.isArray(a)&&a.length>0&&a.length<=50,'checklist',`${label} must contain 1 to 50 items.`);return a as Row[]}
 async function capture(c:Context,key:unknown){const f=await one(c,'SELECT * FROM tt_inspection_captures WHERE id=?',text(key,'Capture',100));insist(f,'not_found','Capture not found.',404);const r=await inspectionRecord(c,f.inspection_id);return {f,r}}
@@ -51,13 +52,31 @@ export async function inspectionCommand(c:Context,command:string,p:Row):Promise<
   return {tenancyId:r.tenancy_id,notice:'Resident’s sourced acknowledgement recorded by staff; no signature or contact by Terrace is claimed. Disagreements are retained.'}
  }
  if(command==='inspection.propose'){
-  const {f,r}=await capture(c,p.captureId),key=text(p.itemKey,'Item',80);insist(r.kind==='move_out'&&JSON.parse(f.items).some((x:Row)=>x.key===key),'comparison','Choose a move-out finding.',409)
+  const {f,r}=await capture(c,p.captureId)
   const entry=r.entry_id?await one(c,'SELECT * FROM tt_inspection_captures WHERE inspection_id=? ORDER BY inspection_version DESC LIMIT 1',r.entry_id):null
+  if(p.kind==='work'&&p.review==='checklist')return saveInspectionReview(c,r,f,entry,p)
+  const key=text(p.itemKey,'Item',80)
+  insist(r.kind==='move_out'&&JSON.parse(f.items).some((x:Row)=>x.key===key),'comparison','Choose a move-out finding.',409)
+  if(p.kind==='work'){
+   // Older clients sent just the exit capture. The comparison form pins both.
+   const guards=await reviewGuards(c,r,f,entry,p.entryCaptureId??entry?.id??'')
+   const reason=text(p.reason,'Proposal rationale',2000),proposal=id()
+   const same="SELECT id FROM tt_inspection_proposals WHERE capture_id=? AND entry_capture_id IS ? AND item_key=? AND kind='work' AND reason=?"
+   const match=[f.id,entry?.id??null,key,reason]
+   const prior=()=>one(c,same+' ORDER BY prepared_at,id LIMIT 1',...match)
+   const saved=await prior()
+   if(!saved)await commit(c,[...guards,sql(c,`INSERT INTO tt_inspection_proposals(id,capture_id,entry_capture_id,item_key,kind,reason,prepared_by,prepared_at)
+     SELECT ?,?,?,?,'work',?,?,? WHERE NOT EXISTS(${same})`,proposal,f.id,entry?.id??null,key,reason,c.actor.id,c.now,...match)],command,r.id)
+   const recorded=saved??await prior()
+   insist(recorded,'comparison_changed','Reopen the comparison and review the current findings.',409)
+   const replayed=recorded.id!==proposal
+   return {id:recorded.id,tenancyId:r.tenancy_id,replayed,notice:replayed?'This proposal is already recorded.':'Proposal saved for a person to review. No work order or deposit charge was created.'}
+  }
   insist(['work','deduction'].includes(p.kind),'proposal_kind','Choose work or deduction.')
   const proposal=id();await commit(c,[versionGuard(c,r,r.version),sql(c,'INSERT INTO tt_inspection_proposals(id,capture_id,entry_capture_id,item_key,kind,amount_cents,reason,prepared_by,prepared_at) VALUES(?,?,?,?,?,?,?,?,?)',proposal,f.id,entry?.id??null,key,p.kind,p.kind==='deduction'?cents(p.amount):null,text(p.reason,'Proposal rationale',2000),c.actor.id,c.now)],command,r.id)
   return {id:proposal,tenancyId:r.tenancy_id,notice:'Proposal saved for a person to review. No work order or deposit charge was created.'}
  }
- const proposal=await one(c,'SELECT * FROM tt_inspection_proposals WHERE id=?',text(p.proposalId,'Proposal',100));insist(proposal,'not_found','Proposal not found.',404)
+ const proposal=await one(c,'SELECT * FROM tt_inspection_proposals WHERE id=?',text(p.proposalId,'Proposal',100));insist(proposal?.item_key,'not_found','Proposal not found.',404)
  const {f,r}=await capture(c,proposal.capture_id);insist(!proposal.decision,'proposal_decided','This proposal already has a decision.',409)
  insist(['approved','rejected'].includes(p.decision),'proposal_decision','Approve or reject the proposal.')
  let independent={label:null as string|null,guards:[] as D1PreparedStatement[]}

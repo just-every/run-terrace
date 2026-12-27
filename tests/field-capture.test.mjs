@@ -5,3 +5,5 @@ import {journey as inspectionJourney} from './mobile-inspections.mjs'
 test('WORK-011: structured entry/exit findings preserve disputes and refuse unsupported deductions',()=>inspectionJourney())
 import {journey as technicianJourney} from './technician-capture.mjs'
 test('WORK-007: direct technician originals, approved scope reconciliation and once-only review submission',()=>technicianJourney())
+import {journey as inspectionReviewJourney} from './inspection-review.mjs'
+test('AGENT-006: compare dated room originals and reopen one edited checklist with only selected notes',inspectionReviewJourney)

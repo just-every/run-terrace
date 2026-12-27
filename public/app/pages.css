@@ -101,8 +101,36 @@ article+.rent-action{margin-top:16px}
 /* Balanced-ledger amounts remain whole; the existing scroll area carries phone overflow. */
 .journal-table{min-width:28rem}.journal-table td:nth-child(n+2),.journal-table th:nth-child(n+2){white-space:nowrap;text-align:right}
 
-/* Keep entry and exit readable side by side on phones, with the resident's words below. */
-@media(max-width:650px){.inspection-comparison,.inspection-comparison tbody{display:block}.inspection-comparison thead{display:none}.inspection-comparison tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--rule);padding:12px 0}.inspection-comparison th,.inspection-comparison td{display:block;min-width:0;padding:6px;border:0}.inspection-comparison th,.inspection-comparison td:last-child{grid-column:1/-1}.inspection-comparison td::before{content:attr(data-label);display:block;font-size:11px;font-weight:650;color:var(--muted);margin-bottom:8px}.inspection-comparison code{font-size:11px}}
+/* Dated inspection sources stay beside each other while the review fits below on phones. */
+.inspection-review{grid-template-columns:minmax(0,1fr)}
+.inspection-sources{display:flex;gap:8px 24px;flex-wrap:wrap}
+.inspection-sources p{margin:0}
+.inspection-comparison{table-layout:fixed}
+.inspection-comparison th:first-child{width:18%}
+.inspection-comparison th:last-child{width:30%}
+.inspection-comparison th small,.inspection-comparison th[scope=row]{font-size:13px;text-transform:none;letter-spacing:normal}
+.inspection-comparison th[scope=row]{color:var(--ink)}
+.inspection-comparison tr,.inspection-review{scroll-margin-top:16px}
+.inspection-comparison tr:target{background:var(--accent-tint)}
+.inspection-comparison :is(p,small,details,label),.inspection-draft p,.inspection-original details{margin:6px 0}
+.inspection-comparison .include-note{display:flex;align-items:center;gap:8px;min-height:40px}
+.inspection-comparison .include-note input{flex:none}
+.inspection-comparison [data-visit-flag][hidden]{display:none}
+.inspection-comparison textarea{min-height:74px}
+.inspection-original time{white-space:nowrap}
+.inspection-original :is(img,video){display:block;max-width:100%;max-height:28rem;object-fit:contain;margin:8px 0}
+.inspection-finding{padding:14px 0;border-top:1px solid var(--rule)}
+.inspection-draft{margin:16px 0;padding:16px;border:1px solid var(--rule);border-radius:12px;overflow-wrap:anywhere}
+.inspection-draft ol{padding-left:20px}
+.inspection-draft li{margin:14px 0}
+@media(max-width:860px){
+ .inspection-comparison,.inspection-comparison tbody{display:block}.inspection-comparison thead{display:none}
+ .inspection-comparison tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--rule);padding:12px 0}
+ .inspection-comparison th,.inspection-comparison td{display:block;min-width:0;padding:6px;border:0}
+ .inspection-comparison th:first-child,.inspection-comparison td:last-child{grid-column:1/-1;width:auto}
+ .inspection-comparison td::before{content:attr(data-label);display:block;font-size:12px;font-weight:650;color:var(--muted);margin-bottom:8px}
+ .inspection-comparison code{font-size:11px}
+}
 
 .request-hash{overflow-wrap:anywhere;font-size:13px}
 

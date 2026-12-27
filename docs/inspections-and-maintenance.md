@@ -2,6 +2,18 @@
 
 Open **Inspections & maintenance** and choose the tenancy. Owners and admins record inspections and approve maintenance. Every operator can read the records and prepare maintenance for review.
 
+## Compare rooms and save a maintenance checklist
+
+For two inspections with room findings, open **Compare rooms and review maintenance checklist** on the move-out inspection. To prepare the records first, start each one with **New inspection** and choose **Set up a room checklist for entry or exit comparison** before you complete it.
+
+1. In **Configure room & asset checklist**, choose **move in**. Enter one line per item, such as `study-shelf | Study | Shelf`. Save the checklist. Record the notes, reading (or `none`), original, capture date and source. Choose **Sync findings for review**.
+2. On the later inspection, choose **move out** and select the earlier inspection by date, source and rooms. Reuse the same keys, rooms and asset names. Sync this checklist too. A simple photo inspection without room findings keeps its originals but cannot supply a room comparison.
+3. Compare the inspection dates with the checklist capture dates. Each file shows its own original date. **View original** opens the saved view alongside the notes. The filename downloads the exact file. A later upload leaves that link on the captured version.
+4. Choose **Visible difference** or **No difference seen** only after looking at both views. Terrace does not interpret the images. A missing side, a reused key for a different item, the same originals or reversed dates leave a gap. For inconsistent notes, choose **Conflicting notes**. Record what needs checking on the next visit.
+5. Check **Include entry note**, **Include exit note** or **Include my observation** for the text you want in the draft. **Save review and checklist** keeps the other observations with the comparison. Open the draft in **Maintenance** and follow any item back to its sources.
+
+Edit and save again to revise the same checklist. Clear all the checkboxes and save to remove it from Maintenance while keeping your observations. If another edit intervenes, reopen the current review. A newer capture keeps the earlier review available as read-only history. The checklist is for review only. Saving it creates no job and contacts nobody.
+
 ## Complete a photographed inspection
 
 1. Open **New inspection**, enter the inspection date and any initial notes, then select **Create inspection draft**.

@@ -56,3 +56,30 @@ for(const f of document.querySelectorAll('[data-field-capture]')){
   }catch(e){status.textContent=e.message+' The device draft is retained. No automatic retry or submission will occur.'}finally{button.disabled=false}
  })
 }
+
+// A work proposal has no amount. Keep the existing amount constraint for the other option.
+for (const form of document.querySelectorAll('[data-finding-proposal]')) {
+ const update = () => { form.elements.amount.disabled = form.elements.kind.value === 'work' }
+ form.elements.kind.addEventListener('change', update)
+ update()
+}
+
+// Keep the other room edits in the form if an included observation is still blank.
+for (const box of document.querySelectorAll('.inspection-review input[name^="include:"]')) {
+ const note = box.closest('td').querySelector('textarea')
+ const validate = () => note.setCustomValidity(box.checked && !note.value.trim()
+  ? 'Write the observation to include, or clear its checkbox.' : '')
+ box.addEventListener('change', validate)
+ note.addEventListener('input', validate)
+ validate()
+}
+
+for (const form of document.querySelectorAll('.inspection-review')) {
+ form.addEventListener('change', event => {
+  const select = event.target
+  if (!select.matches('select')) return
+  select.closest('td').querySelector('[data-visit-flag]').hidden = !select.selectedOptions[0].hasAttribute('data-visit')
+  const count = form.querySelectorAll('[data-visit-flag]:not([hidden])').length
+  form.querySelector('[data-visit-count]').textContent = count + ' needing a visit'
+ })
+}
