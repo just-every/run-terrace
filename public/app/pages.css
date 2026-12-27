@@ -105,6 +105,8 @@ article+.rent-action{margin-top:16px}
 .inspection-review{grid-template-columns:minmax(0,1fr)}
 .inspection-sources{display:flex;gap:8px 24px;flex-wrap:wrap;scroll-margin-top:16px}
 .inspection-sources p{margin:0}
+.inspection-context{flex-basis:100%;color:var(--ink);font-weight:400}
+.inspection-context a{display:inline-block;font-weight:600}
 .inspection-progress{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;font-size:14px;font-variant-numeric:tabular-nums}
 .inspection-progress small{flex-basis:100%}
 .inspection-overview{margin-bottom:16px}
@@ -128,7 +130,7 @@ article+.rent-action{margin-top:16px}
 .inspection-comparison .include-note input{flex:none}
 .inspection-comparison th .pill{max-width:100%;white-space:normal;margin-bottom:4px}
 .inspection-comparison textarea{min-height:74px}
-.inspection-original time{white-space:nowrap}
+.inspection-comparison time,.inspection-original time{white-space:nowrap}
 .inspection-original :is(img,video){display:block;max-width:100%;max-height:28rem;object-fit:contain;margin:8px 0}
 .inspection-finding{padding:14px 0;border-top:1px solid var(--rule)}
 .inspection-draft{margin:16px 0;padding:16px;border:1px solid var(--rule);border-radius:12px;overflow-wrap:anywhere}
@@ -142,6 +144,12 @@ article+.rent-action{margin-top:16px}
  .inspection-comparison th:first-child,.inspection-comparison td:last-child{grid-column:1/-1;width:auto}
  .inspection-comparison td:last-child::before{content:attr(data-label)}
  .inspection-comparison code{font-size:11px}
+}
+@media print{
+ .inspection-comparison tr,.inspection-draft,.inspection-draft li,.inspection-sources,.inspection-progress{break-inside:avoid}
+ .inspection-comparison tr{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.2fr);gap:0}
+ .inspection-comparison td:last-child{grid-column:auto}
+ .inspection-comparison textarea{field-sizing:content}
 }
 
 .request-hash{overflow-wrap:anywhere;font-size:13px}

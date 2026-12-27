@@ -1153,7 +1153,7 @@
       "executable": false
     },
     "public/app/pages.css": {
-      "sha256": "fb7525fba659b4fcc8acc69323131db25051d6b35fa089bf7b0a41b4bd75661a",
+      "sha256": "2251f85496aadb1cfa90d529d25a112d7c1d92225ec9a620c318bb94c7e95ffd",
       "executable": false
     },
     "public/app/record-media.js": {
@@ -4965,7 +4965,7 @@
       "executable": false
     },
     "src/terrace/inspection-review-view.ts": {
-      "sha256": "226916f1e945ff6097ef3e9ba2d8026fa79465cde5eca97bafafc6cb4fb387c0",
+      "sha256": "24028760012c5caee42cfed613c19eea7e5e41cd96193baa1a9c73f8f6e3384e",
       "executable": false
     },
     "src/terrace/inspection-review.ts": {
