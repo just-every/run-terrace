@@ -12,11 +12,17 @@ For two inspections with room findings, open **Compare rooms and review maintena
 
 ### Read the open count
 
-An inspection can be complete while its comparison is still open. The count follows the review choices on screen. Your browser may bring back unsaved changes when you return. Save the review to keep them in the record.
+In **Inspections & maintenance**, find **Current room comparisons** under **Inspections**. The total covers the current findings and saved reviews for the selected tenancy, including comparisons with no review or no notes selected. An inspection can be complete while its comparison is still open.
+
+Add the open counts beside the exit dates to check the total. Each count already includes the visit flags shown below it. A shelf that is both flagged and unreviewed adds one to the total. A shelf in another comparison counts separately. Follow an exit link to check the items against the dated sources.
+
+A fully reviewed comparison with no flags stays in the list with zero open. An exit without current findings has no row. Earlier reviews stay out of the total.
 
 - **Needs a visit** includes missing findings or views, a key reused for a different room or asset, identical sets of originals and reversed checklist or original dates. A condition recorded as **unknown** on either side still needs a visit, even after a visual review. Choosing **Needs a visit** or **Conflicting notes** also flags the item.
 - **Not reviewed** means there is no review choice yet. Some of these items already need a visit. The open count adds only the remaining unreviewed items to the visit count, so each item counts once.
 - **Reviewed** means someone chose **Visible difference** or **No difference seen** and no visit is flagged. Opening files or selecting notes alone leaves the review choice unchanged.
+
+The detail follows the choices on screen. Your browser may bring back unsaved changes when you return. After saving, use **Back to inspections & maintenance** to check the updated total. The draft counts items with selected notes separately. Selecting two notes from one item adds just one item to that count.
 
 Open both originals and check that they show the same side and area clearly enough to compare. Terrace does not interpret the drawings or notes. For example, a front drawing with two tabs and a reverse drawing with one cannot tell you whether a tab disappeared. Choose **Needs a visit** and record which view would let you compare them. If the accounts disagree, choose **Conflicting notes** and say what needs checking. Different wording alone may describe the same thing.
 

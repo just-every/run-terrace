@@ -1,4 +1,5 @@
 import { escape as e, type Row } from './core'
+import { usDate } from './format'
 import { form, hidden } from './view'
 import { compareFindings, currentPair, observations, type Comparison, type InspectionReview } from './inspection-review'
 
@@ -13,19 +14,23 @@ const needsVisit = (row: Comparison, status: string = reviewChoice(row)) =>
   !!row.gap || status === 'visit' || status === 'conflict' || unknownCondition(row)
 
 // A gap or unknown condition can flag an item before anyone reviews it.
-function reviewProgress(rows: Comparison[], edit: boolean) {
+function reviewCounts(rows: Comparison[]) {
   const visits = rows.filter(row => needsVisit(row)).length
   const unreviewed = rows.filter(row => reviewChoice(row) === 'unreviewed')
   const pending = unreviewed.filter(row => !needsVisit(row)).length
-  const open = visits + pending
+  return { open: visits + pending, visits, pending, unreviewed: unreviewed.length }
+}
+
+function reviewProgress(rows: Comparison[], edit: boolean) {
+  const { open, visits, pending, unreviewed } = reviewCounts(rows)
   return `<div class="inspection-progress" role="status" aria-atomic="true">
     <strong><span data-open-count>${open}</span> of ${rows.length} ${rows.length === 1 ? 'item' : 'items'} open</strong>
     <span><b data-visit-count>${visits}</b> flagged for a visit</span>
-    <span><b data-pending-count>${pending}</b> more to review</span>
+    <span><b data-pending-count>${pending}</b> unreviewed without a visit flag</span>
     <span><b data-reviewed-count>${rows.length - open}</b> reviewed with no visit flagged</span>
-    <small data-overlap${unreviewed.length === pending ? ' hidden' : ''}>
-      <span data-unreviewed-count>${unreviewed.length}</span> not reviewed in total, including
-      <span data-overlap-count>${unreviewed.length - pending}</span> already flagged for a visit.
+    <small data-overlap${unreviewed === pending ? ' hidden' : ''}>
+      <span data-unreviewed-count>${unreviewed}</span> not reviewed in total, including
+      <span data-overlap-count>${unreviewed - pending}</span> already flagged for a visit.
     </small>
     ${edit ? '<small data-unsaved-review hidden><strong>Unsaved changes.</strong> Save the review to keep your choices and notes.</small>' : ''}
   </div>`
@@ -51,6 +56,7 @@ const lastCapture = (data: Row, id: string) => (data.captures as Row[]).filter(f
 export const latestComparison = (data: Row, inspection: Row, exit: Row) =>
   pair(data, inspection, exit, lastCapture(data, inspection.entry_id))
 const pairId = ({ exit, entry }: Pair) => `${e(exit.id)}-${e(entry?.id ?? 'none')}`
+const comparisonUrl = (t: Row, comparison: Pair) => `${fieldUrl(t)}#comparison-${pairId(comparison)}`
 const rowId = (comparison: Pair, index: number) => `finding-${pairId(comparison)}-${index}`
 
 function originals(item: Row, data: Row) {
@@ -123,19 +129,40 @@ function draft(t: Row, comparison: Pair, earlier = false) {
   if (!selected.length) return ''
   return `<aside class="inspection-draft"><h4>${earlier ? 'Earlier checklist · read only' : 'Maintenance checklist draft'}</h4>
     <p>${entry ? 'Entry captured ' + e(entry.captured_at) + ' · ' : ''}Exit captured ${e(exit.captured_at)} · Saved revision ${review?.revision}</p>
-    <p>Selected notes from ${selected.length} of ${rows.length} ${rows.length === 1 ? 'item' : 'items'}.
-      <a href="${fieldUrl(t)}#comparison-${pairId(comparison)}">Check all reviews and visit flags</a></p>
+    <p>Items with selected notes · ${selected.length} of ${rows.length}.
+      <a href="${comparisonUrl(t, comparison)}">Check all reviews and visit flags</a></p>
     <ol>${selected.join('')}</ol><small>For review only. Open an item to check its sources. No work has been created.</small></aside>`
 }
 
-export function maintenanceChecklists(t: Row, data: Row) {
-  if (!data.inspectionReviews?.length) return ''
-  return (data.inspections as Row[]).filter(i => i.kind === 'move_out').map(i => {
-    const exit = lastCapture(data, i.id)
-    if (!exit) return ''
-    const comparison = latestComparison(data, i, exit)
-    return comparison.current ? draft(t, comparison) : ''
+export function workComparisons(t: Row, data: Row) {
+  const current = (data.inspections as Row[]).flatMap(inspection => {
+    if (inspection.kind !== 'move_out') return []
+    const exit = lastCapture(data, inspection.id)
+    if (!exit) return []
+    const comparison = latestComparison(data, inspection, exit)
+    return comparison.current ? [{ inspection, comparison }] : []
+  })
+  if (!current.length) return { overview: '<p>No current room comparisons.</p>', drafts: '' }
+
+  // A key identifies one item within a comparison. Other exits can reuse the same keys.
+  const rows = current.flatMap(({ comparison }) => comparison.rows)
+  const groups = current.map(({ inspection, comparison }) => {
+    const { exit } = comparison
+    const { open, visits } = reviewCounts(comparison.rows)
+    return `<li><a href="${comparisonUrl(t, comparison)}">
+      <span>Exit ${e(usDate(inspection.inspection_date))} · ${e(exit.source)}</span>
+      <strong>${open} of ${comparison.rows.length} open</strong>
+      ${exit.captured_at === inspection.inspection_date ? '' : `<small>Exit captured ${e(exit.captured_at)}</small>`}
+      ${open ? `<small class="visit-flags">${visits} ${visits === 1 ? 'visit flag' : 'visit flags'}</small>` : ''}
+    </a></li>`
   }).join('')
+  const overview = `<article class="card inspection-overview">
+    <h3>Current room comparisons</h3>
+    ${reviewProgress(rows, false)}
+    <ul>${groups}</ul>
+    <small>Each item counts once per comparison. Counts use current findings and saved reviews, even when no notes are selected.</small>
+  </article>`
+  return { overview, drafts: current.map(({ comparison }) => draft(t, comparison)).join('') }
 }
 
 function comparisonTable(data: Row, comparison: Pair, edit: boolean) {

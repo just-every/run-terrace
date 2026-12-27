@@ -107,6 +107,12 @@ article+.rent-action{margin-top:16px}
 .inspection-sources p{margin:0}
 .inspection-progress{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;font-size:14px;font-variant-numeric:tabular-nums}
 .inspection-progress small{flex-basis:100%}
+.inspection-overview{margin-bottom:16px}
+.inspection-overview ul{list-style:none;padding:0;margin:12px 0;font-size:14px}
+.inspection-overview a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums;text-decoration:none}
+.inspection-overview a>span{text-decoration:underline}
+.inspection-overview a>strong{color:var(--ink)}
+.inspection-overview .visit-flags{grid-column:2;text-align:right}
 .inspection-comparison{table-layout:fixed}
 .inspection-comparison th:first-child{width:18%}
 .inspection-comparison th:last-child{width:30%}

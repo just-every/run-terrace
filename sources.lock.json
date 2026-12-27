@@ -213,7 +213,7 @@
       "executable": false
     },
     "docs/inspections-and-maintenance.md": {
-      "sha256": "02a78194ea8d661393af726f989169badcc8e5073899a62e50f824eea5dd7235",
+      "sha256": "b2410153b67a437fc2d1ea51de2910a0a3a460e51667804c414eaa66aa090f83",
       "executable": false
     },
     "docs/move-in.md": {
@@ -1153,7 +1153,7 @@
       "executable": false
     },
     "public/app/pages.css": {
-      "sha256": "b950e952cc8a39fe192b0d419a4e9e8bbeba3972dd9b06a262e33f967a9948a0",
+      "sha256": "fb7525fba659b4fcc8acc69323131db25051d6b35fa089bf7b0a41b4bd75661a",
       "executable": false
     },
     "public/app/record-media.js": {
@@ -4965,7 +4965,7 @@
       "executable": false
     },
     "src/terrace/inspection-review-view.ts": {
-      "sha256": "24035dc361a245637cf39c47ed467e40509e85adfb83563bfb10714083122bdd",
+      "sha256": "226916f1e945ff6097ef3e9ba2d8026fa79465cde5eca97bafafc6cb4fb387c0",
       "executable": false
     },
     "src/terrace/inspection-review.ts": {
@@ -5661,7 +5661,7 @@
       "executable": false
     },
     "src/terrace/work-view.ts": {
-      "sha256": "d59527b9d53db6b003565659aeb7f38411d08e41fccf83ba4e271abbc54abb57",
+      "sha256": "29bdd48a65a502f33349190a0f72d455e27fba9485e8a7092f9c2e17043acbf8",
       "executable": false
     },
     "src/terrace/work.ts": {
@@ -5989,7 +5989,7 @@
       "executable": false
     },
     "tests/inspection-review.mjs": {
-      "sha256": "4a488e6981f2276f3484703ae1c32ebb67ff89e82a117f6c4b0389f1597fd18f",
+      "sha256": "cd972ca63394a3e58235d8f8e914ce6966979787c3f9b6a0b49d4542b3b25f5c",
       "executable": false
     },
     "tests/integration-health-browser.mjs": {

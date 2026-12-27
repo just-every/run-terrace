@@ -59,7 +59,15 @@ export async function journey() {
     ], entry.id)
 
     const page = async tab => (await h.request('/app?tab=' + tab + '&tenancy=' + t.id)).text()
-    const comparison = (await page('field')).split('<table class="inspection-comparison">')[1].split('</table>')[0]
+    const openItems = html => {
+      const count = html.match(/\bdata-open-count>(\d+)</)
+      assert.ok(count, 'show the open count for the current comparison')
+      return Number(count[1])
+    }
+    const initial = await page('field')
+    const before = openItems(initial)
+    assert.equal(openItems(await page('work')), before, 'include the comparison before any notes are selected')
+    const comparison = initial.split('<table class="inspection-comparison">')[1].split('</table>')[0]
     assert.match(comparison, /Utility · Rail[\s\S]*No exit finding/)
     assert.match(comparison, /Sheet says both up. Tally says both down./)
     const cells = comparison.match(/<td [^>]*>[\s\S]*?<\/td>/g)
@@ -88,8 +96,13 @@ export async function journey() {
     assert.equal(work.inspectionReviews[0].revision, 2)
     assert.equal(work.inspectionReviews[0].observations.find(x => x.key === 'panel').status, 'conflict')
     assert.equal(work.jobs.length, 0)
-    assert.match(await page('field'), /Get a second view/)
-    const drafts = (await page('work')).split('<aside class="inspection-draft">').slice(1)
+    const reopened = await page('field')
+    assert.match(reopened, /Get a second view/)
+    const overview = await page('work')
+    const after = openItems(overview)
+    assert.equal(after, openItems(reopened))
+    assert.ok(after < before, 'the reviewed shelf leaves the open count')
+    const drafts = overview.split('<aside class="inspection-draft">').slice(1)
     assert.equal(drafts.length, 1)
     const draft = drafts[0].split('</aside>')[0]
     assert.match(draft, /Recheck the whole panel/)
